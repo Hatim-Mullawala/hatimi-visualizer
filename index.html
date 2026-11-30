@@ -3,546 +3,1515 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Hatimi Hardware - Pro Wardrobe Visualizer</title>
+    <title>Hatimi Hardware - AI 3D WebGL Showroom</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        :root {
-            --door-scale: 1; --drawer-scale: 1;
-            --door-rot: 0deg; --drawer-rot: -90deg;
-            --door-flip: 1; --drawer-flip: 1;
-        }
 
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <style>
         .bg-hatimi-navy { background-color: #0B192C; }
         .text-hatimi-gold { color: #D4AF37; }
         .bg-hatimi-gold { background-color: #D4AF37; }
         .border-hatimi-gold { border-color: #D4AF37; }
-        
-        body { overscroll-behavior-y: none; }
 
-        .cabinet-panel {
-            box-shadow: inset 2px 2px 5px rgba(255,255,255,0.2), inset -3px -3px 8px rgba(0,0,0,0.5), 0 4px 6px rgba(0,0,0,0.3);
-            border: 1px solid rgba(0,0,0,0.8);
-            background-size: cover; background-position: center; background-color: #1a202c; 
-            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
-            position: relative; overflow: visible; transform-style: preserve-3d;
+        body { overscroll-behavior-y: none; background: #020617; }
+
+        .btn-card {
+            background: linear-gradient(145deg, #1f2937, #111827);
+            border: 1px solid #374151;
+            box-shadow: 2px 4px 10px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+            transition: all 0.2s ease;
+        }
+        .btn-card:hover, .btn-card:active {
+            border-color: #D4AF37;
+            background: linear-gradient(145deg, #273445, #111827);
         }
 
-        .wardrobe-container { perspective: 1200px; touch-action: none; } 
-        .door-left { transform-origin: left center; cursor: pointer; }
-        .door-left.is-open { transform: rotateY(-105deg); }
-        .door-right { transform-origin: right center; cursor: pointer; }
-        .door-right.is-open { transform: rotateY(105deg); }
-        .drawer-panel { transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
-        .drawer-panel.is-open { transform: translateZ(40px) translateY(15px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); z-index: 50; }
-
-        .auto-handle {
-            position: absolute;
-            transition: transform 0.3s ease, scale 0.3s ease;
-            filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.6));
-            object-fit: contain; pointer-events: none; transform-origin: center center; 
-        }
-
-        .pos-door-l { right: 15%; top: 50%; max-height: 180px; transform: translate(50%, -50%) scaleX(var(--door-flip)) rotate(var(--door-rot)) scale(var(--door-scale)); }
-        .pos-door-r { left: 15%; top: 50%; max-height: 180px; transform: translate(-50%, -50%) scaleX(calc(var(--door-flip) * -1)) rotate(calc(var(--door-rot) * -1)) scale(var(--door-scale)); }
-        .pos-drawer { left: 50%; top: 50%; max-height: 70px; transform: translate(-50%, -50%) scaleX(var(--drawer-flip)) rotate(var(--drawer-rot)) scale(var(--drawer-scale)); }
-
-        .btn-premium-card {
-            background: linear-gradient(145deg, #1f2937, #111827); border: 1px solid #374151;
-            box-shadow: 2px 4px 10px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05); transition: all 0.2s ease;
-        }
-        .btn-premium-card:active, .btn-premium-card:hover {
-            border-color: #D4AF37; background: linear-gradient(145deg, #273445, #111827);
-            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.15), inset 0 1px 0 rgba(255,255,255,0.05); transform: translateY(-1px);
-        }
-
-        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
         input[type=range]:focus { outline: none; }
         input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: #D4AF37; cursor: pointer;
-            margin-top: -8px; box-shadow: 0 0 10px rgba(212, 175, 55, 0.4); transition: transform 0.1s;
+            -webkit-appearance: none; appearance: none; height: 18px; width: 18px;
+            border-radius: 50%; background: #D4AF37; cursor: pointer; margin-top: -6px;
+            box-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
         }
-        input[type=range]::-webkit-slider-thumb:active { transform: scale(1.2); }
-        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; background: #374151; border-radius: 3px; border: 1px solid #1f2937; }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 6px; cursor: pointer; background: #374151; border-radius: 3px;
+        }
 
-        .catalog-item-large {
-            background: linear-gradient(145deg, #1f2937, #111827); border: 1px solid #374151; border-radius: 8px;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            cursor: pointer; padding: 12px 8px; transition: all 0.2s ease; height: 120px; position: relative; box-shadow: 2px 4px 8px rgba(0,0,0,0.3);
-        }
-        .catalog-item-large:active, .catalog-item-large:hover { border-color: #D4AF37; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2); }
-        .catalog-item-large img { max-height: 65px; max-width: 100%; object-fit: contain; filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.6)); margin-bottom: 8px; }
-        
-        .bg-checker {
-            background-color: #e5e5f7;
-            background-image:  linear-gradient(45deg, #c4c4c4 25%, transparent 25%), linear-gradient(-45deg, #c4c4c4 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #c4c4c4 75%), linear-gradient(-45deg, transparent 75%, #c4c4c4 75%);
-            background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-        }
-        
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: #0B192C; }
         ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #D4AF37; }
-
-        /* Sync Loader Animation */
-        .sync-spin { animation: spin 1s linear infinite; }
-        @keyframes spin { 100% { transform: rotate(360deg); } }
     </style>
 </head>
-<body class="bg-gray-300 h-screen flex flex-col md:flex-row overflow-y-auto md:overflow-hidden font-sans">
+<body class="h-screen flex flex-col md:flex-row overflow-hidden font-sans select-none">
 
-    <!-- Left Side: Canvas -->
-    <div class="w-full md:flex-1 h-[50vh] md:h-screen p-4 flex flex-col items-center justify-center relative shrink-0 z-10" id="canvas-container" style="background: radial-gradient(circle, #e2e8f0, #94a3b8);">
-        <div id="ai-suggestion" class="absolute top-4 left-4 right-4 bg-hatimi-gold text-hatimi-navy font-bold p-3 rounded shadow-lg text-center hidden z-20 text-xs sm:text-sm"></div>
+    <!-- LEFT: 3D WEBGL SHOWROOM VIEWPORT -->
+    <div id="viewport" class="w-full md:flex-1 h-[50vh] md:h-screen relative bg-slate-950 overflow-hidden">
+        <div id="ai-suggestion" class="absolute top-3 left-3 right-3 max-w-md mx-auto bg-hatimi-gold text-hatimi-navy font-bold px-4 py-2.5 rounded-lg shadow-xl text-center hidden z-30 text-xs"></div>
 
-        <div class="wardrobe-container relative w-full max-w-[260px] sm:max-w-[320px] md:max-w-[420px] h-[40vh] sm:h-[45vh] md:h-[75vh] max-h-[800px] bg-gray-900 rounded-sm shadow-2xl p-2 pb-4 flex flex-col gap-1 sm:gap-2 border-b-[8px] sm:border-b-[12px] border-black">
-            <div class="absolute inset-2 bg-gray-800 shadow-inner flex flex-col gap-1 p-1 z-0">
-                <div class="h-1/3 border-b-4 border-gray-950 shadow-[0_2px_4px_rgba(0,0,0,0.5)]"></div>
-                <div class="h-1/3 border-b-4 border-gray-950 shadow-[0_2px_4px_rgba(0,0,0,0.5)]"></div>
-                <div class="flex-1"></div>
+        <!-- Camera Presets -->
+        <div class="absolute bottom-3 left-0 right-0 flex flex-col items-center gap-2 z-20 pointer-events-none px-2">
+            <div class="flex flex-wrap justify-center gap-1.5 sm:gap-2 pointer-events-auto">
+                <button id="cam-room" onclick="setCamera('room')" class="bg-hatimi-gold text-[#0B192C] border border-hatimi-gold px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">Full Room</button>
+                <button id="cam-wardrobe" onclick="setCamera('wardrobe')" class="bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">Wardrobe Front</button>
+                <button id="cam-closeup" onclick="setCamera('closeup')" class="bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">Handle Detail</button>
+                <button id="cam-tv" onclick="setCamera('tv')" class="bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">TV Wall</button>
             </div>
-
-            <div class="flex-1 flex gap-1 relative z-10 perspective-1000">
-                <div id="door-left" class="mica-panel cabinet-panel w-1/2 h-full rounded-sm door-left" title="Tap to open/close"></div>
-                <div id="door-right" class="mica-panel cabinet-panel w-1/2 h-full rounded-sm door-right" title="Tap to open/close"></div>
-            </div>
-            
-            <div class="h-1/4 flex flex-col gap-1 relative z-10">
-                <div id="drawer-top" class="mica-panel cabinet-panel drawer-panel w-full h-1/2 rounded-sm" title="Tap to open/close"></div>
-                <div id="drawer-bottom" class="mica-panel cabinet-panel drawer-panel w-full h-1/2 rounded-sm" title="Tap to open/close"></div>
-            </div>
-            <div class="absolute -bottom-6 sm:-bottom-8 left-1/2 transform -translate-x-1/2 w-[110%] h-6 bg-black blur-xl opacity-40 -z-10"></div>
-        </div>
-        <p class="absolute bottom-2 md:bottom-4 text-gray-600 font-bold tracking-widest uppercase text-[10px] md:text-xs text-center w-full">👆 Tap doors & drawers to open</p>
-    </div>
-
-    <!-- Right Side: Controls -->
-    <div class="w-full md:w-[400px] lg:w-[450px] bg-hatimi-navy text-white p-4 sm:p-6 shadow-[0_-10px_25px_rgba(0,0,0,0.3)] md:shadow-2xl flex flex-col md:h-screen md:overflow-y-auto border-t-4 md:border-t-0 md:border-l-4 border-hatimi-gold relative z-50 shrink-0">
-        
-        <div class="flex items-center gap-3 mb-5 sm:mb-6 pb-4 border-b border-gray-700">
-            <img src="logo.png" alt="Hatimi Hardware" class="max-w-[40px] sm:max-w-[50px] max-h-[40px] sm:max-h-[50px] object-contain drop-shadow-[0_0_8px_rgba(212,175,55,0.3)]" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';">
-            <div id="fallback-logo" style="display:none;" class="w-10 h-10 bg-hatimi-gold rounded-lg items-center justify-center font-bold text-hatimi-navy text-xl shadow-[0_0_15px_rgba(212,175,55,0.4)]">H</div>
-            <div>
-                <h1 class="text-lg sm:text-xl font-bold text-white tracking-wide">Hatimi Hardware</h1>
-                <div class="flex items-center gap-2">
-                    <h2 class="text-[10px] sm:text-xs font-light text-hatimi-gold tracking-widest uppercase">Pro Visualizer</h2>
-                    <span id="sync-status" class="bg-green-600/30 text-green-400 border border-green-600 px-2 py-0.5 rounded-full text-[8px] uppercase tracking-wider hidden flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span> Cloud Synced
-                    </span>
-                </div>
-            </div>
+            <p class="text-slate-200 bg-slate-900/80 backdrop-blur px-3.5 py-1 rounded-full font-semibold tracking-wider uppercase text-[9px] sm:text-[10px] border border-white/10">
+                Drag to Orbit 360° &nbsp;|&nbsp; Pinch/Scroll to Zoom &nbsp;|&nbsp; Tap Doors & Drawers to Open
+            </p>
         </div>
 
-        <!-- Step 1: Mica -->
-        <div class="mb-5 sm:mb-6">
-            <h3 class="text-[10px] uppercase tracking-widest text-gray-400 mb-2 sm:mb-3 font-semibold flex items-center gap-2">
-                <span class="w-4 h-[1px] bg-gray-500"></span> 1. Surface Laminate
-            </h3>
-            <div class="grid grid-cols-2 gap-2 sm:gap-3">
-                <div class="flex items-center justify-between bg-[#111827] p-2 rounded-lg border border-gray-700 shadow-inner">
-                    <span class="text-[10px] sm:text-xs text-gray-300 ml-1 sm:ml-2">Solid Color</span>
-                    <input type="color" value="#1a202c" onchange="applySolidColor(this.value)" class="w-8 h-8 cursor-pointer rounded bg-transparent border-0">
-                </div>
-                <div class="relative bg-[#111827] rounded-lg border border-gray-700 active:border-hatimi-gold hover:border-hatimi-gold transition cursor-pointer shadow-inner overflow-hidden group">
-                    <label class="flex items-center justify-center cursor-pointer w-full h-full p-2 gap-1 sm:gap-2">
-                        <svg class="w-4 h-4 text-gray-400 group-hover:text-hatimi-gold transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>
-                        <span class="text-[10px] sm:text-xs font-medium text-gray-300 group-hover:text-white transition">Scan Mica</span>
-                        <input type="file" accept="image/*" class="hidden" onchange="applyMicaImage(event)">
-                    </label>
-                </div>
-            </div>
-        </div>
-
-        <!-- Step 2: Door Hardware -->
-        <div class="bg-gray-800/40 p-3 sm:p-4 rounded-xl border border-gray-700 mb-4 sm:mb-5 relative overflow-hidden">
-            <div class="absolute left-0 top-0 w-1 h-full bg-hatimi-gold opacity-80"></div>
-            <div class="flex justify-between items-center mb-3 sm:mb-4">
-                <h3 class="text-[10px] sm:text-xs uppercase tracking-widest text-white font-bold ml-1">2. Door Hardware</h3>
-                <div class="flex gap-2 sm:gap-3">
-                    <button onclick="toggleFlip('door')" class="text-gray-400 active:text-hatimi-gold hover:text-hatimi-gold transition p-1" title="Mirror Handle">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
-                    </button>
-                    <button onclick="toggleRotation('door')" class="text-gray-400 active:text-hatimi-gold hover:text-hatimi-gold transition p-1" title="Rotate Handle">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                    </button>
-                </div>
-            </div>
-            <button onclick="openCatalog('door')" class="btn-premium-card w-full rounded-lg p-2 sm:p-3 flex items-center justify-between group mb-3 sm:mb-4">
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded bg-gray-900 border border-gray-700 flex items-center justify-center group-hover:border-hatimi-gold transition shadow-inner">
-                        <svg class="w-4 h-4 text-hatimi-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
-                    </div>
-                    <div class="text-left">
-                        <div class="text-gray-100 font-medium text-xs sm:text-sm">Select Door Handle</div>
-                        <div class="text-[9px] sm:text-[10px] text-gray-400">Open Cloud Catalog</div>
-                    </div>
-                </div>
-                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 group-hover:text-hatimi-gold transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-            </button>
-            <div class="flex items-center gap-3 sm:gap-4 px-1">
-                <span class="text-[9px] sm:text-[10px] text-gray-400 uppercase tracking-widest">Size</span>
-                <input type="range" min="0.5" max="3.0" step="0.1" value="1" class="w-full" oninput="updateSize('door', this.value)">
-                <span id="door-size-val" class="text-[10px] sm:text-xs text-hatimi-gold font-mono w-8 text-right">100%</span>
-            </div>
-        </div>
-
-        <!-- Step 3: Drawer Hardware -->
-        <div class="bg-gray-800/40 p-3 sm:p-4 rounded-xl border border-gray-700 mb-4 relative overflow-hidden">
-            <div class="absolute left-0 top-0 w-1 h-full bg-gray-500 opacity-80"></div>
-            <div class="flex justify-between items-center mb-3 sm:mb-4">
-                <h3 class="text-[10px] sm:text-xs uppercase tracking-widest text-white font-bold ml-1">3. Drawer Hardware</h3>
-                <div class="flex gap-2 sm:gap-3">
-                    <button onclick="toggleFlip('drawer')" class="text-gray-400 active:text-gray-200 hover:text-gray-200 transition p-1" title="Mirror Handle">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
-                    </button>
-                    <button onclick="toggleRotation('drawer')" class="text-gray-400 active:text-gray-200 hover:text-gray-200 transition p-1" title="Rotate Handle">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                    </button>
-                </div>
-            </div>
-            <button onclick="openCatalog('drawer')" class="btn-premium-card w-full rounded-lg p-2 sm:p-3 flex items-center justify-between group mb-3 sm:mb-4">
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded bg-gray-900 border border-gray-700 flex items-center justify-center group-hover:border-gray-400 transition shadow-inner">
-                        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
-                    </div>
-                    <div class="text-left">
-                        <div class="text-gray-100 font-medium text-xs sm:text-sm">Select Drawer Handle</div>
-                        <div class="text-[9px] sm:text-[10px] text-gray-400">Open Cloud Catalog</div>
-                    </div>
-                </div>
-                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 group-hover:text-white transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-            </button>
-            <div class="flex items-center gap-3 sm:gap-4 px-1">
-                <span class="text-[9px] sm:text-[10px] text-gray-400 uppercase tracking-widest">Size</span>
-                <input type="range" min="0.3" max="3.0" step="0.1" value="1" class="w-full" oninput="updateSize('drawer', this.value)">
-                <span id="drawer-size-val" class="text-[10px] sm:text-xs text-gray-300 font-mono w-8 text-right">100%</span>
-            </div>
+        <!-- Global AI Photo-to-3D Progress Overlay -->
+        <div id="ai-3d-overlay" class="absolute inset-0 bg-[#0B192C]/92 backdrop-blur-md hidden flex-col items-center justify-center p-6 text-center z-40">
+            <div class="w-12 h-12 border-4 border-hatimi-gold border-t-transparent rounded-full animate-spin mb-4"></div>
+            <h3 id="ai-3d-title" class="text-white font-bold text-base sm:text-lg tracking-wide">AI Converting Handle Photo to 3D...</h3>
+            <p id="ai-3d-status" class="text-hatimi-gold text-xs sm:text-sm mt-2 font-medium">Connecting to 3D AI GPU...</p>
+            <p id="ai-3d-sub" class="text-gray-400 text-[11px] mt-1.5 max-w-sm">Removes background, locks exact proportions & builds full 360° textured 3D .GLB</p>
         </div>
     </div>
 
-    <!-- CATALOG MODAL -->
-    <div id="catalog-modal" class="fixed inset-0 bg-black/80 z-[100] hidden flex items-center justify-center backdrop-blur-sm p-3 sm:p-4">
-        <div class="bg-[#0B192C] border border-gray-700 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="flex justify-between items-center p-4 sm:p-5 border-b border-gray-800 bg-[#0B192C]">
+    <!-- RIGHT: HATIMI HARDWARE CONTROL PANEL -->
+    <div class="w-full md:w-[395px] lg:w-[430px] bg-hatimi-navy text-white p-4 sm:p-5 flex flex-col h-[50vh] md:h-screen overflow-y-auto border-t-4 md:border-t-0 md:border-l-4 border-hatimi-gold z-30 shrink-0">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-700/80">
+            <div class="flex items-center gap-2.5">
+                <img src="logo.png" alt="Hatimi Hardware" class="max-w-[40px] max-h-[40px] object-contain" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';">
+                <div id="fallback-logo" style="display:none;" class="w-9 h-9 bg-hatimi-gold rounded-lg items-center justify-center font-bold text-hatimi-navy text-lg shadow">H</div>
                 <div>
-                    <h2 class="text-lg sm:text-xl font-bold text-white tracking-wide flex items-center gap-2">
-                        Cloud Catalog
-                        <svg id="loading-spinner" class="w-5 h-5 text-hatimi-gold sync-spin hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                    </h2>
+                    <h1 class="text-base font-bold tracking-wide leading-tight">Hatimi Hardware</h1>
+                    <span class="text-[10px] text-hatimi-gold tracking-widest uppercase">AI 3D WebGL Showroom</span>
                 </div>
-                <button onclick="closeCatalog()" class="text-gray-500 hover:text-white transition w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-800">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
             </div>
-            
-            <div id="catalog-grid" class="p-4 sm:p-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5 overflow-y-auto bg-[#111827] flex-1 shadow-inner">
-                <!-- Handles injected via Google Apps Script -->
+            <button id="ai-server-btn" onclick="openAiSettings()" class="text-[10px] px-2.5 py-1.5 rounded-lg bg-hatimi-gold/20 border border-hatimi-gold text-hatimi-gold font-bold transition shrink-0" title="Connect Kaggle Unlimited AI Server or Hugging Face Token">
+                AI Server
+            </button>
+        </div>
+
+        <!-- 1. SYNCHRONIZED LAMINATE -->
+        <div class="mb-4">
+            <h3 class="text-[10px] uppercase tracking-widest text-gray-400 mb-2 font-semibold">1. Synchronized Room Laminate (Mica)</h3>
+            <div class="grid grid-cols-2 gap-2 mb-2.5">
+                <div class="flex items-center justify-between bg-[#111827] px-2.5 py-2 rounded-lg border border-gray-700">
+                    <span class="text-xs text-gray-300">Solid Color</span>
+                    <input id="mica-color-picker" type="color" value="#1e293b" oninput="applySolidMica(this.value)" class="w-7 h-7 cursor-pointer rounded bg-transparent border-0">
+                </div>
+                <label class="bg-[#111827] rounded-lg border border-gray-700 hover:border-hatimi-gold transition cursor-pointer flex items-center justify-center gap-1.5 px-2.5 py-2">
+                    <svg class="w-4 h-4 text-hatimi-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span class="text-xs font-medium text-gray-200">Scan Mica</span>
+                    <input type="file" accept="image/*" class="hidden" onchange="applyMicaPhoto(event)">
+                </label>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+                <button onclick="applySolidMica('#1e293b')" class="h-7 rounded border border-gray-600 hover:border-hatimi-gold text-[9px] font-semibold" style="background:#1e293b">Navy</button>
+                <button onclick="applyWoodPreset('walnut')" class="h-7 rounded border border-gray-600 hover:border-hatimi-gold text-[9px] font-semibold text-amber-100" style="background:#5c3a21">Walnut</button>
+                <button onclick="applyWoodPreset('oak')" class="h-7 rounded border border-gray-600 hover:border-hatimi-gold text-[9px] font-semibold text-stone-900" style="background:#c9a679">Oak</button>
+                <button onclick="applySolidMica('#e8e4dc')" class="h-7 rounded border border-gray-600 hover:border-hatimi-gold text-[9px] font-semibold text-slate-900" style="background:#e8e4dc">Ivory</button>
+                <button onclick="applySolidMica('#27272a')" class="h-7 rounded border border-gray-600 hover:border-hatimi-gold text-[9px] font-semibold" style="background:#27272a">Charcoal</button>
+            </div>
+        </div>
+
+        <!-- 2. DOOR 3D HARDWARE -->
+        <div class="bg-gray-800/40 p-3.5 rounded-xl border border-gray-700 mb-3.5 relative overflow-hidden">
+            <div class="absolute left-0 top-0 w-1 h-full bg-hatimi-gold"></div>
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="text-[11px] uppercase tracking-widest text-white font-bold">2. Wardrobe Door Handles</h3>
+                <span id="door-active-name" class="text-[10px] text-hatimi-gold font-medium truncate max-w-[140px]">Satin Gold Arch</span>
             </div>
 
-            <div class="p-4 sm:p-5 border-t border-gray-800 bg-[#0B192C]">
-                <div class="relative bg-[#111827] p-3 sm:p-4 rounded-lg border border-dashed border-hatimi-gold active:bg-gray-800 hover:bg-gray-800 transition cursor-pointer flex justify-center group">
-                    <label class="flex items-center gap-2 sm:gap-3 cursor-pointer w-full justify-center">
-                        <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-hatimi-gold/20 flex items-center justify-center group-hover:bg-hatimi-gold transition">
-                            <svg class="w-3 h-3 sm:w-4 h-4 text-hatimi-gold group-hover:text-[#0B192C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                        </div>
-                        <span id="upload-btn-text" class="text-xs sm:text-sm font-semibold text-hatimi-gold tracking-wide">Upload to Cloud</span>
-                        <input type="file" accept="image/*" class="hidden" onchange="triggerUploadPreview(event)">
-                    </label>
-                </div>
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <label class="bg-hatimi-gold/15 hover:bg-hatimi-gold/25 border border-hatimi-gold rounded-lg px-2.5 py-2 flex flex-col items-center justify-center cursor-pointer transition text-center">
+                    <span class="text-[11px] font-bold text-hatimi-gold">Upload Photo → AI 3D</span>
+                    <span class="text-[9px] text-gray-300">True 360° AI Model</span>
+                    <input type="file" accept="image/*" multiple class="hidden" onchange="handleAiPhotoTo3D(event, 'door')">
+                </label>
+                <button onclick="openCatalog('door')" class="btn-card rounded-lg px-2.5 py-2 flex flex-col items-center justify-center text-center">
+                    <span class="text-[11px] font-semibold text-white">3D Catalog</span>
+                    <span class="text-[9px] text-gray-400">Saved & Built-in</span>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-3 mb-2">
+                <span class="text-[10px] text-gray-400 uppercase w-11">Size</span>
+                <input type="range" min="0.55" max="1.9" step="0.05" value="1" class="flex-1" oninput="setHandleScale('door', this.value)">
+                <span id="door-scale-val" class="text-[10px] text-hatimi-gold font-mono w-9 text-right">100%</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 mb-2">
+                <span class="text-[9px] text-gray-400 uppercase w-11">Orient</span>
+                <button onclick="rotateHandleAxis('door','x')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[10px] font-semibold">Rot X</button>
+                <button onclick="rotateHandleAxis('door','y')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[10px] font-semibold">Rot Y</button>
+                <button onclick="rotateHandleAxis('door','z')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[10px] font-semibold">Rot Z</button>
+                <button onclick="resetHandleOrient('door')" class="px-2 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[10px] text-gray-400" title="Reset Rotation">↺</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 mb-2">
+                <span class="text-[9px] text-gray-400 uppercase w-11">Sheen</span>
+                <button onclick="setHandleSheen('door','auto')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[9px] font-semibold">Auto</button>
+                <button onclick="setHandleSheen('door','matte')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[9px] font-semibold">Matte</button>
+                <button onclick="setHandleSheen('door','satin')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[9px] font-semibold">Satin</button>
+                <button onclick="setHandleSheen('door','glossy')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[9px] font-semibold">Glossy</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <span class="text-[9px] text-gray-400 uppercase w-11">Finish</span>
+                <button onclick="setHandleFinish('door','original')" class="px-2 py-1 rounded text-[9px] bg-gray-900 border border-hatimi-gold/70 text-hatimi-gold font-semibold">Orig</button>
+                <button onclick="setHandleFinish('door','gold')" class="w-5 h-5 rounded-full border border-white/40" style="background:#D4AF37" title="Satin Gold"></button>
+                <button onclick="setHandleFinish('door','black')" class="w-5 h-5 rounded-full border border-white/40" style="background:#1c1c1e" title="Matte Black"></button>
+                <button onclick="setHandleFinish('door','chrome')" class="w-5 h-5 rounded-full border border-white/40" style="background:#d9e2ec" title="Chrome / SS"></button>
+                <button onclick="setHandleFinish('door','rosegold')" class="w-5 h-5 rounded-full border border-white/40" style="background:#c88a70" title="Rose Gold"></button>
+                <button onclick="setHandleFinish('door','antique')" class="w-5 h-5 rounded-full border border-white/40" style="background:#8b6c3a" title="Antique Brass"></button>
+            </div>
+        </div>
+
+        <!-- 3. UNIVERSAL DRAWER 3D HARDWARE -->
+        <div class="bg-gray-800/40 p-3.5 rounded-xl border border-gray-700 mb-3 relative overflow-hidden">
+            <div class="absolute left-0 top-0 w-1 h-full bg-slate-400"></div>
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="text-[11px] uppercase tracking-widest text-white font-bold">3. Universal Drawer Handles</h3>
+                <span id="drawer-active-name" class="text-[10px] text-gray-300 font-medium truncate max-w-[130px]">Satin Gold Arch</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mb-2.5">
+                <label class="bg-hatimi-gold/15 hover:bg-hatimi-gold/25 border border-hatimi-gold/80 rounded-lg px-2.5 py-2 flex flex-col items-center justify-center cursor-pointer transition text-center">
+                    <span class="text-[11px] font-bold text-hatimi-gold">Upload Photo → AI 3D</span>
+                    <span class="text-[9px] text-gray-300">True 360° AI Model</span>
+                    <input type="file" accept="image/*" multiple class="hidden" onchange="handleAiPhotoTo3D(event, 'drawer')">
+                </label>
+                <button onclick="openCatalog('drawer')" class="btn-card rounded-lg px-2.5 py-2 flex flex-col items-center justify-center text-center">
+                    <span class="text-[11px] font-semibold text-white">3D Catalog</span>
+                    <span class="text-[9px] text-gray-400">Saved & Built-in</span>
+                </button>
+            </div>
+
+            <button onclick="syncDoorToDrawer()" class="w-full mb-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:border-hatimi-gold border border-gray-700 text-[10px] text-gray-300 font-semibold transition">
+                Copy Current Wardrobe Handle to All Drawers
+            </button>
+
+            <div class="flex items-center gap-3 mb-2">
+                <span class="text-[10px] text-gray-400 uppercase w-11">Size</span>
+                <input type="range" min="0.5" max="1.9" step="0.05" value="1" class="flex-1" oninput="setHandleScale('drawer', this.value)">
+                <span id="drawer-scale-val" class="text-[10px] text-gray-300 font-mono w-9 text-right">100%</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 mb-2">
+                <span class="text-[9px] text-gray-400 uppercase w-11">Orient</span>
+                <button onclick="rotateHandleAxis('drawer','x')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[10px] font-semibold">Rot X</button>
+                <button onclick="rotateHandleAxis('drawer','y')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[10px] font-semibold">Rot Y</button>
+                <button onclick="rotateHandleAxis('drawer','z')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[10px] font-semibold">Rot Z</button>
+                <button onclick="resetHandleOrient('drawer')" class="px-2 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[10px] text-gray-400">↺</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 mb-2">
+                <span class="text-[9px] text-gray-400 uppercase w-11">Sheen</span>
+                <button onclick="setHandleSheen('drawer','auto')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[9px] font-semibold">Auto</button>
+                <button onclick="setHandleSheen('drawer','matte')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[9px] font-semibold">Matte</button>
+                <button onclick="setHandleSheen('drawer','satin')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[9px] font-semibold">Satin</button>
+                <button onclick="setHandleSheen('drawer','glossy')" class="flex-1 bg-gray-900 hover:border-hatimi-gold border border-gray-700 rounded py-1 text-[9px] font-semibold">Glossy</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <span class="text-[9px] text-gray-400 uppercase w-11">Finish</span>
+                <button onclick="setHandleFinish('drawer','original')" class="px-2 py-1 rounded text-[9px] bg-gray-900 border border-hatimi-gold/70 text-hatimi-gold font-semibold">Orig</button>
+                <button onclick="setHandleFinish('drawer','gold')" class="w-5 h-5 rounded-full border border-white/40" style="background:#D4AF37" title="Satin Gold"></button>
+                <button onclick="setHandleFinish('drawer','black')" class="w-5 h-5 rounded-full border border-white/40" style="background:#1c1c1e" title="Matte Black"></button>
+                <button onclick="setHandleFinish('drawer','chrome')" class="w-5 h-5 rounded-full border border-white/40" style="background:#d9e2ec" title="Chrome / SS"></button>
+                <button onclick="setHandleFinish('drawer','rosegold')" class="w-5 h-5 rounded-full border border-white/40" style="background:#c88a70" title="Rose Gold"></button>
+                <button onclick="setHandleFinish('drawer','antique')" class="w-5 h-5 rounded-full border border-white/40" style="background:#8b6c3a" title="Antique Brass"></button>
             </div>
         </div>
     </div>
 
-    <!-- ERASER TUNER MODAL -->
-    <div id="upload-modal" class="fixed inset-0 bg-black/95 z-[200] hidden flex items-center justify-center p-3 sm:p-4 backdrop-blur-md">
-        <div class="bg-[#0B192C] border border-gray-700 rounded-xl w-full max-w-md flex flex-col overflow-hidden shadow-2xl">
-            <div class="p-3 sm:p-4 border-b border-gray-800 flex justify-between items-center">
-                <h2 class="text-white text-sm sm:text-base font-bold tracking-wide">Adjust Magic Eraser</h2>
+    <!-- AI SERVER SETTINGS MODAL -->
+    <div id="ai-settings-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center backdrop-blur-sm p-3">
+        <div class="bg-[#0B192C] border border-hatimi-gold/60 rounded-xl w-full max-w-md p-5 shadow-2xl">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-base font-bold text-white">3D AI Backend Settings</h2>
+                <button onclick="closeAiSettings()" class="text-gray-400 hover:text-white text-xl">&times;</button>
             </div>
-            <div class="p-4 flex flex-col items-center bg-checker border-b border-gray-800">
-                <canvas id="preview-canvas" class="max-h-40 sm:max-h-48 object-contain filter drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]"></canvas>
+
+            <div class="mb-4">
+                <label class="block text-xs font-bold text-hatimi-gold mb-1">1. Kaggle Unlimited AI Server URL (Recommended — 30 hrs/wk free)</label>
+                <input id="input-kaggle-url" type="url" placeholder="https://xxxxxxxxxxxx.gradio.live"
+                    class="w-full bg-[#111827] text-white text-xs px-3 py-2.5 rounded-lg border border-gray-700 focus:border-hatimi-gold focus:outline-none">
+                <p class="text-[10px] text-gray-400 mt-1">Paste the public <code>gradio.live</code> URL printed by your Kaggle Cell 2. Leave empty to fall back to Hugging Face TRELLIS.2.</p>
             </div>
-            <div class="p-4 sm:p-5 bg-[#111827]">
-                <div class="flex justify-between items-end mb-2">
-                    <label class="text-[10px] sm:text-xs text-gray-400">Eraser Strength</label>
-                    <span id="tolerance-val" class="text-xs sm:text-sm font-mono text-hatimi-gold">20</span>
-                </div>
-                <input type="range" id="tolerance-slider" min="1" max="80" value="20" class="w-full" oninput="updatePreview()">
+
+            <div class="mb-4">
+                <label class="block text-xs font-semibold text-gray-200 mb-1">2. Hugging Face Read Token (Fallback if Kaggle URL is blank)</label>
+                <input id="input-hf-token" type="password" placeholder="hf_..."
+                    class="w-full bg-[#111827] text-white text-xs px-3 py-2.5 rounded-lg border border-gray-700 focus:border-hatimi-gold focus:outline-none">
+                <p class="text-[10px] text-gray-400 mt-1">Stored privately in this browser only.</p>
             </div>
-            <div class="p-3 sm:p-4 flex justify-end gap-2 sm:gap-3 border-t border-gray-800 bg-[#0B192C]">
-                <button onclick="cancelUpload()" class="px-3 sm:px-4 py-2 text-gray-400 hover:text-white text-xs sm:text-sm font-medium transition">Cancel</button>
-                <button id="cloud-save-btn" onclick="confirmUploadToCloud()" class="px-4 sm:px-5 py-2 bg-hatimi-gold active:bg-yellow-500 hover:bg-yellow-500 text-hatimi-navy font-bold rounded shadow transition text-xs sm:text-sm flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                    Save to Cloud
-                </button>
+
+            <div class="flex justify-end gap-2">
+                <button onclick="closeAiSettings()" class="px-3.5 py-2 rounded-lg bg-gray-800 text-xs text-gray-300 font-semibold">Cancel</button>
+                <button onclick="saveAiSettings()" class="px-4 py-2 rounded-lg bg-hatimi-gold text-[#0B192C] text-xs font-bold">Save Connection</button>
             </div>
         </div>
     </div>
 
-    <!-- JavaScript Logic -->
-    <script>
+    <!-- 3D HANDLE CATALOG MODAL -->
+    <div id="catalog-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center backdrop-blur-sm p-3">
+        <div class="bg-[#0B192C] border border-gray-700 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex justify-between items-center p-4 border-b border-gray-800">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-white">3D Hardware Catalog</h2>
+                    <p id="catalog-count" class="text-[11px] text-gray-400">AI-converted + GitHub catalog + Built-in handles</p>
+                </div>
+                <button onclick="closeCatalog()" class="text-gray-400 hover:text-white w-8 h-8 rounded-full hover:bg-gray-800 flex items-center justify-center text-xl">&times;</button>
+            </div>
+
+            <div class="px-4 py-2.5 bg-[#0f1f36] border-b border-gray-800">
+                <input id="catalog-search" type="text" placeholder="Search handle code or name..."
+                    oninput="renderCatalogGrid(this.value)"
+                    class="w-full bg-[#111827] text-white text-xs sm:text-sm px-3.5 py-2 rounded-lg border border-gray-700 focus:border-hatimi-gold focus:outline-none">
+            </div>
+
+            <div id="catalog-grid" class="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 overflow-y-auto bg-[#111827] flex-1"></div>
+
+            <div class="p-3.5 border-t border-gray-800 bg-[#0B192C] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="bg-hatimi-gold/15 hover:bg-hatimi-gold/25 border border-hatimi-gold rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition">
+                    <span class="text-xs sm:text-sm font-bold text-hatimi-gold">Upload Photo(s) → AI 3D</span>
+                    <input type="file" accept="image/*" multiple class="hidden" onchange="handleAiPhotoTo3D(event, modalZone)">
+                </label>
+                <label class="bg-[#111827] hover:bg-gray-800 border border-dashed border-gray-500 hover:border-hatimi-gold rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition">
+                    <span class="text-xs sm:text-sm font-semibold text-gray-200">Import Ready .GLB File</span>
+                    <input type="file" accept=".glb,.gltf" class="hidden" onchange="handleGlbUpload(event)">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- THREE.JS + PURE AI 3D ENGINE -->
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+        let HOSTED_GLB_HANDLES = [];
+
+        async function loadHostedCatalogJson() {
+            try {
+                const res = await fetch('./catalog.json', { cache: 'no-store' });
+                if (!res.ok) return;
+                const list = await res.json();
+                if (Array.isArray(list)) HOSTED_GLB_HANDLES = list;
+            } catch {}
+        }
+
         // =========================================================================
-        // IMPORTANT: PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE
+        // 1. RENDERER, SCENE, STUDIO ENVIRONMENT & LIGHTING
         // =========================================================================
-        const SCRIPT_URL = 'PASTE_YOUR_GOOGLE_SCRIPT_URL_HERE';
-        
-        const svgGoldBar = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 150"><rect x="5" y="5" width="20" height="140" rx="6" fill="#D4AF37" stroke="#997A00" stroke-width="1"/><rect x="8" y="8" width="5" height="134" rx="3" fill="#FCF6BA" opacity="0.6"/></svg>');
-        const svgBlackMatte = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 150"><rect x="7" y="5" width="16" height="140" rx="3" fill="#222" stroke="#000" stroke-width="2"/><rect x="10" y="10" width="3" height="130" rx="1" fill="#555" opacity="0.4"/></svg>');
-        const svgSilverPull = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 150"><path d="M10,10 L30,10 L30,140 L10,140 Z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/><path d="M5,20 L15,20 L15,130 L5,130 Z" fill="#CBD5E1"/></svg>');
-        const svgGoldKnob = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="#D4AF37" stroke="#997A00" stroke-width="2"/><circle cx="20" cy="20" r="10" fill="#FCF6BA" opacity="0.6"/></svg>');
+        const viewport = document.getElementById('viewport');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1220);
 
-        let cloudInventory = [
-            { name: 'Premium Gold Bar', src: svgGoldBar },
-            { name: 'Matte Black Profile', src: svgBlackMatte },
-            { name: 'Silver G-Pull', src: svgSilverPull },
-            { name: 'Gold Knob', src: svgGoldKnob }
-        ];
+        const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.05, 40);
+        camera.position.set(1.65, 1.55, 2.75);
 
-        let rotState = { door: 0, drawer: -90 };
-        let flipState = { door: 1, drawer: 1 };
-        let activeZoneForModal = 'door';
-        let originalUploadImage = new Image();
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        viewport.appendChild(renderer.domElement);
 
-        document.querySelectorAll('.door-left, .door-right, .drawer-panel').forEach(panel => {
-            panel.addEventListener('click', function(e) { e.preventDefault(); this.classList.toggle('is-open'); });
+        const pmremGenerator = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+        scene.environmentIntensity = 0.90;
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.target.set(-0.35, 1.15, -0.75);
+        controls.minDistance = 0.36;
+        controls.maxDistance = 6.2;
+        controls.maxPolarAngle = Math.PI / 2 - 0.04;
+        controls.minPolarAngle = 0.25;
+
+        scene.add(new THREE.HemisphereLight(0xfffaf0, 0x334155, 0.70));
+
+        const mainKeyLight = new THREE.DirectionalLight(0xfff5e4, 1.48);
+        mainKeyLight.position.set(2.2, 3.6, 2.5);
+        mainKeyLight.castShadow = true;
+        mainKeyLight.shadow.mapSize.set(2048, 2048);
+        mainKeyLight.shadow.camera.near = 0.5;
+        mainKeyLight.shadow.camera.far = 12;
+        mainKeyLight.shadow.camera.left = -3.2;
+        mainKeyLight.shadow.camera.right = 3.2;
+        mainKeyLight.shadow.camera.top = 3.2;
+        mainKeyLight.shadow.camera.bottom = -3.2;
+        mainKeyLight.shadow.bias = -0.0005;
+        scene.add(mainKeyLight);
+
+        const wardrobeFillLight = new THREE.PointLight(0xfff3db, 1.25, 5.5);
+        wardrobeFillLight.position.set(-0.55, 2.35, -0.5);
+        scene.add(wardrobeFillLight);
+
+        const lampLight1 = new THREE.PointLight(0xffcf77, 1.1, 3.2);
+        lampLight1.position.set(-0.88, 0.92, -1.68);
+        scene.add(lampLight1);
+
+        const lampLight2 = new THREE.PointLight(0xffcf77, 1.1, 3.2);
+        lampLight2.position.set(1.38, 0.92, -1.68);
+        scene.add(lampLight2);
+
+        // =========================================================================
+        // 2. PROCEDURAL TEXTURES & MATERIALS
+        // =========================================================================
+        function createWoodTexture(baseHex, grainHex, planks = false) {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 160; i++) {
+                ctx.fillStyle = grainHex;
+                ctx.globalAlpha = 0.04 + Math.random() * 0.08;
+                ctx.fillRect(Math.random() * 512, 0, 1 + Math.random() * 4, 512);
+            }
+            ctx.globalAlpha = 1;
+            if (planks) {
+                ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+                ctx.lineWidth = 2;
+                for (let x = 0; x < 512; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke(); }
+                for (let y = 0; y < 512; y += 256) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createRugTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#d6cfc4';
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.strokeStyle = '#b4a998'; ctx.lineWidth = 10; ctx.strokeRect(24, 24, 464, 464);
+            ctx.strokeStyle = '#8b7d6b'; ctx.lineWidth = 3;  ctx.strokeRect(42, 42, 428, 428);
+            for (let i = 0; i < 2000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)';
+                ctx.fillRect(Math.random() * 512, Math.random() * 512, 4, 2);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createArtTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 340;
+            const ctx = c.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 512, 340);
+            grad.addColorStop(0, '#0f172a'); grad.addColorStop(0.5, '#1e3a5f'); grad.addColorStop(1, '#d4af37');
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 340);
+            ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(170, 160, 110, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(212,175,55,0.65)';  ctx.beginPath(); ctx.arc(330, 190, 75, 0, Math.PI * 2);  ctx.fill();
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        const micaMaterial    = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.36, metalness: 0.06 });
+        const carcassMaterial = new THREE.MeshStandardMaterial({ color: 0x12151a, roughness: 0.55, metalness: 0.08 });
+        const wallMaterial    = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.88, side: THREE.FrontSide });
+        const popCoveMat      = new THREE.MeshStandardMaterial({ color: 0xfff5d6, emissive: 0xffd580, emissiveIntensity: 1.4 });
+        const lampShadeMat    = new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: 0xffcf77, emissiveIntensity: 0.85, roughness: 0.6 });
+
+        // =========================================================================
+        // 3. ARCHITECTURAL 3D ROOM & INTERACTIVE FURNITURE
+        // =========================================================================
+        const W = 4.6, D = 4.0, H = 2.85;
+
+        const floorTex = createWoodTexture('#9d7c5c', '#5b422a', true);
+        floorTex.repeat.set(3, 3);
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(W, D),
+            new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.48, metalness: 0.04, side: THREE.FrontSide })
+        );
+        floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+        const rug = new THREE.Mesh(
+            new THREE.BoxGeometry(2.3, 0.014, 2.35),
+            new THREE.MeshStandardMaterial({ map: createRugTexture(), roughness: 0.95 })
+        );
+        rug.position.set(0.25, 0.007, -0.75); rug.receiveShadow = true; scene.add(rug);
+
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallMaterial);
+        backWall.position.set(0, H / 2, -D / 2); backWall.receiveShadow = true; scene.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallMaterial);
+        leftWall.rotation.y = Math.PI / 2; leftWall.position.set(-W / 2, H / 2, 0); leftWall.receiveShadow = true; scene.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallMaterial);
+        rightWall.rotation.y = -Math.PI / 2; rightWall.position.set(W / 2, H / 2, 0); rightWall.receiveShadow = true; scene.add(rightWall);
+
+        const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: THREE.FrontSide }));
+        ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0, H, 0); scene.add(ceiling);
+
+        const popMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+        [
+            [W, 0.14, 0.42, 0, H - 0.07, -D / 2 + 0.21, popMat],
+            [0.42, 0.14, D, -W / 2 + 0.21, H - 0.07, 0, popMat],
+            [0.42, 0.14, D,  W / 2 - 0.21, H - 0.07, 0, popMat],
+            [W - 0.84, 0.02, 0.02, 0, H - 0.12, -D / 2 + 0.43, popCoveMat],
+            [0.02, 0.02, D - 0.5, -W / 2 + 0.43, H - 0.12, 0.15, popCoveMat],
+            [0.02, 0.02, D - 0.5,  W / 2 - 0.43, H - 0.12, 0.15, popCoveMat]
+        ].forEach(([w, h, d, x, y, z, m]) => {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+            mesh.position.set(x, y, z); scene.add(mesh);
         });
 
-        // --- GOOGLE SHEETS CLOUD SYNC ---
-        async function syncWithCloud() {
-            if (SCRIPT_URL === 'https://script.google.com/macros/s/AKfycbzyzJ-r4m2ZfSgpuH-uZo7WGrJJGkx6DutvNav15wVMQA9D1zotuo-zkrwpet3XPcKj/exec') return;
-            
-            document.getElementById('loading-spinner').classList.remove('hidden');
-            try {
-                const response = await fetch(SCRIPT_URL);
-                const data = await response.json();
-                
-                // Keep the 4 defaults, add the cloud data
-                cloudInventory = [
-                    { name: 'Premium Gold Bar', src: svgGoldBar },
-                    { name: 'Matte Black Profile', src: svgBlackMatte },
-                    { name: 'Silver G-Pull', src: svgSilverPull },
-                    { name: 'Gold Knob', src: svgGoldKnob }
-                ];
-                
-                data.forEach(item => {
-                    if(item.name && item.src) {
-                        cloudInventory.push({ name: item.name, src: item.src });
-                    }
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4, metalness: 0.4 });
+        const winGroup = new THREE.Group();
+        winGroup.position.set(-W / 2 + 0.02, 1.38, 1.18);
+        winGroup.rotation.y = Math.PI / 2;
+        winGroup.add(new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.95), new THREE.MeshStandardMaterial({ color: 0xcbe4ff, emissive: 0x9cc9f7, emissiveIntensity: 0.45, roughness: 0.15 })));
+        [
+            [1.24, 0.05, 0.04, 0, 0.99, 0.01], [1.24, 0.05, 0.04, 0, -0.99, 0.01],
+            [0.05, 2.02, 0.04, -0.60, 0, 0.01], [0.05, 2.02, 0.04, 0.60, 0, 0.01],
+            [1.20, 0.03, 0.03, 0, 0.1, 0.01], [0.03, 1.98, 0.03, 0, 0, 0.01]
+        ].forEach(([w, h, d, x, y, z]) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), frameMat);
+            m.position.set(x, y, z); winGroup.add(m);
+        });
+        scene.add(winGroup);
+
+        const artFrame = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.74, 0.035), frameMat);
+        artFrame.position.set(0.25, 1.85, -D / 2 + 0.02); artFrame.castShadow = true; scene.add(artFrame);
+        const artCanvas = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.66), new THREE.MeshStandardMaterial({ map: createArtTexture(), roughness: 0.5 }));
+        artCanvas.position.set(0.25, 1.85, -D / 2 + 0.039); scene.add(artCanvas);
+
+        const interactables = [];
+        const doorHandleMounts = [];
+        const drawerHandleMounts = [];
+
+        function addBox(parent, w, h, d, x, y, z, mat) {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            parent.add(mesh);
+            return mesh;
+        }
+
+        function createDrawer(parent, w, h, depth, x, y, zFront) {
+            const drawerGroup = new THREE.Group();
+            drawerGroup.position.set(x, y, zFront);
+            drawerGroup.userData = { type: 'drawer', isOpen: false, baseZ: zFront, targetZ: zFront };
+            parent.add(drawerGroup);
+
+            const front = addBox(drawerGroup, w, h, 0.022, 0, 0, 0, micaMaterial);
+            front.userData.interactiveRoot = drawerGroup;
+            interactables.push(front);
+
+            const boxD = depth * 0.72;
+            const sideMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.7 });
+            addBox(drawerGroup, 0.016, h * 0.78, boxD, -w / 2 + 0.02, -0.005, -boxD / 2 - 0.01, sideMat);
+            addBox(drawerGroup, 0.016, h * 0.78, boxD,  w / 2 - 0.02, -0.005, -boxD / 2 - 0.01, sideMat);
+            addBox(drawerGroup, w - 0.04, 0.014, boxD, 0, -h * 0.36, -boxD / 2 - 0.01, sideMat);
+
+            const mount = new THREE.Group();
+            mount.position.set(0, 0, 0.012);
+            drawerGroup.add(mount);
+            drawerHandleMounts.push(mount);
+            return drawerGroup;
+        }
+
+        // Attached 4-Door + 4-Drawer Wardrobe
+        const wardrobe = new THREE.Group();
+        wardrobe.position.set(-W / 2 + 0.005, 0, -0.75);
+        wardrobe.rotation.y = Math.PI / 2;
+        scene.add(wardrobe);
+
+        const wW = 2.20, wH = 2.42, wD = 0.58;
+        addBox(wardrobe, wW, 0.09, wD - 0.04, 0, 0.045, (wD - 0.04) / 2, carcassMaterial);
+        addBox(wardrobe, wW, wH - 0.09, 0.02, 0, 0.09 + (wH - 0.09) / 2, 0.01, carcassMaterial);
+        addBox(wardrobe, 0.026, wH - 0.09, wD, -wW / 2 + 0.013, 0.09 + (wH - 0.09) / 2, wD / 2, micaMaterial);
+        addBox(wardrobe, 0.026, wH - 0.09, wD,  wW / 2 - 0.013, 0.09 + (wH - 0.09) / 2, wD / 2, micaMaterial);
+        addBox(wardrobe, wW, 0.028, wD, 0, wH - 0.014, wD / 2, micaMaterial);
+        addBox(wardrobe, 0.026, wH - 0.12, wD - 0.02, 0, 0.09 + (wH - 0.12) / 2, (wD - 0.02) / 2, carcassMaterial);
+
+        const shelfMat = new THREE.MeshStandardMaterial({ color: 0x333842, roughness: 0.7 });
+        [-0.54, 0.54].forEach(bayX => {
+            [0.68, 1.25, 1.82].forEach(sy => addBox(wardrobe, 1.04, 0.02, wD - 0.08, bayX, sy, (wD - 0.08) / 2 + 0.02, shelfMat));
+            const rod = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.012, 0.012, 1.02, 16),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 })
+            );
+            rod.rotation.z = Math.PI / 2; rod.position.set(bayX, 1.72, wD * 0.52); wardrobe.add(rod);
+        });
+
+        [-0.545, 0.545].forEach(bayX => {
+            const doorW = 0.515, doorH = 1.68, doorY = 1.545;
+
+            const leftPivot = new THREE.Group();
+            leftPivot.position.set(bayX - doorW - 0.005, doorY, wD);
+            leftPivot.userData = { type: 'door', side: 'left', isOpen: false, targetRotY: 0 };
+            wardrobe.add(leftPivot);
+            const leftDoorMesh = addBox(leftPivot, doorW, doorH, 0.022, doorW / 2, 0, 0.011, micaMaterial);
+            leftDoorMesh.userData.interactiveRoot = leftPivot;
+            interactables.push(leftDoorMesh);
+            const leftMount = new THREE.Group();
+            leftMount.position.set(doorW - 0.06, -0.14, 0.023);
+            leftPivot.add(leftMount);
+            doorHandleMounts.push({ mount: leftMount, side: 'left' });
+
+            const rightPivot = new THREE.Group();
+            rightPivot.position.set(bayX + doorW + 0.005, doorY, wD);
+            rightPivot.userData = { type: 'door', side: 'right', isOpen: false, targetRotY: 0 };
+            wardrobe.add(rightPivot);
+            const rightDoorMesh = addBox(rightPivot, doorW, doorH, 0.022, -doorW / 2, 0, 0.011, micaMaterial);
+            rightDoorMesh.userData.interactiveRoot = rightPivot;
+            interactables.push(rightDoorMesh);
+            const rightMount = new THREE.Group();
+            rightMount.position.set(-doorW + 0.06, -0.14, 0.023);
+            rightPivot.add(rightMount);
+            doorHandleMounts.push({ mount: rightMount, side: 'right' });
+
+            createDrawer(wardrobe, 1.04, 0.275, wD, bayX, 0.54, wD + 0.011);
+            createDrawer(wardrobe, 1.04, 0.275, wD, bayX, 0.245, wD + 0.011);
+        });
+
+        // Master Bed
+        const bed = new THREE.Group();
+        bed.position.set(0.25, 0, -D / 2 + 0.02);
+        scene.add(bed);
+        addBox(bed, 1.76, 1.18, 0.07, 0, 0.59, 0.035, micaMaterial);
+        addBox(bed, 1.58, 0.72, 0.04, 0, 0.74, 0.085, new THREE.MeshStandardMaterial({ color: 0xe5e0d8, roughness: 0.92 }));
+        addBox(bed, 1.70, 0.34, 2.04, 0, 0.17, 1.07, micaMaterial);
+        const sheetMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 });
+        addBox(bed, 1.62, 0.24, 1.96, 0, 0.46, 1.07, sheetMat);
+        addBox(bed, 1.65, 0.07, 1.28, 0, 0.57, 1.42, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.88 }));
+        [-0.38, 0.38].forEach(px => {
+            const p = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.15, 0.38), sheetMat);
+            p.position.set(px, 0.65, 0.32); p.rotation.x = 0.18; p.castShadow = true; bed.add(p);
+        });
+
+        // Twin Nightstands
+        function buildNightstand(xPos) {
+            const ns = new THREE.Group();
+            ns.position.set(xPos, 0, -D / 2 + 0.02);
+            scene.add(ns);
+            const nW = 0.48, nH = 0.52, nD = 0.42;
+            addBox(ns, nW, nH, nD - 0.02, 0, nH / 2, (nD - 0.02) / 2, carcassMaterial);
+            addBox(ns, nW + 0.01, 0.024, nD + 0.01, 0, nH + 0.012, nD / 2, micaMaterial);
+            addBox(ns, 0.02, nH, nD, -nW / 2, nH / 2, nD / 2, micaMaterial);
+            addBox(ns, 0.02, nH, nD,  nW / 2, nH / 2, nD / 2, micaMaterial);
+            createDrawer(ns, nW - 0.03, 0.15, nD, 0, 0.41, nD + 0.005);
+            createDrawer(ns, nW - 0.03, 0.15, nD, 0, 0.245, nD + 0.005);
+            createDrawer(ns, nW - 0.03, 0.15, nD, 0, 0.085, nD + 0.005);
+
+            const goldAccent = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 });
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.03, 24), goldAccent);
+            base.position.set(0, nH + 0.04, 0.21); ns.add(base);
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.24, 16), goldAccent);
+            stem.position.set(0, nH + 0.17, 0.21); ns.add(stem);
+            const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.19, 24), lampShadeMat);
+            shade.position.set(0, nH + 0.34, 0.21); ns.add(shade);
+        }
+        buildNightstand(-0.88);
+        buildNightstand(1.38);
+
+        // TV Media Console
+        const tvUnit = new THREE.Group();
+        tvUnit.position.set(W / 2 - 0.005, 0, 0.60);
+        tvUnit.rotation.y = -Math.PI / 2;
+        scene.add(tvUnit);
+        addBox(tvUnit, 1.95, 1.48, 0.03, 0, 1.38, 0.015, micaMaterial);
+        addBox(tvUnit, 1.38, 0.80, 0.035, 0, 1.42, 0.055, frameMat);
+        const tvScreen = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.33, 0.75),
+            new THREE.MeshStandardMaterial({ map: createArtTexture(), emissive: 0x1e293b, emissiveIntensity: 0.55, roughness: 0.12 })
+        );
+        tvScreen.position.set(0, 1.42, 0.074); tvUnit.add(tvScreen);
+
+        const cW = 1.80, cH = 0.44, cD = 0.42;
+        addBox(tvUnit, cW, cH, cD - 0.02, 0, cH / 2 + 0.04, (cD - 0.02) / 2, carcassMaterial);
+        addBox(tvUnit, cW + 0.01, 0.026, cD + 0.01, 0, cH + 0.053, cD / 2, micaMaterial);
+        addBox(tvUnit, 0.022, cH, cD, -cW / 2, cH / 2 + 0.04, cD / 2, micaMaterial);
+        addBox(tvUnit, 0.022, cH, cD,  cW / 2, cH / 2 + 0.04, cD / 2, micaMaterial);
+        createDrawer(tvUnit, 0.58, 0.36, cD, -0.59, 0.26, cD + 0.005);
+        createDrawer(tvUnit, 0.58, 0.36, cD,  0.00, 0.26, cD + 0.005);
+        createDrawer(tvUnit, 0.58, 0.36, cD,  0.59, 0.26, cD + 0.005);
+
+        // =========================================================================
+        // 4. BUILT-IN HANDLES, .GLB LOADER & AUTO-VERTICAL NORMALIZATION
+        // =========================================================================
+        const FINISH_PRESETS = {
+            gold:     { color: 0xd4af37, metalness: 0.90, roughness: 0.24 },
+            black:    { color: 0x1c1c1f, metalness: 0.35, roughness: 0.48 },
+            chrome:   { color: 0xe6edf5, metalness: 0.98, roughness: 0.10 },
+            rosegold: { color: 0xc9896e, metalness: 0.90, roughness: 0.24 },
+            antique:  { color: 0x8a6c3a, metalness: 0.80, roughness: 0.38 }
+        };
+
+        const SHEEN_PRESETS = {
+            matte:  { roughness: 0.72, metalness: 0.25, envMapIntensity: 0.72 },
+            satin:  { roughness: 0.34, metalness: 0.78, envMapIntensity: 1.18 },
+            glossy: { roughness: 0.12, metalness: 0.94, envMapIntensity: 1.48 }
+        };
+
+        function makeMetalMaterial(finishKey) {
+            const p = FINISH_PRESETS[finishKey] || FINISH_PRESETS.gold;
+            return new THREE.MeshStandardMaterial({ color: p.color, metalness: p.metalness, roughness: p.roughness, envMapIntensity: 1.2 });
+        }
+
+        function createBuiltInHandle(style, finishKey) {
+            const group = new THREE.Group();
+            const mat = makeMetalMaterial(finishKey);
+            if (style === 'arch') {
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, -0.105, 0.004), new THREE.Vector3(0, -0.095, 0.028),
+                    new THREE.Vector3(0, -0.055, 0.036), new THREE.Vector3(0,  0.000, 0.039),
+                    new THREE.Vector3(0,  0.055, 0.036), new THREE.Vector3(0,  0.095, 0.028),
+                    new THREE.Vector3(0,  0.105, 0.004)
+                ]);
+                const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.0075, 16, false), mat);
+                tube.castShadow = true; group.add(tube);
+                [-0.105, 0.105].forEach(y => {
+                    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.008, 18), mat);
+                    foot.rotation.x = Math.PI / 2; foot.position.set(0, y, 0.004); foot.castShadow = true; group.add(foot);
                 });
-
-                document.getElementById('sync-status').classList.remove('hidden');
-            } catch (error) {
-                console.error("Cloud Sync Failed:", error);
+            } else if (style === 'tbar') {
+                const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.24, 20), mat);
+                bar.position.set(0, 0, 0.034); bar.castShadow = true; group.add(bar);
+                [-0.08, 0.08].forEach(y => {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.006, 0.034, 16), mat);
+                    leg.rotation.x = Math.PI / 2; leg.position.set(0, y, 0.017); leg.castShadow = true; group.add(leg);
+                });
+            } else if (style === 'profile') {
+                const backPlate = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.22, 0.005), mat);
+                backPlate.position.set(0, 0, 0.0025); group.add(backPlate);
+                const flange = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.22, 0.028), mat);
+                flange.position.set(0, 0, 0.016); flange.castShadow = true; group.add(flange);
+                const lip = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.22, 0.006), mat);
+                lip.position.set(0.007, 0, 0.028); lip.castShadow = true; group.add(lip);
+            } else if (style === 'knob') {
+                const pts = [
+                    new THREE.Vector2(0.000, 0.000), new THREE.Vector2(0.011, 0.000),
+                    new THREE.Vector2(0.008, 0.008), new THREE.Vector2(0.007, 0.022),
+                    new THREE.Vector2(0.022, 0.028), new THREE.Vector2(0.023, 0.035),
+                    new THREE.Vector2(0.016, 0.039), new THREE.Vector2(0.000, 0.040)
+                ];
+                const knob = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), mat);
+                knob.rotation.x = Math.PI / 2; knob.castShadow = true; group.add(knob);
             }
-            document.getElementById('loading-spinner').classList.add('hidden');
+            return group;
         }
 
-        // Run sync on load
-        window.onload = syncWithCloud;
+        const BUILTIN_HANDLES = [
+            { id: 'builtin-arch-gold',   name: 'Satin Gold Arch',   type: 'builtin', style: 'arch',    finish: 'gold',     swatch: '#D4AF37' },
+            { id: 'builtin-tbar-black',  name: 'Matte Black T-Bar', type: 'builtin', style: 'tbar',    finish: 'black',    swatch: '#1c1c1f' },
+            { id: 'builtin-prof-chrome', name: 'Chrome Profile',    type: 'builtin', style: 'profile', finish: 'chrome',   swatch: '#d9e2ec' },
+            { id: 'builtin-arch-rose',   name: 'Rose Gold Arch',    type: 'builtin', style: 'arch',    finish: 'rosegold', swatch: '#c9896e' },
+            { id: 'builtin-knob-antq',   name: 'Antique Brass Knob',type: 'builtin', style: 'knob',    finish: 'antique',  swatch: '#8a6c3a' }
+        ];
 
-        function openCatalog(zone) {
-            activeZoneForModal = zone;
-            const grid = document.getElementById('catalog-grid');
-            grid.innerHTML = '';
-            
-            // Render the live cloud inventory
-            cloudInventory.forEach((item) => {
-                const div = document.createElement('div');
-                div.className = 'catalog-item-large group';
-                div.title = item.name;
-                
-                div.onclick = () => { injectHandles(item.src, activeZoneForModal); closeCatalog(); };
+        const gltfLoader = new GLTFLoader();
+        const loadedGlbCache = new Map();
 
-                const img = document.createElement('img');
-                img.src = item.src;
+        const zoneState = {
+            door:   { item: BUILTIN_HANDLES[0], scale: 1.0, rot: { x: 0, y: 0, z: 0 }, finish: 'original', sheen: 'auto' },
+            drawer: { item: BUILTIN_HANDLES[0], scale: 1.0, rot: { x: 0, y: 0, z: 0 }, finish: 'original', sheen: 'auto' }
+        };
 
-                const nameLabel = document.createElement('span');
-                nameLabel.className = 'text-[9px] sm:text-[10px] text-gray-300 font-semibold text-center mt-auto w-full truncate tracking-wide';
-                nameLabel.innerText = item.name;
+        function createNormalizedInstance(templateObj, targetLength, userRot, userScale, isDrawer, finishOverride, sheenMode = 'auto') {
+            const root = new THREE.Group();
+            const inner = templateObj.clone(true);
 
-                div.appendChild(img);
-                div.appendChild(nameLabel);
-                grid.appendChild(div);
+            inner.traverse(child => {
+                if (!child.isMesh) return;
+                child.castShadow = true;
+                child.receiveShadow = true;
+
+                if (finishOverride && finishOverride !== 'original') {
+                    child.material = makeMetalMaterial(finishOverride);
+                } else {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    const clonedMats = mats.map(m => {
+                        const cm = m.clone();
+                        if (sheenMode === 'auto') {
+                            cm.envMapIntensity = 1.25;
+                        } else if (SHEEN_PRESETS[sheenMode]) {
+                            const sp = SHEEN_PRESETS[sheenMode];
+                            cm.roughnessMap = null;
+                            cm.metalnessMap = null;
+                            cm.roughness = sp.roughness;
+                            cm.metalness = sp.metalness;
+                            cm.envMapIntensity = sp.envMapIntensity;
+                        }
+                        cm.needsUpdate = true;
+                        return cm;
+                    });
+                    child.material = Array.isArray(child.material) ? clonedMats : clonedMats[0];
+                }
             });
-            document.getElementById('catalog-modal').classList.remove('hidden');
-            syncWithCloud(); // Fetch fresh data every time catalog opens
+
+            // Auto-orient elongated AI handles vertically (Longest -> Y, Arch depth -> Z)
+            const autoAlign = new THREE.Group();
+            autoAlign.add(inner);
+            autoAlign.updateMatrixWorld(true);
+
+            const rawBox = new THREE.Box3().setFromObject(autoAlign);
+            const rawSize = new THREE.Vector3();
+            rawBox.getSize(rawSize);
+            const minAxis = Math.min(rawSize.x, rawSize.y, rawSize.z) || 0.001;
+            const maxAxis = Math.max(rawSize.x, rawSize.y, rawSize.z) || 1;
+
+            if (maxAxis / minAxis > 1.5) {
+                if (rawSize.x >= rawSize.y && rawSize.x >= rawSize.z) inner.rotation.z = Math.PI / 2;
+                else if (rawSize.z >= rawSize.y && rawSize.z >= rawSize.x) inner.rotation.x = Math.PI / 2;
+                autoAlign.updateMatrixWorld(true);
+                const midBox = new THREE.Box3().setFromObject(autoAlign);
+                const midSize = new THREE.Vector3();
+                midBox.getSize(midSize);
+                if (midSize.x > midSize.z * 1.15) autoAlign.rotation.y = Math.PI / 2;
+            }
+
+            const orientGroup = new THREE.Group();
+            orientGroup.add(autoAlign);
+            orientGroup.rotation.set(userRot.x, userRot.y, userRot.z);
+            orientGroup.updateMatrixWorld(true);
+
+            const box = new THREE.Box3().setFromObject(orientGroup);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+
+            const maxDim = Math.max(size.x, size.y, size.z) || 1;
+            const normScale = (targetLength / maxDim) * userScale;
+
+            const holder = new THREE.Group();
+            orientGroup.position.set(-center.x, -center.y, -box.min.z);
+            holder.add(orientGroup);
+            holder.scale.setScalar(normScale);
+
+            if (isDrawer) holder.rotation.z = -Math.PI / 2;
+
+            root.add(holder);
+            return root;
         }
 
-        function closeCatalog() { document.getElementById('catalog-modal').classList.add('hidden'); }
+        async function getTemplateForItem(item) {
+            if (item.type === 'builtin') return createBuiltInHandle(item.style, item.finish);
+            if (loadedGlbCache.has(item.id)) return loadedGlbCache.get(item.id);
+            return new Promise((resolve, reject) => {
+                if (item.arrayBuffer) {
+                    gltfLoader.parse(item.arrayBuffer.slice(0), '', (gltf) => {
+                        loadedGlbCache.set(item.id, gltf.scene);
+                        resolve(gltf.scene);
+                    }, reject);
+                } else if (item.url) {
+                    gltfLoader.load(item.url, (gltf) => {
+                        loadedGlbCache.set(item.id, gltf.scene);
+                        resolve(gltf.scene);
+                    }, undefined, reject);
+                } else {
+                    reject(new Error('Handle has no GLB data.'));
+                }
+            });
+        }
 
-        function triggerUploadPreview(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                originalUploadImage.onload = function() {
-                    document.getElementById('upload-modal').classList.remove('hidden');
-                    document.getElementById('tolerance-slider').value = 20; 
-                    updatePreview();
+        async function rebuildZoneHandles(zone) {
+            const st = zoneState[zone];
+            const template = await getTemplateForItem(st.item);
+            const isDrawer = zone === 'drawer';
+            const isKnob = st.item.style === 'knob' || st.item.name.toLowerCase().includes('knob');
+            const targetLen = isKnob ? (isDrawer ? 0.044 : 0.050) : (isDrawer ? 0.165 : 0.235);
+
+            document.getElementById(`${zone}-active-name`).innerText = st.item.name;
+
+            if (zone === 'door') {
+                doorHandleMounts.forEach(({ mount, side }) => {
+                    while (mount.children.length) mount.remove(mount.children[0]);
+                    const inst = createNormalizedInstance(template, targetLen, st.rot, st.scale, false, st.finish, st.sheen);
+                    if (side === 'right' && st.item.style === 'profile') inst.scale.x = -1;
+                    mount.add(inst);
+                });
+            } else {
+                drawerHandleMounts.forEach(mount => {
+                    while (mount.children.length) mount.remove(mount.children[0]);
+                    const inst = createNormalizedInstance(template, targetLen, st.rot, st.scale, true, st.finish, st.sheen);
+                    mount.add(inst);
+                });
+            }
+        }
+
+        // =========================================================================
+        // 5. INDEXEDDB PERSISTENT 3D STORAGE
+        // =========================================================================
+        const DB_NAME = 'Hatimi3DHandlesDB';
+        const STORE_NAME = 'handles';
+        let customGlbHandles = [];
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    if (!req.result.objectStoreNames.contains(STORE_NAME)) {
+                        req.result.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
                 };
-                originalUploadImage.src = e.target.result;
-            }
-            reader.readAsDataURL(file);
-            event.target.value = ''; 
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
         }
 
-        function updatePreview() {
-            const canvas = document.getElementById('preview-canvas');
-            const ctx = canvas.getContext('2d');
-            const tolerance = parseInt(document.getElementById('tolerance-slider').value);
-            document.getElementById('tolerance-val').innerText = tolerance;
+        async function loadSavedGlbHandles() {
+            try {
+                const db = await openDB();
+                const all = await new Promise((resolve) => {
+                    const tx = db.transaction(STORE_NAME, 'readonly');
+                    const req = tx.objectStore(STORE_NAME).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve([]);
+                });
+                // Keep only real 3D .GLB records
+                return all.filter(r => r && r.arrayBuffer);
+            } catch { return []; }
+        }
 
-            const MAX_SIZE = 400; let scale = 1;
-            if (originalUploadImage.width > MAX_SIZE || originalUploadImage.height > MAX_SIZE) { 
-                scale = Math.min(MAX_SIZE / originalUploadImage.width, MAX_SIZE / originalUploadImage.height); 
+        async function saveGlbHandle(record) {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put(record);
+                tx.oncomplete = resolve;
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function deleteGlbHandle(id) {
+            const db = await openDB();
+            return new Promise((resolve) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).delete(id);
+                tx.oncomplete = resolve;
+            });
+        }
+
+        // =========================================================================
+        // 6. AI SERVER CONNECTION (KAGGLE UNLIMITED GPU OR HUGGING FACE TRELLIS.2)
+        // =========================================================================
+        window.modalZone = 'door';
+        let catalogQuery = '';
+
+        function getAiConfig() {
+            return {
+                kaggleUrl: (localStorage.getItem('hatimi_kaggle_url') || '').trim().replace(/\/+$/, ''),
+                hfToken:   (localStorage.getItem('hatimi_hf_token') || '').trim()
+            };
+        }
+
+        function updateServerBadge() {
+            const btn = document.getElementById('ai-server-btn');
+            const { kaggleUrl, hfToken } = getAiConfig();
+            if (kaggleUrl) {
+                btn.innerText = 'Kaggle AI ✓';
+                btn.className = 'text-[10px] px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/60 text-emerald-300 font-bold transition shrink-0';
+            } else if (hfToken) {
+                btn.innerText = 'HF AI ✓';
+                btn.className = 'text-[10px] px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/60 text-sky-200 font-semibold transition shrink-0';
+            } else {
+                btn.innerText = 'Set AI Server';
+                btn.className = 'text-[10px] px-2.5 py-1.5 rounded-lg bg-hatimi-gold/20 border border-hatimi-gold text-hatimi-gold font-bold transition shrink-0';
             }
-            canvas.width = originalUploadImage.width * scale; 
-            canvas.height = originalUploadImage.height * scale;
-            ctx.drawImage(originalUploadImage, 0, 0, canvas.width, canvas.height);
+        }
 
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height); 
-            const data = imageData.data;
-            const w = canvas.width, h = canvas.height;
-            const bgR = data[0], bgG = data[1], bgB = data[2];
+        window.openAiSettings = function() {
+            const { kaggleUrl, hfToken } = getAiConfig();
+            document.getElementById('input-kaggle-url').value = kaggleUrl;
+            document.getElementById('input-hf-token').value = hfToken;
+            document.getElementById('ai-settings-modal').classList.remove('hidden');
+        };
 
-            const stack = []; const visited = new Uint8Array(w * h);
-            for (let x = 0; x < w; x++) { stack.push(x); stack.push((h - 1) * w + x); }
-            for (let y = 0; y < h; y++) { stack.push(y * w); stack.push(y * w + (w - 1)); }
+        window.closeAiSettings = function() {
+            document.getElementById('ai-settings-modal').classList.add('hidden');
+        };
 
-            while(stack.length > 0) {
-                const idx = stack.pop(); if (visited[idx]) continue;
-                const x = idx % w, y = Math.floor(idx / w), p = idx * 4;
-                const r = data[p], g = data[p+1], b = data[p+2];
-                const colorDiff = Math.sqrt(Math.pow(r - bgR, 2) + Math.pow(g - bgG, 2) + Math.pow(b - bgB, 2));
+        window.saveAiSettings = function() {
+            const url = document.getElementById('input-kaggle-url').value.trim().replace(/\/+$/, '');
+            const tok = document.getElementById('input-hf-token').value.trim();
+            localStorage.setItem('hatimi_kaggle_url', url);
+            localStorage.setItem('hatimi_hf_token', tok);
+            updateServerBadge();
+            window.closeAiSettings();
+            showBanner(url ? 'Connected to your Unlimited Kaggle 3D AI Server!' : 'Saved AI settings.');
+        };
 
-                if (colorDiff <= tolerance) {
-                    visited[idx] = 1; data[p + 3] = 0;
-                    if (x > 0 && !visited[idx - 1]) stack.push(idx - 1);
-                    if (x < w - 1 && !visited[idx + 1]) stack.push(idx + 1);
-                    if (y > 0 && !visited[idx - w]) stack.push(idx - w);
-                    if (y < h - 1 && !visited[idx + w]) stack.push(idx + w);
-                } else if (colorDiff <= tolerance + 15) {
-                    visited[idx] = 1; data[p + 3] = Math.max(0, ((colorDiff - tolerance) / 15) * 255);
+        function createThumbnailDataUrl(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const im = new Image();
+                    im.onload = () => {
+                        const c = document.createElement('canvas');
+                        const sc = Math.min(1, 240 / Math.max(im.width, im.height));
+                        c.width = Math.max(16, Math.round(im.width * sc));
+                        c.height = Math.max(16, Math.round(im.height * sc));
+                        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                        resolve(c.toDataURL('image/jpeg', 0.82));
+                    };
+                    im.onerror = () => resolve('');
+                    im.src = reader.result;
+                };
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function findGlbUrl(obj, baseUrl = '') {
+            if (!obj) return null;
+            if (typeof obj === 'string') {
+                if (!obj.includes('.glb')) return null;
+                return obj.startsWith('/') && baseUrl ? baseUrl + obj : obj;
+            }
+            if (Array.isArray(obj)) {
+                for (const item of obj) {
+                    const found = findGlbUrl(item, baseUrl);
+                    if (found) return found;
+                }
+                return null;
+            }
+            if (typeof obj === 'object') {
+                if (typeof obj.url === 'string' && obj.url.includes('.glb')) {
+                    return obj.url.startsWith('/') && baseUrl ? baseUrl + obj.url : obj.url;
+                }
+                if (typeof obj.path === 'string' && obj.path.startsWith('http') && obj.path.includes('.glb')) return obj.path;
+                for (const val of Object.values(obj)) {
+                    const found = findGlbUrl(val, baseUrl);
+                    if (found) return found;
                 }
             }
-            ctx.putImageData(imageData, 0, 0);
+            return null;
         }
 
-        function cancelUpload() { document.getElementById('upload-modal').classList.add('hidden'); }
+        function buildEndpointPayload(endpointSpec, overrides) {
+            if (!endpointSpec?.parameters?.length) {
+                const fallback = {};
+                Object.entries(overrides).forEach(([k, v]) => { if (k !== '__image') fallback[k] = v; });
+                return fallback;
+            }
+            let imagePlaced = false;
+            return endpointSpec.parameters.map((p, idx) => {
+                const pname = (p.parameter_name || '').toLowerCase();
+                const label = (p.label || '').toLowerCase().trim();
+                const comp  = (p.component || '').toLowerCase();
 
-        async function confirmUploadToCloud() {
-            if (SCRIPT_URL === 'https://script.google.com/macros/s/AKfycbzyzJ-r4m2ZfSgpuH-uZo7WGrJJGkx6DutvNav15wVMQA9D1zotuo-zkrwpet3XPcKj/exec') {
-                alert("Please add your Google Apps Script URL to the code to save to the cloud.");
+                if (overrides.__image && !imagePlaced && (
+                    comp.includes('image') || pname === 'image' || pname === 'input' ||
+                    label.includes('image') || (idx === 0 && !p.parameter_has_default)
+                )) {
+                    imagePlaced = true;
+                    return overrides.__image;
+                }
+                for (const [key, val] of Object.entries(overrides)) {
+                    if (key === '__image') continue;
+                    const k = key.toLowerCase();
+                    if (pname === k || label === k.replace(/_/g, ' ')) {
+                        if (p.parameter_has_default && typeof p.parameter_default === 'number') return Number(val);
+                        return val;
+                    }
+                }
+                if (p.parameter_has_default) return p.parameter_default;
+                if (p.example_value !== undefined) return p.example_value;
+                return null;
+            });
+        }
+
+        async function loadGradioClientLib() {
+            try {
+                return await import('https://cdn.jsdelivr.net/npm/@gradio/client@2.4.0/+esm');
+            } catch {
+                return await import('https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js');
+            }
+        }
+
+        // Pad transparent cutout into 1024x1024 square so TRELLIS.2 never stretches slim handles
+        async function padCutoutToSquare(cutUrl, hfToken) {
+            let cutResp = await fetch(cutUrl);
+            if (!cutResp.ok && hfToken) {
+                cutResp = await fetch(cutUrl, { headers: { Authorization: `Bearer ${hfToken}` } });
+            }
+            const cutBlob = await cutResp.blob();
+            const localUrl = URL.createObjectURL(cutBlob);
+            const squaredBlob = await new Promise((resolve, reject) => {
+                const im = new Image();
+                im.onload = () => {
+                    const S = 1024, maxSide = 880;
+                    const scale = maxSide / Math.max(im.width, im.height);
+                    const dw = Math.round(im.width * scale);
+                    const dh = Math.round(im.height * scale);
+                    const c = document.createElement('canvas');
+                    c.width = S; c.height = S;
+                    const ctx = c.getContext('2d');
+                    ctx.clearRect(0, 0, S, S);
+                    ctx.drawImage(im, Math.round((S - dw) / 2), Math.round((S - dh) / 2), dw, dh);
+                    c.toBlob(b => { URL.revokeObjectURL(localUrl); b ? resolve(b) : reject(new Error('Canvas export failed')); }, 'image/png');
+                };
+                im.onerror = () => { URL.revokeObjectURL(localUrl); reject(new Error('Cutout load failed')); };
+                im.src = localUrl;
+            });
+            return new File([squaredBlob], 'handle_square.png', { type: 'image/png' });
+        }
+
+        window.handleAiPhotoTo3D = async function(event, targetZone = 'door') {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+
+            const { kaggleUrl, hfToken } = getAiConfig();
+            if (!kaggleUrl && !hfToken) {
+                event.target.value = '';
+                window.openAiSettings();
+                showBanner('Paste your Kaggle gradio.live URL (Unlimited) or HF Token first.');
                 return;
             }
 
-            const canvas = document.getElementById('preview-canvas');
-            const transparentImgUrl = canvas.toDataURL('image/png');
+            window.closeCatalog();
 
-            let handleName = prompt("Name this hardware for your database:");
-            if (handleName === null) return;
-            handleName = handleName.trim() || `Custom Hardware`;
+            let singleName = null;
+            if (files.length === 1) {
+                const def = files[0].name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+                singleName = prompt('Name this handle for your 3D catalog:', def);
+                if (!singleName) { event.target.value = ''; return; }
+            }
 
-            const btn = document.getElementById('cloud-save-btn');
-            const originalHtml = btn.innerHTML;
-            btn.innerHTML = `<svg class="w-4 h-4 sync-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg> Uploading...`;
-            btn.disabled = true;
+            const overlay = document.getElementById('ai-3d-overlay');
+            const titleEl = document.getElementById('ai-3d-title');
+            const statusEl = document.getElementById('ai-3d-status');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+
+            let successCount = 0;
+            let lastRecord = null;
 
             try {
-                // Post to Google Apps Script
-                await fetch(SCRIPT_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({ name: handleName, image: transparentImgUrl })
-                });
-                
-                // Immediately apply to screen
-                injectHandles(transparentImgUrl, activeZoneForModal);
-                document.getElementById('upload-modal').classList.add('hidden');
-                closeCatalog();
-                syncWithCloud(); // Refresh catalog quietly in background
+                statusEl.innerText = 'Loading 3D AI Client...';
+                const { Client } = await loadGradioClientLib();
 
-            } catch(e) {
-                alert("Cloud upload failed. Make sure your Google Script URL is correct.");
+                let client, api;
+                if (kaggleUrl) {
+                    statusEl.innerText = 'Connecting to your Unlimited Kaggle TRELLIS GPU...';
+                    client = await Client.connect(kaggleUrl);
+                    api = await client.view_api();
+                } else {
+                    statusEl.innerText = 'Connecting to Microsoft TRELLIS.2 GPU...';
+                    client = await Client.connect('microsoft/TRELLIS.2', { token: hfToken, hf_token: hfToken });
+                    api = await client.view_api();
+                    if (api.named_endpoints?.['/start_session']) await client.predict('/start_session', {});
+                }
+
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const cleanName = (files.length === 1 && singleName)
+                        ? singleName.trim()
+                        : file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+
+                    titleEl.innerText = files.length > 1
+                        ? `AI Converting ${i + 1} of ${files.length}: ${cleanName}`
+                        : `AI Converting "${cleanName}" to 3D...`;
+
+                    const thumbDataUrl = await createThumbnailDataUrl(file);
+                    let glbUrl = null;
+
+                    if (kaggleUrl) {
+                        statusEl.innerText = 'Kaggle GPU: Removing BG, locking 1:1 proportions & building 3D .GLB (~60s)...';
+                        const epName = api.named_endpoints?.['/convert_handle'] ? '/convert_handle' : '/predict';
+                        const res = await client.predict(epName, [file]);
+                        glbUrl = findGlbUrl(res?.data, kaggleUrl);
+                    } else {
+                        let readyImage = file;
+                        const prepEp = api.named_endpoints?.['/preprocess_image'];
+                        if (prepEp) {
+                            statusEl.innerText = 'Step 1/3: Removing background & locking 1:1 proportions...';
+                            const prepRes = await client.predict('/preprocess_image', buildEndpointPayload(prepEp, { __image: file }));
+                            const cutData = prepRes?.data?.[0];
+                            const cutUrl = typeof cutData === 'string' ? cutData : cutData?.url;
+                            if (cutUrl) {
+                                try { readyImage = await padCutoutToSquare(cutUrl, hfToken); }
+                                catch { readyImage = cutData; }
+                            }
+                        }
+
+                        statusEl.innerText = 'Step 2/3: Building 360° 3D mesh & original finishes...';
+                        const genEp = api.named_endpoints?.['/image_to_3d'];
+                        await client.predict('/image_to_3d', buildEndpointPayload(genEp, {
+                            __image: readyImage,
+                            resolution: '512'
+                        }));
+
+                        statusEl.innerText = 'Step 3/3: Extracting textured .GLB model...';
+                        const extEp = api.named_endpoints?.['/extract_glb'];
+                        const glbRes = await client.predict('/extract_glb', buildEndpointPayload(extEp, {
+                            decimation_target: 100000,
+                            texture_size: 1024
+                        }));
+                        glbUrl = findGlbUrl(glbRes?.data);
+                    }
+
+                    if (!glbUrl) throw new Error('AI server did not return a downloadable .glb file.');
+
+                    statusEl.innerText = 'Downloading 3D .GLB into showroom...';
+                    let resp = await fetch(glbUrl);
+                    if (!resp.ok && hfToken) resp = await fetch(glbUrl, { headers: { Authorization: `Bearer ${hfToken}` } });
+                    if (!resp.ok) throw new Error(`GLB download failed (HTTP ${resp.status})`);
+                    const arrayBuffer = await resp.arrayBuffer();
+
+                    const record = {
+                        id: 'ai-' + Date.now() + '-' + i,
+                        name: cleanName,
+                        type: 'custom',
+                        thumb: thumbDataUrl,
+                        finish: 'original',
+                        arrayBuffer
+                    };
+
+                    await saveGlbHandle(record);
+                    customGlbHandles.unshift(record);
+                    lastRecord = record;
+                    successCount++;
+
+                    zoneState[targetZone].item = record;
+                    zoneState[targetZone].rot = { x: 0, y: 0, z: 0 };
+                    zoneState[targetZone].finish = 'original';
+                    zoneState[targetZone].sheen = 'auto';
+                    await rebuildZoneHandles(targetZone);
+                }
+
+                if (successCount > 0) {
+                    window.setCamera('closeup');
+                    showBanner(
+                        successCount === 1
+                            ? `"${lastRecord.name}" built in true 3D! Tap Rot X/Y/Z or Sheen to fine-tune.`
+                            : `${successCount} handles built in true 3D & saved to your catalog!`
+                    );
+                }
+            } catch (err) {
+                console.error('AI Photo-to-3D Error:', err);
+                alert(
+                    'AI 3D conversion paused: ' + (err?.message || err) +
+                    '\n\nTip: If using Kaggle, make sure Cell 2 is still running and paste its fresh gradio.live URL in AI Server.'
+                );
+            } finally {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                event.target.value = '';
             }
+        };
 
-            btn.innerHTML = originalHtml;
-            btn.disabled = false;
-        }
+        // =========================================================================
+        // 7. CATALOG UI & CONTROLS
+        // =========================================================================
+        window.renderCatalogGrid = function(query = '') {
+            catalogQuery = (query || '').toLowerCase().trim();
+            const grid = document.getElementById('catalog-grid');
+            grid.innerHTML = '';
 
-        function injectHandles(source, targetZone) {
-            let targetIDs = targetZone === 'door' ? ['door-left', 'door-right'] : ['drawer-top', 'drawer-bottom'];
-            let cssClassBase = targetZone === 'door' ? 'pos-door' : 'pos-drawer';
+            const allItems = [...customGlbHandles, ...HOSTED_GLB_HANDLES, ...BUILTIN_HANDLES];
+            const filtered = catalogQuery
+                ? allItems.filter(it => it.name.toLowerCase().includes(catalogQuery))
+                : allItems;
 
-            targetIDs.forEach((id, index) => {
-                const parent = document.getElementById(id);
-                parent.querySelectorAll('.auto-handle').forEach(el => el.remove());
+            document.getElementById('catalog-count').innerText =
+                `Showing ${filtered.length} of ${allItems.length} 3D handles`;
 
-                const element = document.createElement('img');
-                if (targetZone === 'door') element.className = `auto-handle ${index === 0 ? 'pos-door-l' : 'pos-door-r'}`;
-                else element.className = `auto-handle ${cssClassBase}`;
-                
-                element.src = source;
-                parent.appendChild(element);
+            filtered.slice(0, 150).forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'btn-card rounded-lg p-2.5 flex flex-col items-center justify-between h-[126px] cursor-pointer relative group';
+                card.onclick = async () => {
+                    zoneState[window.modalZone].item = item;
+                    zoneState[window.modalZone].rot = { x: 0, y: 0, z: 0 };
+                    zoneState[window.modalZone].finish = item.finish || 'original';
+                    zoneState[window.modalZone].sheen = 'auto';
+                    await rebuildZoneHandles(window.modalZone);
+                    window.closeCatalog();
+                };
+
+                let visualHtml = '';
+                if (item.thumb) {
+                    visualHtml = `<img src="${item.thumb}" loading="lazy" class="w-14 h-14 object-contain rounded bg-white p-1 shadow-inner">`;
+                } else if (item.type === 'builtin') {
+                    visualHtml = `<div class="w-11 h-11 rounded-full border-2 border-white/25 shadow-inner flex items-center justify-center text-[10px] font-bold" style="background:${item.swatch}; color:${item.finish === 'black' ? '#fff' : '#0B192C'}">3D</div>`;
+                } else {
+                    visualHtml = `<div class="w-11 h-11 rounded-lg bg-hatimi-gold/20 border border-hatimi-gold flex items-center justify-center text-hatimi-gold font-bold text-xs">GLB</div>`;
+                }
+
+                card.innerHTML = `
+                    ${visualHtml}
+                    <div class="text-[10px] sm:text-[11px] font-semibold text-gray-200 text-center leading-tight line-clamp-2 mt-1.5">${item.name}</div>
+                `;
+
+                if (item.type === 'custom') {
+                    const dl = document.createElement('button');
+                    dl.innerHTML = '↓';
+                    dl.title = 'Download .GLB for GitHub Pages';
+                    dl.className = 'absolute top-1.5 left-1.5 w-5 h-5 rounded bg-hatimi-gold/90 hover:bg-hatimi-gold text-[#0B192C] font-bold text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition';
+                    dl.onclick = (e) => {
+                        e.stopPropagation();
+                        const blob = new Blob([item.arrayBuffer], { type: 'model/gltf-binary' });
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.glb';
+                        a.click();
+                    };
+                    card.appendChild(dl);
+
+                    const del = document.createElement('button');
+                    del.innerHTML = '&times;';
+                    del.className = 'absolute top-1.5 right-1.5 w-5 h-5 rounded bg-red-600/80 hover:bg-red-500 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition';
+                    del.onclick = async (e) => {
+                        e.stopPropagation();
+                        if (!confirm(`Delete "${item.name}"?`)) return;
+                        await deleteGlbHandle(item.id);
+                        loadedGlbCache.delete(item.id);
+                        customGlbHandles = customGlbHandles.filter(h => h.id !== item.id);
+                        window.renderCatalogGrid(catalogQuery);
+                    };
+                    card.appendChild(del);
+                }
+                grid.appendChild(card);
             });
-        }
+        };
 
-        function applySolidColor(hexColor) {
-            const panels = document.querySelectorAll('.mica-panel');
-            panels.forEach(panel => { panel.style.backgroundImage = 'none'; panel.style.backgroundColor = hexColor; });
-            let r = parseInt(hexColor.substring(1,3), 16), g = parseInt(hexColor.substring(3,5), 16), b = parseInt(hexColor.substring(5,7), 16);
-            generateRecommendation(r, g, b);
-        }
+        window.openCatalog = function(zone) {
+            window.modalZone = zone;
+            const searchBox = document.getElementById('catalog-search');
+            if (searchBox) searchBox.value = '';
+            window.renderCatalogGrid('');
+            document.getElementById('catalog-modal').classList.remove('hidden');
+        };
 
-        function applyMicaImage(event) {
+        window.closeCatalog = function() {
+            document.getElementById('catalog-modal').classList.add('hidden');
+        };
+
+        window.handleGlbUpload = async function(event) {
             const file = event.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const panels = document.querySelectorAll('.mica-panel');
-                panels.forEach(panel => { panel.style.backgroundImage = `url('${e.target.result}')`; panel.style.backgroundColor = 'transparent'; });
-                analyzeImageBrightness(e.target.result);
+            const defaultName = file.name.replace(/\.(glb|gltf)$/i, '');
+            const handleName = prompt('Name this 3D handle:', defaultName);
+            if (!handleName) { event.target.value = ''; return; }
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const record = { id: 'custom-' + Date.now(), name: handleName.trim(), type: 'custom', finish: 'original', arrayBuffer };
+                await saveGlbHandle(record);
+                customGlbHandles.unshift(record);
+                zoneState[window.modalZone].item = record;
+                zoneState[window.modalZone].rot = { x: 0, y: 0, z: 0 };
+                zoneState[window.modalZone].finish = 'original';
+                zoneState[window.modalZone].sheen = 'auto';
+                await rebuildZoneHandles(window.modalZone);
+                window.closeCatalog();
+            } catch (err) {
+                console.error(err);
+                alert('Could not load that .glb file.');
             }
-            reader.readAsDataURL(file);
-            event.target.value = ''; 
+            event.target.value = '';
+        };
+
+        window.syncDoorToDrawer = async function() {
+            zoneState.drawer.item = zoneState.door.item;
+            zoneState.drawer.rot = { ...zoneState.door.rot };
+            zoneState.drawer.finish = zoneState.door.finish;
+            zoneState.drawer.sheen = zoneState.door.sheen;
+            await rebuildZoneHandles('drawer');
+            showBanner('Matched all drawers to your current wardrobe door handle!');
+        };
+
+        window.setHandleScale = function(zone, val) {
+            zoneState[zone].scale = parseFloat(val);
+            document.getElementById(`${zone}-scale-val`).innerText = Math.round(val * 100) + '%';
+            rebuildZoneHandles(zone);
+        };
+
+        window.rotateHandleAxis = function(zone, axis) {
+            zoneState[zone].rot[axis] += Math.PI / 2;
+            rebuildZoneHandles(zone);
+        };
+
+        window.resetHandleOrient = function(zone) {
+            zoneState[zone].rot = { x: 0, y: 0, z: 0 };
+            rebuildZoneHandles(zone);
+        };
+
+        window.setHandleFinish = function(zone, finishKey) {
+            zoneState[zone].finish = finishKey;
+            rebuildZoneHandles(zone);
+        };
+
+        window.setHandleSheen = function(zone, sheenMode) {
+            zoneState[zone].finish = 'original';
+            zoneState[zone].sheen = sheenMode;
+            rebuildZoneHandles(zone);
+        };
+
+        // Laminate Controls
+        function showBanner(text) {
+            const b = document.getElementById('ai-suggestion');
+            b.innerText = text;
+            b.classList.remove('hidden');
+            clearTimeout(b._t);
+            b._t = setTimeout(() => b.classList.add('hidden'), 5000);
         }
 
-        function updateSize(zone, value) {
-            document.documentElement.style.setProperty(`--${zone}-scale`, value);
-            document.getElementById(`${zone}-size-val`).innerText = Math.round(value * 100) + "%";
-        }
-        function toggleRotation(zone) {
-            if(zone === 'door') rotState.door = rotState.door === 0 ? -90 : 0;
-            if(zone === 'drawer') rotState.drawer = rotState.drawer === -90 ? 0 : -90;
-            document.documentElement.style.setProperty(`--${zone}-rot`, `${rotState[zone]}deg`);
-        }
-        function toggleFlip(zone) {
-            flipState[zone] = flipState[zone] === 1 ? -1 : 1;
-            document.documentElement.style.setProperty(`--${zone}-flip`, flipState[zone]);
+        function adaptRoomMood(r, g, b) {
+            const lum = (r * 299 + g * 587 + b * 114) / 1000;
+            if (lum < 95) {
+                wallMaterial.color.setHex(0xf4f4f6);
+                popCoveMat.emissive.setHex(0xffd27a);
+                showBanner('Dark Laminate: Satin Gold, Chrome, or Rose Gold handles will pop.');
+            } else if (lum > 185) {
+                wallMaterial.color.setHex(0x3a4659);
+                popCoveMat.emissive.setHex(0xe2eeff);
+                showBanner('Light Laminate: Matte Black or Antique Brass handles recommended.');
+            } else {
+                wallMaterial.color.setHex(0xeaecef);
+                popCoveMat.emissive.setHex(0xffe0a3);
+                showBanner('Mid-Tone Laminate: Satin Gold or Matte Black hardware pairs cleanly.');
+            }
         }
 
-        function analyzeImageBrightness(imageSrc) {
-            const img = new Image();
-            img.onload = function() {
-                const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
-                canvas.width = img.width; canvas.height = img.height; ctx.drawImage(img, 0, 0, img.width, img.height);
-                try {
-                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height); const data = imageData.data;
-                    let r = 0, g = 0, b = 0, count = 0;
-                    for (let i = 0; i < data.length; i += 64) { r += data[i]; g += data[i+1]; b += data[i+2]; count++; }
-                    generateRecommendation(r/count, g/count, b/count);
-                } catch (e) {}
+        window.applySolidMica = function(hex) {
+            document.getElementById('mica-color-picker').value = hex;
+            micaMaterial.map = null;
+            micaMaterial.color.set(hex);
+            micaMaterial.needsUpdate = true;
+            const c = new THREE.Color(hex);
+            adaptRoomMood(c.r * 255, c.g * 255, c.b * 255);
+        };
+
+        window.applyWoodPreset = function(kind) {
+            const tex = kind === 'walnut'
+                ? createWoodTexture('#5c3a21', '#2e1a0d', false)
+                : createWoodTexture('#c9a679', '#8b6840', false);
+            tex.repeat.set(1.5, 1.5);
+            micaMaterial.map = tex;
+            micaMaterial.color.setHex(0xffffff);
+            micaMaterial.needsUpdate = true;
+            if (kind === 'walnut') adaptRoomMood(80, 52, 30);
+            else adaptRoomMood(195, 160, 115);
+        };
+
+        window.applyMicaPhoto = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            new THREE.TextureLoader().load(url, (tex) => {
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+                micaMaterial.map = tex;
+                micaMaterial.color.setHex(0xffffff);
+                micaMaterial.needsUpdate = true;
+                const img = tex.image;
+                const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+                const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 32, 32);
+                const d = ctx.getImageData(0, 0, 32, 32).data;
+                let r = 0, g = 0, b = 0, n = d.length / 4;
+                for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i+1]; b += d[i+2]; }
+                adaptRoomMood(r / n, g / n, b / n);
+            });
+            event.target.value = '';
+        };
+
+        // =========================================================================
+        // 8. CAMERA PRESETS, RAYCASTING & RENDER LOOP
+        // =========================================================================
+        let camAnim = null;
+
+        window.setCamera = function(preset) {
+            const views = {
+                room:     { pos: new THREE.Vector3(1.65, 1.55, 2.75), target: new THREE.Vector3(-0.35, 1.15, -0.75) },
+                wardrobe: { pos: new THREE.Vector3(0.45, 1.32, -0.75), target: new THREE.Vector3(-1.75, 1.25, -0.75) },
+                closeup:  { pos: new THREE.Vector3(-0.78, 1.28, -0.25), target: new THREE.Vector3(-1.72, 1.26, -0.75) },
+                tv:       { pos: new THREE.Vector3(-0.40, 1.25, 0.70), target: new THREE.Vector3(2.05, 1.05, 0.60) }
             };
-            img.src = imageSrc;
+            const v = views[preset];
+            if (!v) return;
+            camAnim = { targetPos: v.pos, targetLook: v.target };
+            ['room', 'wardrobe', 'closeup', 'tv'].forEach(k => {
+                const btn = document.getElementById('cam-' + k);
+                btn.className = k === preset
+                    ? 'bg-hatimi-gold text-[#0B192C] border border-hatimi-gold px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition'
+                    : 'bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition';
+            });
+        };
+
+        controls.addEventListener('start', () => { camAnim = null; });
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let downPos = { x: 0, y: 0 };
+
+        renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactables, false);
+            if (!hits.length) return;
+            const root = hits[0].object.userData.interactiveRoot;
+            if (!root) return;
+            root.userData.isOpen = !root.userData.isOpen;
+            if (root.userData.type === 'door') {
+                root.userData.targetRotY = root.userData.isOpen ? (root.userData.side === 'left' ? -1.45 : 1.45) : 0;
+            } else if (root.userData.type === 'drawer') {
+                root.userData.targetZ = root.userData.baseZ + (root.userData.isOpen ? 0.34 : 0);
+            }
+        });
+
+        new ResizeObserver(() => {
+            const w = viewport.clientWidth, h = viewport.clientHeight;
+            if (!w || !h) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }).observe(viewport);
+
+        const animatedRoots = [...new Set(interactables.map(m => m.userData.interactiveRoot))];
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (camAnim) {
+                camera.position.lerp(camAnim.targetPos, 0.08);
+                controls.target.lerp(camAnim.targetLook, 0.08);
+                if (camera.position.distanceTo(camAnim.targetPos) < 0.015) camAnim = null;
+            }
+            for (const root of animatedRoots) {
+                if (root.userData.type === 'door') root.rotation.y += (root.userData.targetRotY - root.rotation.y) * 0.12;
+                else if (root.userData.type === 'drawer') root.position.z += (root.userData.targetZ - root.position.z) * 0.14;
+            }
+            controls.update();
+            renderer.render(scene, camera);
         }
 
-        function generateRecommendation(r, g, b) {
-            const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-            const banner = document.getElementById('ai-suggestion');
-            if (brightness > 170) banner.innerText = "Light Mica: Matte Black or Antique Brass recommended.";
-            else if (brightness < 80) banner.innerText = "Dark Mica: Chrome, Gold, or Silver will pop beautifully.";
-            else banner.innerText = "Mid-tone Mica: Gunmetal or Gold hardware blends perfectly.";
-            banner.classList.remove('hidden');
-            setTimeout(() => banner.classList.add('hidden'), 5000);
-        }
+        // Boot
+        (async () => {
+            updateServerBadge();
+            await loadHostedCatalogJson();
+            customGlbHandles = await loadSavedGlbHandles();
+            await rebuildZoneHandles('door');
+            await rebuildZoneHandles('drawer');
+            animate();
+        })();
     </script>
 </body>
 </html>
