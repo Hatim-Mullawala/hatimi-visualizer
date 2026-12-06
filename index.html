@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Hatimi Hardware - 3D WebGL Showroom</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0B192C">
+    <link rel="apple-touch-icon" href="./icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
 
     <script type="importmap">
@@ -364,6 +367,14 @@
 
         <!-- Floating Top-Right Action Pills (Fullscreen + Customize) -->
         <div id="top-right-actions" class="absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
+            <button id="install-app-btn" onclick="installShowroomApp()"
+                class="hidden items-center gap-1.5 bg-[#071120]/80 hover:bg-[#0B192C] backdrop-blur-md text-amber-200 border border-amber-400/50 hover:border-hatimi-gold rounded-xl px-2.5 py-2 text-[11px] font-bold shadow-xl transition active:scale-95"
+                title="Install Hatimi 3D App">
+                <svg class="w-3.5 h-3.5 text-hatimi-gold shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"></path>
+                </svg>
+                <span>Install App</span>
+            </button>
             <button id="fullscreen-btn" onclick="toggleFullscreenLandscape()"
                 class="flex items-center justify-center bg-[#071120]/75 hover:bg-[#0B192C] backdrop-blur-md text-hatimi-gold border border-white/15 hover:border-hatimi-gold/70 rounded-xl p-2.5 shadow-xl transition active:scale-95"
                 title="Fullscreen View">
@@ -750,40 +761,113 @@
         // =========================================================================
         // COLLAPSIBLE SLIDE-OVER CONTROL DRAWER
         // =========================================================================
+        // =========================================================================
+        // MOBILE BACK BUTTON INTERCEPTOR + PWA INSTALL ENGINE
+        // =========================================================================
+        if (!history.state || !history.state.overlay) {
+            history.replaceState({ overlay: 'showroom' }, '');
+        }
+
+        function pushOverlayHistory(name) {
+            if (!history.state || history.state.overlay !== name) {
+                history.pushState({ overlay: name }, '');
+            }
+        }
+
+        function popOverlayHistory(name) {
+            if (history.state && history.state.overlay === name) {
+                history.back();
+            }
+        }
+
+        window.addEventListener('popstate', (e) => {
+            const target = (e.state && e.state.overlay) || 'showroom';
+            if (target === 'panel') {
+                if (window.closeCatalog) window.closeCatalog(true);
+                if (window.closeMicaScanner) window.closeMicaScanner(true);
+            } else if (target === 'showroom') {
+                if (window.closeCatalog) window.closeCatalog(true);
+                if (window.closeMicaScanner) window.closeMicaScanner(true);
+                window.toggleControlPanel(false, true);
+            }
+        });
+
         let isPanelOpen = false;
-        window.switchStudioTab = function(tabName) {
-            ['door', 'drawer', 'mica'].forEach(t => {
-                const pane = document.getElementById('tab-pane-' + t);
-                const btn  = document.getElementById('tab-btn-' + t);
-                if (pane) pane.classList.toggle('hidden', t !== tabName);
-                if (btn)  btn.classList.toggle('is-active', t === tabName);
-            });
-        };
-        window.toggleControlPanel = function(forceState) {
-            isPanelOpen = typeof forceState === 'boolean' ? forceState : !isPanelOpen;
+        window.toggleControlPanel = function(forceState, fromPopstate = false) {
+            const nextState = typeof forceState === 'boolean' ? forceState : !isPanelOpen;
+            if (nextState === isPanelOpen) return;
+            isPanelOpen = nextState;
+
             const panel = document.getElementById('control-panel');
             const openBtn = document.getElementById('open-panel-btn');
             if (isPanelOpen) {
                 panel.classList.remove('translate-x-full');
                 panel.classList.add('translate-x-0');
                 openBtn.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+                if (!fromPopstate) pushOverlayHistory('panel');
             } else {
                 panel.classList.add('translate-x-full');
                 panel.classList.remove('translate-x-0');
                 openBtn.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+                if (!fromPopstate) popOverlayHistory('panel');
             }
         };
 
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                const scanner = document.getElementById('mica-scanner-modal');
                 const modal = document.getElementById('catalog-modal');
-                if (modal && !modal.classList.contains('hidden')) {
+                if (scanner && !scanner.classList.contains('hidden')) {
+                    window.closeMicaScanner();
+                } else if (modal && !modal.classList.contains('hidden')) {
                     window.closeCatalog();
                 } else if (isPanelOpen) {
                     window.toggleControlPanel(false);
                 }
             }
         });
+
+        // Register Service Worker & Listen for Browser Install Prompt
+        if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) {
+                btn.classList.remove('hidden');
+                btn.classList.add('flex');
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+            if (typeof showBanner === 'function') {
+                showBanner('Hatimi 3D Showroom installed on your home screen!');
+            }
+        });
+
+        window.installShowroomApp = async function() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+        };
 
         let HOSTED_GLB_HANDLES = [];
 
@@ -2404,16 +2488,23 @@
             });
         };
 
-        window.openCatalog = function(zone) {
+window.openCatalog = function(zone) {
             window.modalZone = zone;
             const searchBox = document.getElementById('catalog-search');
             if (searchBox) searchBox.value = '';
             window.renderCatalogGrid('');
-            document.getElementById('catalog-modal').classList.remove('hidden');
+            const modal = document.getElementById('catalog-modal');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                pushOverlayHistory('catalog');
+            }
         };
 
-        window.closeCatalog = function() {
-            document.getElementById('catalog-modal').classList.add('hidden');
+        window.closeCatalog = function(fromPopstate = false) {
+            const modal = document.getElementById('catalog-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            modal.classList.add('hidden');
+            if (!fromPopstate) popOverlayHistory('catalog');
         };
 
         window.handleGlbUpload = async function(event, targetZone = window.modalZone) {
@@ -2630,7 +2721,7 @@
             return '#' + toHex(rSum) + toHex(gSum) + toHex(bSum);
         }
 
-        window.closeMicaScanner = function() {
+      window.closeMicaScanner = function(fromPopstate = false) {
             clearInterval(micaScanTimer);
             micaScanTimer = null;
             if (micaCamStream) {
@@ -2639,7 +2730,11 @@
             }
             const video = document.getElementById('mica-cam-video');
             if (video) video.srcObject = null;
-            document.getElementById('mica-scanner-modal')?.classList.add('hidden');
+            const modal = document.getElementById('mica-scanner-modal');
+            if (modal && !modal.classList.contains('hidden')) {
+                modal.classList.add('hidden');
+                if (!fromPopstate) popOverlayHistory('scanner');
+            }
         };
 
         window.triggerNativeCameraFallback = function() {
@@ -2661,6 +2756,7 @@
                 video.srcObject = micaCamStream;
                 await video.play();
                 document.getElementById('mica-scanner-modal').classList.remove('hidden');
+                pushOverlayHistory('scanner');  
 
                 clearInterval(micaScanTimer);
                 micaScanTimer = setInterval(() => {
