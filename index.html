@@ -26,7 +26,7 @@
         }
 
         .bg-hatimi-navy {
-            background: linear-gradient(180deg, #0c1c32 0%, #081322 100%);
+            background: linear-gradient(180deg, rgba(12, 28, 50, 0.96) 0%, rgba(8, 19, 34, 0.98) 100%);
         }
         .text-hatimi-gold { color: var(--gold-main); }
         .bg-hatimi-gold { background-color: var(--gold-main); }
@@ -112,11 +112,34 @@
         ::-webkit-scrollbar-thumb:hover { background: var(--gold-main); }
     </style>
 </head>
-<body class="h-screen flex flex-col md:flex-row overflow-hidden font-sans select-none">
+<body class="h-screen w-screen overflow-hidden relative font-sans select-none">
 
-    <!-- LEFT: 3D WEBGL SHOWROOM VIEWPORT -->
-    <div id="viewport" class="w-full md:flex-1 min-w-0 h-[50vh] md:h-screen relative bg-slate-950 overflow-hidden">
-        <div id="ai-suggestion" class="absolute top-3 left-3 right-3 max-w-md mx-auto bg-hatimi-gold text-[#071120] font-bold px-4 py-2.5 rounded-lg shadow-xl text-center hidden z-30 text-xs border border-[#f3d06b]"></div>
+    <!-- FULL-SCREEN 3D WEBGL SHOWROOM VIEWPORT -->
+    <div id="viewport" class="w-full h-full relative bg-slate-950 overflow-hidden">
+
+        <!-- Floating Top-Left Showroom Brand Badge -->
+        <div class="absolute top-3.5 left-3.5 z-20 flex items-center gap-2.5 bg-[#0B192C]/85 backdrop-blur-md border border-hatimi-gold/50 rounded-xl px-3 py-2 shadow-xl pointer-events-none">
+            <div class="w-8 h-8 bg-white rounded-lg p-1 flex items-center justify-center shrink-0 shadow-sm">
+                <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span style="display:none;" class="font-extrabold text-[#0B192C] text-xs">HH</span>
+            </div>
+            <div class="leading-tight">
+                <div class="text-xs sm:text-sm font-extrabold text-white tracking-wide">Hatimi Hardware</div>
+                <div class="text-[9px] font-bold text-hatimi-gold tracking-[0.14em] uppercase">3D Showroom</div>
+            </div>
+        </div>
+
+        <!-- Floating Top-Right Customize Drawer Toggle -->
+        <button id="open-panel-btn" onclick="toggleControlPanel(true)"
+            class="absolute top-3.5 right-3.5 z-20 flex items-center gap-2 bg-gradient-to-b from-[#e8c658] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs px-3.5 sm:px-4 py-2.5 rounded-xl shadow-[0_6px_22px_rgba(212,175,55,0.4)] border border-[#fae29c] transition-all duration-200 hover:scale-[1.02] active:scale-95">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+            </svg>
+            <span>Customize Handles</span>
+        </button>
+
+        <!-- Toast Suggestion Banner -->
+        <div id="ai-suggestion" class="absolute top-16 sm:top-4 left-1/2 -translate-x-1/2 w-[90vw] max-w-md bg-hatimi-gold text-[#071120] font-bold px-4 py-2.5 rounded-lg shadow-xl text-center hidden z-30 text-xs border border-[#f3d06b]"></div>
 
         <!-- Camera Presets -->
         <div class="absolute bottom-3 left-0 right-0 flex flex-col items-center gap-2 z-20 pointer-events-none px-2">
@@ -135,25 +158,24 @@
         </div>
     </div>
 
-    <!-- RIGHT: EXECUTIVE HATIMI HARDWARE CONTROL PANEL -->
-    <aside class="w-full md:w-[360px] lg:w-[395px] max-w-full bg-hatimi-navy text-white p-4 sm:p-5 flex flex-col gap-3.5 h-[50vh] md:h-screen overflow-y-auto border-t-4 md:border-t-0 md:border-l-2 border-hatimi-gold/80 z-30 shrink-0 shadow-2xl">
+    <!-- COLLAPSIBLE SLIDE-OVER CONTROL DRAWER (HIDDEN BY DEFAULT) -->
+    <aside id="control-panel" class="fixed top-0 right-0 w-[90vw] sm:w-[375px] max-w-full bg-hatimi-navy backdrop-blur-xl text-white p-4 sm:p-5 flex flex-col gap-3.5 h-screen overflow-y-auto border-l-2 border-hatimi-gold/80 z-40 shadow-[-16px_0_40px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out translate-x-full">
 
-        <!-- Brand Header -->
-        <header class="flex items-center justify-between gap-3 pb-3.5 border-b border-amber-400/20">
+        <!-- Drawer Header with Hide Button -->
+        <header class="flex items-center justify-between gap-2 pb-3.5 border-b border-amber-400/20">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-11 h-11 bg-white rounded-xl p-1.5 flex items-center justify-center shadow-md ring-1 ring-amber-400/50 shrink-0">
+                <div class="w-10 h-10 bg-white rounded-xl p-1.5 flex items-center justify-center shadow-md ring-1 ring-amber-400/50 shrink-0">
                     <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';">
                     <span id="fallback-logo" style="display:none;" class="font-extrabold text-[#0B192C] text-base">HH</span>
                 </div>
                 <div class="min-w-0">
-                    <h1 class="text-[17px] font-extrabold tracking-tight text-white leading-tight truncate">Hatimi Hardware</h1>
-                    <div class="flex items-center gap-1.5 mt-0.5">
-                        <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        <span class="text-[10px] font-bold text-hatimi-gold tracking-[0.16em] uppercase truncate">3D WebGL Showroom</span>
-                    </div>
+                    <h1 class="text-base font-extrabold tracking-tight text-white leading-tight truncate">Showroom Studio</h1>
+                    <span class="text-[10px] font-bold text-hatimi-gold tracking-[0.14em] uppercase truncate block">Mica &amp; 3D Hardware</span>
                 </div>
             </div>
-            <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-amber-400/10 text-amber-200 border border-amber-400/30 shrink-0">Pro Studio</span>
+            <button onclick="toggleControlPanel(false)"
+                class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-hatimi-gold hover:text-[#071120] text-slate-200 border border-slate-600/70 flex items-center justify-center transition font-bold text-lg shrink-0"
+                title="Hide Panel (Esc)">&times;</button>
         </header>
 
         <!-- 1. SYNCHRONIZED LAMINATE -->
@@ -189,7 +211,7 @@
             <div class="absolute left-0 top-0 w-1 h-full bg-gradient-to-b from-[#f3d06b] to-[#b8892a]"></div>
             <div class="flex items-center justify-between gap-2 mb-2.5 pl-1">
                 <h2 class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white">02 &bull; Wardrobe Door Handles</h2>
-                <span id="door-active-name" class="text-[10px] font-bold text-hatimi-gold bg-amber-400/10 border border-amber-400/25 px-2 py-0.5 rounded-full truncate max-w-[140px]">Satin Gold Arch</span>
+                <span id="door-active-name" class="text-[10px] font-bold text-hatimi-gold bg-amber-400/10 border border-amber-400/25 px-2 py-0.5 rounded-full truncate max-w-[130px]">Satin Gold Arch</span>
             </div>
 
             <div class="grid grid-cols-2 gap-2 mb-3">
@@ -219,7 +241,7 @@
             </div>
 
             <div class="flex items-center gap-1.5 mb-2.5">
-                <span id="door-sheen-label" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Sheen</span>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Sheen</span>
                 <button id="door-sheen-auto" onclick="setHandleSheen('door','auto')" class="pro-pill-btn is-active flex-1 rounded-md py-1 text-[10px]">Auto</button>
                 <button id="door-sheen-matte" onclick="setHandleSheen('door','matte')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px]">Matte</button>
                 <button id="door-sheen-satin" onclick="setHandleSheen('door','satin')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px]">Satin</button>
@@ -242,7 +264,7 @@
             <div class="absolute left-0 top-0 w-1 h-full bg-gradient-to-b from-slate-300 to-slate-500"></div>
             <div class="flex items-center justify-between gap-2 mb-2.5 pl-1">
                 <h2 class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white">03 &bull; Universal Drawer Handles</h2>
-                <span id="drawer-active-name" class="text-[10px] font-semibold text-slate-300 bg-slate-800/80 border border-slate-600/40 px-2 py-0.5 rounded-full truncate max-w-[130px]">Satin Gold Arch</span>
+                <span id="drawer-active-name" class="text-[10px] font-semibold text-slate-300 bg-slate-800/80 border border-slate-600/40 px-2 py-0.5 rounded-full truncate max-w-[125px]">Satin Gold Arch</span>
             </div>
 
             <div class="grid grid-cols-2 gap-2 mb-2">
@@ -294,6 +316,11 @@
                 <button id="drawer-fin-antique" onclick="setHandleFinish('drawer','antique')" class="finish-dot" style="background:linear-gradient(135deg,#a9874a,#6b5022)" title="Antique Brass"></button>
             </div>
         </section>
+
+        <!-- Done / Back to Full View Button -->
+        <button onclick="toggleControlPanel(false)" class="mt-auto w-full py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600/70 text-xs font-bold tracking-wider uppercase text-slate-200 transition">
+            Hide Panel &amp; View Full Showroom
+        </button>
     </aside>
 
     <!-- 3D HANDLE CATALOG MODAL -->
@@ -336,6 +363,36 @@
         import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
         import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+        // =========================================================================
+        // COLLAPSIBLE SLIDE-OVER CONTROL DRAWER
+        // =========================================================================
+        let isPanelOpen = false;
+        window.toggleControlPanel = function(forceState) {
+            isPanelOpen = typeof forceState === 'boolean' ? forceState : !isPanelOpen;
+            const panel = document.getElementById('control-panel');
+            const openBtn = document.getElementById('open-panel-btn');
+            if (isPanelOpen) {
+                panel.classList.remove('translate-x-full');
+                panel.classList.add('translate-x-0');
+                openBtn.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+            } else {
+                panel.classList.add('translate-x-full');
+                panel.classList.remove('translate-x-0');
+                openBtn.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+            }
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('catalog-modal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    window.closeCatalog();
+                } else if (isPanelOpen) {
+                    window.toggleControlPanel(false);
+                }
+            }
+        });
+
         let HOSTED_GLB_HANDLES = [];
 
         async function loadHostedCatalogJson() {
@@ -361,11 +418,13 @@
         const camera = new THREE.PerspectiveCamera(52, viewport.clientWidth / viewport.clientHeight, 0.05, 40);
         camera.position.set(0.45, 1.48, 2.02);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
         renderer.setSize(viewport.clientWidth, viewport.clientHeight);
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+        renderer.shadowMap.autoUpdate = false;
+        renderer.shadowMap.needsUpdate = true;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.12;
         viewport.appendChild(renderer.domElement);
@@ -373,10 +432,13 @@
         const pmremGenerator = new THREE.PMREMGenerator(renderer);
         scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
         scene.environmentIntensity = 0.90;
+        pmremGenerator.dispose();
 
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
-        controls.dampingFactor = 0.07;
+        controls.dampingFactor = 0.12;
+        controls.rotateSpeed = 1.15;
+        controls.zoomSpeed = 1.2;
         controls.target.set(0.05, 1.12, -0.95);
         controls.minDistance = 0.20;
         controls.maxDistance = 3.6;
@@ -388,7 +450,7 @@
         const mainKeyLight = new THREE.DirectionalLight(0xfff5e4, 1.48);
         mainKeyLight.position.set(2.2, 3.6, 2.5);
         mainKeyLight.castShadow = true;
-        mainKeyLight.shadow.mapSize.set(2048, 2048);
+        mainKeyLight.shadow.mapSize.set(1024, 1024);
         mainKeyLight.shadow.camera.near = 0.5;
         mainKeyLight.shadow.camera.far = 14;
         mainKeyLight.shadow.camera.left = -3.8;
@@ -560,15 +622,14 @@
             if (line) ctx.fillText(line, x, curY, maxWidth);
         }
 
-        const adCanvas = document.createElement('canvas');
-        adCanvas.width = 2560;
-        adCanvas.height = 1440;
+      const adCanvas = document.createElement('canvas');
+        adCanvas.width = 1280;
+        adCanvas.height = 720;
         const adCtx = adCanvas.getContext('2d');
         const showroomAdTexture = new THREE.CanvasTexture(adCanvas);
         showroomAdTexture.colorSpace = THREE.SRGBColorSpace;
-        showroomAdTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        showroomAdTexture.generateMipmaps = true;
-        showroomAdTexture.minFilter = THREE.LinearMipmapLinearFilter;
+        showroomAdTexture.generateMipmaps = false;
+        showroomAdTexture.minFilter = THREE.LinearFilter;
         showroomAdTexture.magFilter = THREE.LinearFilter;
 
         function renderHatimiAdFrame(timeSec) {
@@ -580,7 +641,6 @@
             const fade = st < 0.08 ? (st / 0.08) : (st > 0.92 ? (1 - st) / 0.08 : 1);
 
             adCtx.save();
-            adCtx.scale(2, 2);
 
             const bg = adCtx.createLinearGradient(0, 0, Wc, Hc);
             bg.addColorStop(0, '#071222');
@@ -1642,7 +1702,9 @@
                 const btn = document.getElementById(`${zone}-sheen-${mode}`);
                 if (btn) btn.classList.toggle('is-active', st.sheen === mode);
             });
-            ['original', 'gold', 'black', 'chrome', 'rosegold', 'antique'].forEach(fin => {
+            const origBtn = document.getElementById(`${zone}-fin-original`);
+            if (origBtn) origBtn.classList.toggle('is-active', st.finish === 'original');
+            ['gold', 'black', 'chrome', 'rosegold', 'antique'].forEach(fin => {
                 const el = document.getElementById(`${zone}-fin-${fin}`);
                 if (el) el.classList.toggle('is-selected', st.finish === fin);
             });
@@ -2179,7 +2241,9 @@
             });
         };
 
-        controls.addEventListener('start', () => { camAnim = null; });
+        let isUserOrbiting = false;
+        controls.addEventListener('start', () => { camAnim = null; isUserOrbiting = true; });
+        controls.addEventListener('end', () => { isUserOrbiting = false; });
 
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
@@ -2224,132 +2288,154 @@
         const _tmpBedTopWorld = new THREE.Vector3();
         const _tmpBedBaseWorld = new THREE.Vector3();
         let lastAdFrameMs = 0;
+        let lastShadowMs = 0;
+        let firstFrame = true;
 
         function animate(nowMs = 0) {
             requestAnimationFrame(animate);
 
-            // Nonstop 4K Hatimi Hardware Marketing Commercial (~25 FPS update)
-            if (nowMs - lastAdFrameMs >= 40) {
+            // Pause TV texture uploads while rotating so camera stays at smooth 60 FPS
+            if (!isUserOrbiting && nowMs - lastAdFrameMs >= 110) {
                 lastAdFrameMs = nowMs;
                 renderHatimiAdFrame(nowMs * 0.001);
             }
 
             if (camAnim) {
-                camera.position.lerp(camAnim.targetPos, 0.08);
-                controls.target.lerp(camAnim.targetLook, 0.08);
+                camera.position.lerp(camAnim.targetPos, 0.12);
+                controls.target.lerp(camAnim.targetLook, 0.12);
                 if (camera.position.distanceTo(camAnim.targetPos) < 0.015) camAnim = null;
             }
+
+            let needsHardwareUpdate = firstFrame;
+            firstFrame = false;
 
             // Hydraulic Soft-Close Hinges, Soft-Close Sliding Tracks, Telescopic Channels & Gas-Lift Bed
             for (const root of animatedRoots) {
                 if (root.userData.type === 'door') {
                     const target = root.userData.targetRotY;
                     const diff = target - root.rotation.y;
-                    if (Math.abs(diff) < 0.0012) {
-                        root.rotation.y = target;
-                    } else if (root.userData.isOpen) {
-                        root.rotation.y += diff * 0.11;
-                    } else {
-                        const absAngle = Math.abs(root.rotation.y);
-                        const softCloseZone = 0.44;
-                        if (absAngle > softCloseZone) {
-                            const swingStep = Math.min(absAngle - softCloseZone * 0.92, 0.058);
-                            root.rotation.y += Math.sign(diff) * swingStep;
+                    if (Math.abs(diff) > 0.00001) {
+                        needsHardwareUpdate = true;
+                        if (Math.abs(diff) < 0.0012) {
+                            root.rotation.y = target;
+                        } else if (root.userData.isOpen) {
+                            root.rotation.y += diff * 0.11;
                         } else {
-                            const dampedStep = Math.max(0.0018, absAngle * 0.032);
-                            root.rotation.y += Math.sign(diff) * Math.min(Math.abs(diff), dampedStep);
+                            const absAngle = Math.abs(root.rotation.y);
+                            const softCloseZone = 0.44;
+                            if (absAngle > softCloseZone) {
+                                const swingStep = Math.min(absAngle - softCloseZone * 0.92, 0.058);
+                                root.rotation.y += Math.sign(diff) * swingStep;
+                            } else {
+                                const dampedStep = Math.max(0.0018, absAngle * 0.032);
+                                root.rotation.y += Math.sign(diff) * Math.min(Math.abs(diff), dampedStep);
+                            }
                         }
                     }
                 } else if (root.userData.type === 'slidingDoor') {
                     const target = root.userData.targetX;
                     const diff = target - root.position.x;
-                    if (Math.abs(diff) < 0.0006) {
-                        root.position.x = target;
-                    } else {
-                        const distLeft = Math.abs(diff);
-                        const softZone = root.userData.travel * 0.24;
-                        if (distLeft > softZone) {
-                            const glideStep = Math.min(distLeft - softZone * 0.90, root.userData.travel * 0.048);
-                            root.position.x += Math.sign(diff) * glideStep;
+                    if (Math.abs(diff) > 0.00001) {
+                        needsHardwareUpdate = true;
+                        if (Math.abs(diff) < 0.0006) {
+                            root.position.x = target;
                         } else {
-                            const dampedStep = Math.max(0.0009, distLeft * 0.040);
-                            root.position.x += Math.sign(diff) * Math.min(distLeft, dampedStep);
+                            const distLeft = Math.abs(diff);
+                            const softZone = root.userData.travel * 0.24;
+                            if (distLeft > softZone) {
+                                const glideStep = Math.min(distLeft - softZone * 0.90, root.userData.travel * 0.048);
+                                root.position.x += Math.sign(diff) * glideStep;
+                            } else {
+                                const dampedStep = Math.max(0.0009, distLeft * 0.040);
+                                root.position.x += Math.sign(diff) * Math.min(distLeft, dampedStep);
+                            }
                         }
                     }
                 } else if (root.userData.type === 'drawer') {
                     const target = root.userData.targetZ;
                     const diff = target - root.position.z;
-                    if (Math.abs(diff) < 0.0005) {
-                        root.position.z = target;
-                    } else if (root.userData.isOpen) {
-                        root.position.z += diff * 0.11;
-                    } else {
-                        const ext = root.position.z - root.userData.baseZ;
-                        const softZone = root.userData.maxExt * 0.26;
-                        if (ext > softZone) {
-                            const rollStep = Math.min(ext - softZone * 0.9, root.userData.maxExt * 0.052);
-                            root.position.z -= rollStep;
+                    if (Math.abs(diff) > 0.00001) {
+                        needsHardwareUpdate = true;
+                        if (Math.abs(diff) < 0.0005) {
+                            root.position.z = target;
+                        } else if (root.userData.isOpen) {
+                            root.position.z += diff * 0.11;
                         } else {
-                            const dampedStep = Math.max(0.0007, ext * 0.042);
-                            root.position.z -= Math.min(ext, dampedStep);
+                            const ext = root.position.z - root.userData.baseZ;
+                            const softZone = root.userData.maxExt * 0.26;
+                            if (ext > softZone) {
+                                const rollStep = Math.min(ext - softZone * 0.9, root.userData.maxExt * 0.052);
+                                root.position.z -= rollStep;
+                            } else {
+                                const dampedStep = Math.max(0.0007, ext * 0.042);
+                                root.position.z -= Math.min(ext, dampedStep);
+                            }
                         }
                     }
                 } else if (root.userData.type === 'bed') {
                     const target = root.userData.targetRotX;
                     const diff = target - root.rotation.x;
-                    if (Math.abs(diff) < 0.0008) {
-                        root.rotation.x = target;
-                    } else if (root.userData.isOpen) {
-                        root.rotation.x += diff * 0.085;
-                    } else {
-                        const absAngle = Math.abs(root.rotation.x);
-                        const softZone = 0.18;
-                        if (absAngle > softZone) {
-                            const dropStep = Math.min(absAngle - softZone * 0.92, 0.026);
-                            root.rotation.x += Math.sign(diff) * dropStep;
+                    if (Math.abs(diff) > 0.00001) {
+                        needsHardwareUpdate = true;
+                        if (Math.abs(diff) < 0.0008) {
+                            root.rotation.x = target;
+                        } else if (root.userData.isOpen) {
+                            root.rotation.x += diff * 0.085;
                         } else {
-                            const dampedStep = Math.max(0.0011, absAngle * 0.035);
-                            root.rotation.x += Math.sign(diff) * Math.min(Math.abs(diff), dampedStep);
+                            const absAngle = Math.abs(root.rotation.x);
+                            const softZone = 0.18;
+                            if (absAngle > softZone) {
+                                const dropStep = Math.min(absAngle - softZone * 0.92, 0.026);
+                                root.rotation.x += Math.sign(diff) * dropStep;
+                            } else {
+                                const dampedStep = Math.max(0.0011, absAngle * 0.035);
+                                root.rotation.x += Math.sign(diff) * Math.min(Math.abs(diff), dampedStep);
+                            }
                         }
                     }
                 }
             }
 
-            // Update 3-stage intermediate telescopic rails
-            for (let i = 0; i < telescopicSlides.length; i++) {
-                const s = telescopicSlides[i];
-                const ext = s.drawerGroup.position.z - s.drawerGroup.userData.baseZ;
-                s.midGroup.position.z = s.baseZ + ext * 0.5;
-            }
-
-            // Update concealed hydraulic auto-hinge arm articulation
-            for (let i = 0; i < wardrobeHinges.length; i++) {
-                const h = wardrobeHinges[i];
-                _tmpCupWorld.copy(h.cupLocal);
-                h.doorPivot.localToWorld(_tmpCupWorld);
-                h.armGroup.lookAt(_tmpCupWorld);
-                h.armGroup.getWorldPosition(_tmpArmWorld);
-                const dist = _tmpArmWorld.distanceTo(_tmpCupWorld);
-                h.innerSlider.position.z = Math.max(0.016, dist - 0.016);
-                h.secondaryLink.scale.z = Math.max(0.7, dist / 0.046);
-                h.secondaryLink.position.z = dist * 0.48;
-            }
-
-            // Update hydraulic gas-lift bed pistons & scissor arms
-            for (let i = 0; i < bedHydraulicFittings.length; i++) {
-                const f = bedHydraulicFittings[i];
-                _tmpBedTopWorld.copy(f.topLocal);
-                bedLiftPivot.localToWorld(_tmpBedTopWorld);
-                f.pivot.lookAt(_tmpBedTopWorld);
-                f.pivot.getWorldPosition(_tmpBedBaseWorld);
-                const dist = _tmpBedBaseWorld.distanceTo(_tmpBedTopWorld);
-
-                if (f.type === 'arm') {
-                    f.pivot.scale.z = Math.max(0.05, dist);
-                } else if (f.type === 'piston') {
-                    f.pistonRod.position.z = Math.max(f.rodLen * 0.5, dist - f.rodLen * 0.5);
-                    f.ballUpper.position.z = dist;
+            // Only update telescopic rails, hinges, pistons & shadows when furniture is moving
+            if (needsHardwareUpdate) {
+                for (let i = 0; i < telescopicSlides.length; i++) {
+                    const s = telescopicSlides[i];
+                    const ext = s.drawerGroup.position.z - s.drawerGroup.userData.baseZ;
+                    s.midGroup.position.z = s.baseZ + ext * 0.5;
                 }
+
+                for (let i = 0; i < wardrobeHinges.length; i++) {
+                    const h = wardrobeHinges[i];
+                    _tmpCupWorld.copy(h.cupLocal);
+                    h.doorPivot.localToWorld(_tmpCupWorld);
+                    h.armGroup.lookAt(_tmpCupWorld);
+                    h.armGroup.getWorldPosition(_tmpArmWorld);
+                    const dist = _tmpArmWorld.distanceTo(_tmpCupWorld);
+                    h.innerSlider.position.z = Math.max(0.016, dist - 0.016);
+                    h.secondaryLink.scale.z = Math.max(0.7, dist / 0.046);
+                    h.secondaryLink.position.z = dist * 0.48;
+                }
+
+                for (let i = 0; i < bedHydraulicFittings.length; i++) {
+                    const f = bedHydraulicFittings[i];
+                    _tmpBedTopWorld.copy(f.topLocal);
+                    bedLiftPivot.localToWorld(_tmpBedTopWorld);
+                    f.pivot.lookAt(_tmpBedTopWorld);
+                    f.pivot.getWorldPosition(_tmpBedBaseWorld);
+                    const dist = _tmpBedBaseWorld.distanceTo(_tmpBedTopWorld);
+
+                    if (f.type === 'arm') {
+                        f.pivot.scale.z = Math.max(0.05, dist);
+                    } else if (f.type === 'piston') {
+                        f.pistonRod.position.z = Math.max(f.rodLen * 0.5, dist - f.rodLen * 0.5);
+                        f.ballUpper.position.z = dist;
+                    }
+                }
+
+                renderer.shadowMap.needsUpdate = true;
+            } else if (isPanelOpen && nowMs - lastShadowMs > 300) {
+                lastShadowMs = nowMs;
+                renderer.shadowMap.needsUpdate = true;
             }
 
             controls.update();
