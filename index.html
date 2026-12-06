@@ -169,34 +169,89 @@
                 gap: 10px !important;
             }
         }
+        html, body {
+            width: 100%;
+            height: var(--app-h, 100dvh);
+            overflow: hidden;
+            touch-action: none;
+        }
+        #viewport, #viewport canvas { touch-action: none; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Portrait-to-Landscape Prompt (Phones Only) */
+        #rotate-overlay { display: none; }
+        @media (max-width: 767px) and (orientation: portrait) {
+            #rotate-overlay:not(.dismissed) { display: flex; }
+        }
+        @keyframes phoneTilt {
+            0%, 15%   { transform: rotate(0deg); }
+            50%, 70%  { transform: rotate(-90deg); }
+            100%      { transform: rotate(0deg); }
+        }
+        .animate-phone-tilt { animation: phoneTilt 2.4s ease-in-out infinite; }
+
+        /* Ultra-Clean Compact HUD for Mobile Landscape */
+        @media (max-height: 520px) and (orientation: landscape) {
+            #brand-badge {
+                top: max(8px, env(safe-area-inset-top)) !important;
+                left: max(10px, env(safe-area-inset-left)) !important;
+                padding: 4px 10px 4px 6px !important;
+                gap: 6px !important;
+                border-radius: 9999px !important;
+            }
+            #brand-badge .brand-logo-box { width: 22px !important; height: 22px !important; padding: 2px !important; border-radius: 9999px !important; }
+            #brand-badge .brand-title { font-size: 11px !important; }
+            #brand-badge .brand-sub { display: none !important; }
+
+            #top-right-actions {
+                top: max(8px, env(safe-area-inset-top)) !important;
+                right: max(10px, env(safe-area-inset-right)) !important;
+                gap: 6px !important;
+            }
+            #fullscreen-btn { padding: 6px !important; border-radius: 9999px !important; }
+            #open-panel-btn {
+                padding: 6px 12px !important;
+                font-size: 11px !important;
+                border-radius: 9999px !important;
+            }
+            #hud-bottom-bar {
+                bottom: max(10px, env(safe-area-inset-bottom)) !important;
+                padding-left: max(10px, env(safe-area-inset-left)) !important;
+                padding-right: max(10px, env(safe-area-inset-right)) !important;
+            }
+            #hud-hint-text { display: none !important; }
+            #control-panel {
+                width: min(310px, 74vw) !important;
+                padding: 12px !important;
+                gap: 10px !important;
+            }
+        }
     </style>
 </head>
-<body class="h-[100dvh] w-screen overflow-hidden relative font-sans select-none">
+<body class="w-screen overflow-hidden relative font-sans select-none">
 
-    <!-- MOBILE PORTRAIT -> LANDSCAPE SHOWROOM OVERLAY -->
+    <!-- MOBILE PORTRAIT -> LANDSCAPE OVERLAY -->
     <div id="rotate-overlay" class="fixed inset-0 z-[70] bg-[#071120]/98 backdrop-blur-xl flex-col items-center justify-center p-6 text-center text-white">
-        <div class="w-16 h-16 bg-white rounded-2xl p-2 mb-5 shadow-xl ring-2 ring-hatimi-gold/70 flex items-center justify-center">
+        <div class="w-14 h-14 bg-white rounded-2xl p-2 mb-4 shadow-xl ring-2 ring-hatimi-gold/70 flex items-center justify-center">
             <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-            <span style="display:none;" class="font-extrabold text-[#0B192C] text-xl">HH</span>
+            <span style="display:none;" class="font-extrabold text-[#0B192C] text-lg">HH</span>
         </div>
-
-        <!-- Animated Rotating Phone Icon -->
-        <div class="w-14 h-20 rounded-xl border-2 border-hatimi-gold flex flex-col items-center justify-between py-2 mb-5 bg-[#0B192C] shadow-[0_0_24px_rgba(212,175,55,0.3)] animate-phone-tilt">
-            <div class="w-5 h-0.5 bg-hatimi-gold/70 rounded-full"></div>
-            <div class="w-3 h-3 rounded-full border border-hatimi-gold/70"></div>
+        <div class="w-12 h-18 rounded-xl border-2 border-hatimi-gold flex flex-col items-center justify-between py-2 px-3 mb-4 bg-[#0B192C] shadow-[0_0_24px_rgba(212,175,55,0.3)] animate-phone-tilt">
+            <div class="w-4 h-0.5 bg-hatimi-gold/70 rounded-full"></div>
+            <div class="w-2.5 h-2.5 rounded-full border border-hatimi-gold/70 mt-8"></div>
         </div>
-
-        <h2 class="text-lg font-extrabold tracking-wide text-white mb-1.5">Rotate for 3D Showroom View</h2>
-        <p class="text-xs text-slate-300 max-w-xs leading-relaxed mb-6">
-            Turn your phone sideways to <span class="text-hatimi-gold font-bold">Landscape Mode</span> for the full widescreen Hatimi Hardware 3D showroom experience.
+        <h2 class="text-base font-extrabold tracking-wide text-white mb-1">Rotate for 3D Showroom</h2>
+        <p class="text-xs text-slate-300 max-w-xs leading-relaxed mb-5">
+            Turn your phone sideways to <span class="text-hatimi-gold font-bold">Landscape Mode</span> for the widescreen Hatimi Hardware 3D showroom.
         </p>
-
         <button onclick="enterLandscapeFullscreen()"
-            class="w-full max-w-[260px] py-3 px-5 rounded-xl bg-gradient-to-b from-[#e8c658] to-[#c69d24] text-[#071120] font-extrabold text-xs uppercase tracking-wider shadow-[0_6px_22px_rgba(212,175,55,0.4)] mb-3 active:scale-95 transition">
+            class="w-full max-w-[240px] py-2.5 px-4 rounded-full bg-gradient-to-b from-[#e8c658] to-[#c69d24] text-[#071120] font-extrabold text-xs uppercase tracking-wider shadow-lg mb-2.5 active:scale-95 transition">
             Open Landscape Fullscreen
         </button>
         <button onclick="dismissRotateOverlay()"
-            class="text-[11px] font-semibold text-slate-400 hover:text-white underline underline-offset-4 py-1.5">
+            class="text-[11px] font-semibold text-slate-400 hover:text-white underline underline-offset-4 py-1">
             Continue in Portrait
         </button>
     </div>
@@ -204,60 +259,60 @@
     <!-- FULL-SCREEN 3D WEBGL SHOWROOM VIEWPORT -->
     <div id="viewport" class="w-full h-full relative bg-slate-950 overflow-hidden">
 
-        <!-- Floating Top-Left Showroom Brand Badge -->
-        <div id="brand-badge" class="absolute top-3.5 left-3.5 z-20 flex items-center gap-2.5 bg-[#0B192C]/85 backdrop-blur-md border border-hatimi-gold/50 rounded-xl px-3 py-2 shadow-xl pointer-events-none">
+        <!-- Slim Floating Brand Pill (Top-Left) -->
+        <div id="brand-badge" class="absolute top-3.5 left-3.5 z-20 flex items-center gap-2.5 bg-[#071120]/75 backdrop-blur-md border border-white/15 rounded-xl px-3 py-2 shadow-xl pointer-events-none">
             <div class="brand-logo-box w-8 h-8 bg-white rounded-lg p-1 flex items-center justify-center shrink-0 shadow-sm">
                 <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                 <span style="display:none;" class="font-extrabold text-[#0B192C] text-xs">HH</span>
             </div>
             <div class="leading-tight">
-                <div class="text-xs sm:text-sm font-extrabold text-white tracking-wide">Hatimi Hardware</div>
+                <div class="brand-title text-xs sm:text-sm font-extrabold text-white tracking-wide">Hatimi Hardware</div>
                 <div class="brand-sub text-[9px] font-bold text-hatimi-gold tracking-[0.14em] uppercase">3D Showroom</div>
             </div>
         </div>
 
-        <!-- Floating Top-Right Actions (Fullscreen + Customize Drawer) -->
+        <!-- Floating Top-Right Action Pills (Fullscreen + Customize) -->
         <div id="top-right-actions" class="absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
             <button id="fullscreen-btn" onclick="toggleFullscreenLandscape()"
-                class="flex items-center justify-center bg-[#0B192C]/85 hover:bg-slate-800 backdrop-blur-md text-hatimi-gold border border-hatimi-gold/60 rounded-xl p-2.5 shadow-xl transition active:scale-95"
-                title="Fullscreen Landscape">
+                class="flex items-center justify-center bg-[#071120]/75 hover:bg-[#0B192C] backdrop-blur-md text-hatimi-gold border border-white/15 hover:border-hatimi-gold/70 rounded-xl p-2.5 shadow-xl transition active:scale-95"
+                title="Fullscreen View">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"></path>
                 </svg>
             </button>
             <button id="open-panel-btn" onclick="toggleControlPanel(true)"
-                class="flex items-center gap-2 bg-gradient-to-b from-[#e8c658] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs px-3.5 sm:px-4 py-2.5 rounded-xl shadow-[0_6px_22px_rgba(212,175,55,0.4)] border border-[#fae29c] transition-all duration-200 hover:scale-[1.02] active:scale-95">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                class="flex items-center gap-1.5 bg-gradient-to-b from-[#e8c658] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs px-3.5 sm:px-4 py-2.5 rounded-xl shadow-[0_6px_20px_rgba(212,175,55,0.35)] border border-[#fae29c]/80 transition-all duration-200 active:scale-95">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
                 </svg>
-                <span>Customize Handles</span>
+                <span>Customize</span>
             </button>
         </div>
 
         <!-- Toast Suggestion Banner -->
-        <div id="ai-suggestion" class="absolute top-14 sm:top-4 left-1/2 -translate-x-1/2 w-[90vw] max-w-md bg-hatimi-gold text-[#071120] font-bold px-4 py-2 rounded-lg shadow-xl text-center hidden z-30 text-xs border border-[#f3d06b]"></div>
+        <div id="ai-suggestion" class="absolute top-14 sm:top-4 left-1/2 -translate-x-1/2 w-[88vw] max-w-md bg-hatimi-gold text-[#071120] font-bold px-4 py-2 rounded-full shadow-xl text-center hidden z-30 text-[11px] border border-[#f3d06b]"></div>
 
-        <!-- Responsive Camera Presets (Single Scrollable Strip on Mobile/Tablet) -->
+        <!-- Unified Floating Glass Camera Dock (Never Clips on Mobile) -->
         <div id="hud-bottom-bar" class="absolute bottom-3 left-0 right-0 flex flex-col items-center gap-1.5 z-20 pointer-events-none px-3">
-            <div class="w-full flex justify-start md:justify-center overflow-x-auto no-scrollbar pointer-events-auto">
-                <div class="flex flex-nowrap gap-1.5 sm:gap-2 mx-auto py-0.5 px-1">
-                    <button id="cam-room" onclick="setCamera('room')" class="shrink-0 whitespace-nowrap bg-hatimi-gold text-[#0B192C] border border-hatimi-gold px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">Full Room</button>
-                    <button id="cam-wardrobe" onclick="setCamera('wardrobe')" class="shrink-0 whitespace-nowrap bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">Hinged Wardrobe</button>
-                    <button id="cam-sliding" onclick="setCamera('sliding')" class="shrink-0 whitespace-nowrap bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">Sliding Wardrobe</button>
-                    <button id="cam-closeup" onclick="setCamera('closeup')" class="shrink-0 whitespace-nowrap bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">Handle Detail</button>
-                    <button id="cam-bed" onclick="setCamera('bed')" class="shrink-0 whitespace-nowrap bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">Bed Fitting</button>
-                    <button id="cam-frame" onclick="setCamera('frame')" class="shrink-0 whitespace-nowrap bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">Wall Frame</button>
-                    <button id="cam-tv" onclick="setCamera('tv')" class="shrink-0 whitespace-nowrap bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition">TV Wall</button>
+            <div class="max-w-full overflow-x-auto no-scrollbar pointer-events-auto bg-[#071120]/78 backdrop-blur-md border border-white/15 rounded-full p-1 shadow-[0_8px_28px_rgba(0,0,0,0.55)]">
+                <div class="flex flex-nowrap items-center gap-0.5 sm:gap-1">
+                    <button id="cam-room" onclick="setCamera('room')" class="cam-pill shrink-0 whitespace-nowrap bg-gradient-to-b from-[#e8c658] to-[#c69d24] text-[#071120] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold shadow-md transition">Full Room</button>
+                    <button id="cam-wardrobe" onclick="setCamera('wardrobe')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Hinged</button>
+                    <button id="cam-sliding" onclick="setCamera('sliding')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Sliding</button>
+                    <button id="cam-closeup" onclick="setCamera('closeup')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Handles</button>
+                    <button id="cam-bed" onclick="setCamera('bed')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Bed Lift</button>
+                    <button id="cam-frame" onclick="setCamera('frame')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Frame</button>
+                    <button id="cam-tv" onclick="setCamera('tv')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">TV Wall</button>
                 </div>
             </div>
-            <p id="hud-hint-text" class="text-slate-200 bg-slate-900/80 backdrop-blur px-3.5 py-1 rounded-full font-semibold tracking-wider uppercase text-[9px] sm:text-[10px] border border-white/10">
-                Drag to Orbit 360° &nbsp;|&nbsp; Tap Hinged Doors, Sliding Doors, Drawers &amp; Bed
+            <p id="hud-hint-text" class="text-slate-200/90 bg-[#071120]/70 backdrop-blur px-3.5 py-0.5 rounded-full font-medium tracking-wider uppercase text-[9px] border border-white/10">
+                Drag to Orbit 360° &nbsp;|&nbsp; Tap Doors, Drawers &amp; Bed
             </p>
         </div>
     </div>
 
     <!-- COLLAPSIBLE SLIDE-OVER CONTROL DRAWER (HIDDEN BY DEFAULT) -->
-    <aside id="control-panel" class="fixed top-0 right-0 w-[86vw] sm:w-[360px] max-w-full bg-hatimi-navy backdrop-blur-xl text-white p-4 sm:p-5 flex flex-col gap-3.5 h-[100dvh] overflow-y-auto border-l-2 border-hatimi-gold/80 z-40 shadow-[-16px_0_40px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out translate-x-full">
+    <aside id="control-panel" class="fixed top-0 right-0 w-[86vw] sm:w-[360px] max-w-full bg-hatimi-navy backdrop-blur-xl text-white p-4 sm:p-5 flex flex-col gap-3.5 h-[var(--app-h,100dvh)] overflow-y-auto border-l-2 border-hatimi-gold/80 z-40 shadow-[-16px_0_40px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out translate-x-full">
         <!-- Drawer Header with Hide Button -->
         <header class="flex items-center justify-between gap-2 pb-3.5 border-b border-amber-400/20">
             <div class="flex items-center gap-3 min-w-0">
@@ -2330,11 +2385,12 @@
             const v = views[preset];
             if (!v) return;
             camAnim = { targetPos: v.pos, targetLook: v.target };
-            ['room', 'wardrobe', 'sliding', 'closeup', 'bed', 'frame', 'tv'].forEach(k => {
+           ['room', 'wardrobe', 'sliding', 'closeup', 'bed', 'frame', 'tv'].forEach(k => {
                 const btn = document.getElementById('cam-' + k);
+                if (!btn) return;
                 btn.className = k === preset
-                    ? 'bg-hatimi-gold text-[#0B192C] border border-hatimi-gold px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition'
-                    : 'bg-[#0B192C]/90 hover:bg-hatimi-gold hover:text-[#0B192C] text-white border border-hatimi-gold/70 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold shadow-lg transition';
+                    ? 'cam-pill shrink-0 whitespace-nowrap bg-gradient-to-b from-[#e8c658] to-[#c69d24] text-[#071120] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold shadow-md transition'
+                    : 'cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition';
             });
         };
 
@@ -2370,22 +2426,26 @@
                 root.userData.targetRotX = root.userData.isOpen ? -root.userData.maxAngle : 0;
             }
         });
+function syncAppHeight() {
+            const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
+        }
 
-function updateResponsiveCamera() {
+        function updateResponsiveCamera() {
+            syncAppHeight();
             const w = viewport.clientWidth, h = viewport.clientHeight;
             if (!w || !h) return;
             const aspect = w / h;
             camera.aspect = aspect;
 
-            // Adapt FOV across Desktop, Tablet, and Mobile Landscape/Portrait
             if (aspect < 0.85) {
-                camera.fov = 66; // Portrait tablet / narrow screen
-            } else if (w <= 960 && h <= 500) {
-                camera.fov = 56; // Mobile landscape
+                camera.fov = 66;          // Portrait phone / narrow tablet
+            } else if (h <= 500) {
+                camera.fov = 58;          // Mobile landscape (frames full wardrobe + bed cleanly)
             } else if (w <= 1180) {
-                camera.fov = 54; // Tablet landscape
+                camera.fov = 54;          // Tablet landscape
             } else {
-                camera.fov = 52; // Desktop
+                camera.fov = 52;          // Desktop
             }
 
             camera.updateProjectionMatrix();
@@ -2404,7 +2464,7 @@ function updateResponsiveCamera() {
                 }
                 document.getElementById('rotate-overlay')?.classList.add('dismissed');
             } catch {
-                showBanner('Turn your phone sideways to switch to Landscape Showroom View.');
+                showBanner('Turn your phone sideways for Landscape Showroom View.');
             }
             setTimeout(updateResponsiveCamera, 200);
         };
@@ -2425,9 +2485,12 @@ function updateResponsiveCamera() {
             document.getElementById('rotate-overlay')?.classList.add('dismissed');
         };
 
-        // Re-evaluate layout after phone/tablet rotation or fullscreen change
-        window.addEventListener('orientationchange', () => setTimeout(updateResponsiveCamera, 180));
-        document.addEventListener('fullscreenchange', () => setTimeout(updateResponsiveCamera, 180));
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', updateResponsiveCamera);
+        }
+        window.addEventListener('resize', updateResponsiveCamera);
+        window.addEventListener('orientationchange', () => setTimeout(updateResponsiveCamera, 200));
+        document.addEventListener('fullscreenchange', () => setTimeout(updateResponsiveCamera, 200));
         new ResizeObserver(updateResponsiveCamera).observe(viewport);
         updateResponsiveCamera();
 
