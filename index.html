@@ -35,59 +35,150 @@
         body { overscroll-behavior-y: none; background: #020617; }
         canvas { display: block; max-width: 100%; }
 
-        .pro-section {
-            background: linear-gradient(160deg, rgba(18, 36, 61, 0.72), rgba(11, 22, 39, 0.88));
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+       .studio-glass {
+            background: linear-gradient(180deg, rgba(9, 19, 36, 0.94) 0%, rgba(6, 13, 25, 0.98) 100%);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
         }
 
+        .studio-card {
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 14px;
+        }
+
+        .studio-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+
+        /* Segmented Tab Bar */
+        .studio-tabs {
+            background: rgba(2, 6, 23, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 4px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+        .studio-tab {
+            padding: 7px 6px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #94a3b8;
+            transition: all 0.18s ease;
+            text-align: center;
+        }
+        .studio-tab:hover { color: #f8fafc; }
+        .studio-tab.is-active {
+            background: linear-gradient(180deg, #e7c55a 0%, #c69d24 100%);
+            color: #071120;
+            font-weight: 800;
+            box-shadow: 0 3px 12px rgba(212, 175, 55, 0.35);
+        }
+
+        /* Segmented Sheen & Orient Controls */
+        .seg-track {
+            background: rgba(2, 6, 23, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 3px;
+            display: flex;
+            gap: 3px;
+        }
         .pro-pill-btn {
-            background: linear-gradient(180deg, #162842 0%, #0e1a2c 100%);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            color: #e2e8f0;
-            transition: all 0.16s ease;
+            background: transparent;
+            border: 1px solid transparent;
+            color: #cbd5e1;
+            border-radius: 7px;
+            transition: all 0.15s ease;
         }
         .pro-pill-btn:hover {
-            border-color: var(--gold-main);
-            color: var(--gold-bright);
-            transform: translateY(-1px);
+            background: rgba(255, 255, 255, 0.07);
+            color: #ffffff;
         }
         .pro-pill-btn.is-active {
-            background: linear-gradient(180deg, #e2be4b 0%, #c69d24 100%);
-            border-color: var(--gold-bright);
-            color: #071120;
+            background: rgba(212, 175, 55, 0.18);
+            border-color: rgba(212, 175, 55, 0.65);
+            color: #f3d06b;
             font-weight: 700;
-            box-shadow: 0 0 12px rgba(212, 175, 55, 0.35);
         }
 
-        .btn-card {
-            background: linear-gradient(155deg, #172a45, #0d1829);
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-            transition: all 0.18s ease;
+        /* Metallic Finish Swatch Grid */
+        .finish-chip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 4px;
+            border-radius: 10px;
+            background: rgba(2, 6, 23, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            transition: all 0.15s ease;
+            cursor: pointer;
         }
-        .btn-card:hover, .btn-card:active {
-            border-color: var(--gold-main);
-            background: linear-gradient(155deg, #1f3657, #0f1d32);
-            transform: translateY(-1px);
+        .finish-chip:hover {
+            border-color: rgba(212, 175, 55, 0.5);
+            background: rgba(255, 255, 255, 0.05);
         }
-
-        .finish-dot {
+        .finish-chip.is-selected,
+        .finish-chip.is-active {
+            border-color: #D4AF37;
+            background: rgba(212, 175, 55, 0.14);
+            box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.35);
+        }
+        .finish-orb {
             width: 22px;
             height: 22px;
             border-radius: 9999px;
-            border: 1.5px solid rgba(255, 255, 255, 0.32);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.35);
-            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.35);
         }
-        .finish-dot:hover {
-            transform: scale(1.12);
-            border-color: var(--gold-bright);
+        .finish-name {
+            font-size: 9px;
+            font-weight: 600;
+            color: #cbd5e1;
+            line-height: 1;
         }
-        .finish-dot.is-selected {
-            border-color: var(--gold-bright);
-            box-shadow: 0 0 0 2px #0b192c, 0 0 0 3.5px var(--gold-main);
-            transform: scale(1.08);
+
+        /* Mica Swatch Tiles */
+        .mica-tile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 4px;
+            border-radius: 10px;
+            background: rgba(2, 6, 23, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.15s ease;
+        }
+        .mica-tile:hover {
+            border-color: #D4AF37;
+            transform: translateY(-1px);
+        }
+        .mica-swatch {
+            width: 100%;
+            height: 28px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        }
+
+        .btn-card {
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.16s ease;
+        }
+        .btn-card:hover, .btn-card:active {
+            border-color: #D4AF37;
+            background: rgba(212, 175, 55, 0.1);
         }
 
         input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
@@ -312,169 +403,310 @@
     </div>
 
     <!-- COLLAPSIBLE SLIDE-OVER CONTROL DRAWER (HIDDEN BY DEFAULT) -->
-    <aside id="control-panel" class="fixed top-0 right-0 w-[86vw] sm:w-[360px] max-w-full bg-hatimi-navy backdrop-blur-xl text-white p-4 sm:p-5 flex flex-col gap-3.5 h-[var(--app-h,100dvh)] overflow-y-auto border-l-2 border-hatimi-gold/80 z-40 shadow-[-16px_0_40px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out translate-x-full">
-        <!-- Drawer Header with Hide Button -->
-        <header class="flex items-center justify-between gap-2 pb-3.5 border-b border-amber-400/20">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 bg-white rounded-xl p-1.5 flex items-center justify-center shadow-md ring-1 ring-amber-400/50 shrink-0">
+   <!-- EXECUTIVE TABBED SLIDE-OVER STUDIO DRAWER (HIDDEN BY DEFAULT) -->
+    <aside id="control-panel" class="fixed top-0 right-0 w-[90vw] sm:w-[360px] max-w-full studio-glass text-white flex flex-col h-[var(--app-h,100dvh)] border-l border-amber-400/25 z-40 shadow-[-20px_0_50px_rgba(0,0,0,0.7)] transition-transform duration-300 ease-out translate-x-full">
+
+        <!-- Sticky Top Header -->
+        <header class="shrink-0 flex items-center justify-between gap-3 px-4 py-3.5 border-b border-white/10">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 bg-white rounded-xl p-1 flex items-center justify-center shadow ring-1 ring-amber-400/40 shrink-0">
                     <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';">
-                    <span id="fallback-logo" style="display:none;" class="font-extrabold text-[#0B192C] text-base">HH</span>
+                    <span id="fallback-logo" style="display:none;" class="font-extrabold text-[#0B192C] text-sm">HH</span>
                 </div>
                 <div class="min-w-0">
-                    <h1 class="text-base font-extrabold tracking-tight text-white leading-tight truncate">Showroom Studio</h1>
-                    <span class="text-[10px] font-bold text-hatimi-gold tracking-[0.14em] uppercase truncate block">Mica &amp; 3D Hardware</span>
+                    <h1 class="text-sm font-bold tracking-tight text-white leading-tight truncate">Showroom Studio</h1>
+                    <p class="text-[10px] font-semibold text-hatimi-gold/90 tracking-wider uppercase truncate">Hatimi Hardware</p>
                 </div>
             </div>
             <button onclick="toggleControlPanel(false)"
-                class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-hatimi-gold hover:text-[#071120] text-slate-200 border border-slate-600/70 flex items-center justify-center transition font-bold text-lg shrink-0"
+                class="w-8 h-8 rounded-lg bg-white/5 hover:bg-hatimi-gold hover:text-[#071120] text-slate-300 border border-white/10 flex items-center justify-center transition text-lg leading-none shrink-0"
                 title="Hide Panel (Esc)">&times;</button>
         </header>
 
-        <!-- 1. SYNCHRONIZED LAMINATE -->
-        <section class="pro-section rounded-xl p-3.5">
-            <div class="flex items-center justify-between mb-2.5">
-                <h2 class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300">01 &bull; Synchronized Laminate (Mica)</h2>
-                <span class="text-[9px] font-semibold uppercase tracking-wider text-hatimi-gold/90">Room &amp; Panels</span>
+        <!-- Segmented Tab Navigation -->
+        <div class="shrink-0 px-4 pt-3 pb-2">
+            <div class="studio-tabs">
+                <button id="tab-btn-door" onclick="switchStudioTab('door')" class="studio-tab is-active">Doors</button>
+                <button id="tab-btn-drawer" onclick="switchStudioTab('drawer')" class="studio-tab">Drawers</button>
+                <button id="tab-btn-mica" onclick="switchStudioTab('mica')" class="studio-tab">Laminate</button>
             </div>
+        </div>
 
-            <div class="grid grid-cols-2 gap-2 mb-2.5">
-                <div class="flex items-center justify-between bg-[#091526]/90 px-3 py-2 rounded-lg border border-slate-700/80 hover:border-hatimi-gold/60 transition">
-                    <span class="text-xs font-medium text-slate-200">Custom Shade</span>
-                    <input id="mica-color-picker" type="color" value="#1e293b" oninput="applySolidMica(this.value)" class="w-6 h-6 cursor-pointer rounded bg-transparent border-0">
+        <!-- Dedicated Scrollable Workspace (Never Clips Controls) -->
+        <div class="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-3">
+
+            <!-- TAB 1: WARDROBE DOOR HANDLES -->
+            <div id="tab-pane-door" class="space-y-3">
+                <!-- Selected Handle Card -->
+                <div class="studio-card">
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <span class="studio-label">Active Door Handle</span>
+                        <span class="text-[10px] font-semibold text-emerald-400">Live in 3D</span>
+                    </div>
+                    <div id="door-active-name" class="text-sm font-bold text-white mb-3 truncate">Satin Gold Arch</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openCatalog('door')" class="py-2 px-3 rounded-lg bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs shadow-md transition">
+                            3D Catalog
+                        </button>
+                        <label class="py-2 px-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 hover:border-hatimi-gold/70 text-slate-100 font-semibold text-xs text-center cursor-pointer transition">
+                            Import .GLB
+                            <input type="file" accept=".glb,.gltf" multiple class="hidden" onchange="handleGlbUpload(event, 'door')">
+                        </label>
+                    </div>
                 </div>
-                <label class="bg-[#091526]/90 rounded-lg border border-slate-700/80 hover:border-hatimi-gold transition cursor-pointer flex items-center justify-center gap-1.5 px-3 py-2">
-                    <svg class="w-4 h-4 text-hatimi-gold shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    <span class="text-xs font-semibold text-slate-100">Scan Mica</span>
-                    <input type="file" accept="image/*" class="hidden" onchange="applyMicaPhoto(event)">
-                </label>
+
+                <!-- Metallic Finish Swatches -->
+                <div class="studio-card">
+                    <div class="studio-label mb-2.5">Metallic Finish</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button id="door-fin-original" onclick="setHandleFinish('door','original')" class="finish-chip is-active">
+                            <span class="finish-orb flex items-center justify-center text-[8px] font-extrabold text-amber-300" style="background:radial-gradient(circle at 30% 30%,#334155,#0f172a)">3D</span>
+                            <span class="finish-name">Original</span>
+                        </button>
+                        <button id="door-fin-gold" onclick="setHandleFinish('door','gold')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#f6dc88,#b8892a)"></span>
+                            <span class="finish-name">Satin Gold</span>
+                        </button>
+                        <button id="door-fin-black" onclick="setHandleFinish('door','black')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#383c44,#111216)"></span>
+                            <span class="finish-name">Matte Black</span>
+                        </button>
+                        <button id="door-fin-chrome" onclick="setHandleFinish('door','chrome')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#ffffff,#aebbc9)"></span>
+                            <span class="finish-name">Chrome / SS</span>
+                        </button>
+                        <button id="door-fin-rosegold" onclick="setHandleFinish('door','rosegold')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#e7ae95,#a86c52)"></span>
+                            <span class="finish-name">Rose Gold</span>
+                        </button>
+                        <button id="door-fin-antique" onclick="setHandleFinish('door','antique')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#b38e4c,#684d1f)"></span>
+                            <span class="finish-name">Antique</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Surface Sheen + Size + Orientation -->
+                <div class="studio-card space-y-3.5">
+                    <div>
+                        <div class="studio-label mb-2">Surface Sheen</div>
+                        <div class="seg-track">
+                            <button id="door-sheen-auto" onclick="setHandleSheen('door','auto')" class="pro-pill-btn is-active flex-1 py-1.5 text-[11px]">Auto</button>
+                            <button id="door-sheen-matte" onclick="setHandleSheen('door','matte')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Matte</button>
+                            <button id="door-sheen-satin" onclick="setHandleSheen('door','satin')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Satin</button>
+                            <button id="door-sheen-glossy" onclick="setHandleSheen('door','glossy')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Glossy</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="studio-label">Handle Scale</span>
+                            <span id="door-scale-val" class="text-xs font-mono font-bold text-hatimi-gold">100%</span>
+                        </div>
+                        <input type="range" min="0.55" max="1.9" step="0.05" value="1" class="w-full" oninput="setHandleScale('door', this.value)">
+                    </div>
+
+                    <div>
+                        <div class="studio-label mb-2">Rotation &amp; Alignment</div>
+                        <div class="seg-track">
+                            <button onclick="rotateHandleAxis('door','x')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">X 90°</button>
+                            <button onclick="rotateHandleAxis('door','y')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">Y 90°</button>
+                            <button onclick="rotateHandleAxis('door','z')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">Z 90°</button>
+                            <button onclick="resetHandleOrient('door')" class="pro-pill-btn px-3 py-1.5 text-[11px] text-slate-300" title="Reset Rotation">&#8634;</button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div class="grid grid-cols-5 gap-1.5">
-                <button onclick="applySolidMica('#1e293b')" class="h-7 rounded-md border border-white/15 hover:border-hatimi-gold text-[10px] font-semibold tracking-wide text-white shadow-sm transition" style="background:#1e293b">Navy</button>
-                <button onclick="applyWoodPreset('walnut')" class="h-7 rounded-md border border-white/15 hover:border-hatimi-gold text-[10px] font-semibold tracking-wide text-amber-100 shadow-sm transition" style="background:#5c3a21">Walnut</button>
-                <button onclick="applyWoodPreset('oak')" class="h-7 rounded-md border border-white/15 hover:border-hatimi-gold text-[10px] font-semibold tracking-wide text-stone-900 shadow-sm transition" style="background:#c9a679">Oak</button>
-                <button onclick="applySolidMica('#e8e4dc')" class="h-7 rounded-md border border-white/15 hover:border-hatimi-gold text-[10px] font-semibold tracking-wide text-slate-900 shadow-sm transition" style="background:#e8e4dc">Ivory</button>
-                <button onclick="applySolidMica('#27272a')" class="h-7 rounded-md border border-white/15 hover:border-hatimi-gold text-[10px] font-semibold tracking-wide text-white shadow-sm transition" style="background:#27272a">Charcoal</button>
-            </div>
-        </section>
+            <!-- TAB 2: UNIVERSAL DRAWER HANDLES -->
+            <div id="tab-pane-drawer" class="space-y-3 hidden">
+                <!-- Selected Drawer Handle Card -->
+                <div class="studio-card">
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <span class="studio-label">Active Drawer Handle</span>
+                        <span class="text-[10px] font-semibold text-slate-400">All Drawers</span>
+                    </div>
+                    <div id="drawer-active-name" class="text-sm font-bold text-white mb-3 truncate">Satin Gold Arch</div>
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                        <button onclick="openCatalog('drawer')" class="py-2 px-3 rounded-lg bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs shadow-md transition">
+                            3D Catalog
+                        </button>
+                        <label class="py-2 px-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 hover:border-hatimi-gold/70 text-slate-100 font-semibold text-xs text-center cursor-pointer transition">
+                            Import .GLB
+                            <input type="file" accept=".glb,.gltf" multiple class="hidden" onchange="handleGlbUpload(event, 'drawer')">
+                        </label>
+                    </div>
+                    <button onclick="syncDoorToDrawer()" class="w-full py-1.5 px-3 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-[11px] font-semibold text-amber-200 transition">
+                        &#8627; Match Wardrobe Door Handle
+                    </button>
+                </div>
 
-        <!-- 2. WARDROBE DOOR & SLIDING PULL HARDWARE -->
-        <section class="pro-section rounded-xl p-3.5 relative overflow-hidden">
-            <div class="absolute left-0 top-0 w-1 h-full bg-gradient-to-b from-[#f3d06b] to-[#b8892a]"></div>
-            <div class="flex items-center justify-between gap-2 mb-2.5 pl-1">
-                <h2 class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white">02 &bull; Wardrobe Door Handles</h2>
-                <span id="door-active-name" class="text-[10px] font-bold text-hatimi-gold bg-amber-400/10 border border-amber-400/25 px-2 py-0.5 rounded-full truncate max-w-[130px]">Satin Gold Arch</span>
+                <!-- Metallic Finish Swatches -->
+                <div class="studio-card">
+                    <div class="studio-label mb-2.5">Metallic Finish</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button id="drawer-fin-original" onclick="setHandleFinish('drawer','original')" class="finish-chip is-active">
+                            <span class="finish-orb flex items-center justify-center text-[8px] font-extrabold text-amber-300" style="background:radial-gradient(circle at 30% 30%,#334155,#0f172a)">3D</span>
+                            <span class="finish-name">Original</span>
+                        </button>
+                        <button id="drawer-fin-gold" onclick="setHandleFinish('drawer','gold')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#f6dc88,#b8892a)"></span>
+                            <span class="finish-name">Satin Gold</span>
+                        </button>
+                        <button id="drawer-fin-black" onclick="setHandleFinish('drawer','black')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#383c44,#111216)"></span>
+                            <span class="finish-name">Matte Black</span>
+                        </button>
+                        <button id="drawer-fin-chrome" onclick="setHandleFinish('drawer','chrome')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#ffffff,#aebbc9)"></span>
+                            <span class="finish-name">Chrome / SS</span>
+                        </button>
+                        <button id="drawer-fin-rosegold" onclick="setHandleFinish('drawer','rosegold')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#e7ae95,#a86c52)"></span>
+                            <span class="finish-name">Rose Gold</span>
+                        </button>
+                        <button id="drawer-fin-antique" onclick="setHandleFinish('drawer','antique')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#b38e4c,#684d1f)"></span>
+                            <span class="finish-name">Antique</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Surface Sheen + Size + Orientation -->
+                <div class="studio-card space-y-3.5">
+                    <div>
+                        <div class="studio-label mb-2">Surface Sheen</div>
+                        <div class="seg-track">
+                            <button id="drawer-sheen-auto" onclick="setHandleSheen('drawer','auto')" class="pro-pill-btn is-active flex-1 py-1.5 text-[11px]">Auto</button>
+                            <button id="drawer-sheen-matte" onclick="setHandleSheen('drawer','matte')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Matte</button>
+                            <button id="drawer-sheen-satin" onclick="setHandleSheen('drawer','satin')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Satin</button>
+                            <button id="drawer-sheen-glossy" onclick="setHandleSheen('drawer','glossy')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Glossy</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="studio-label">Handle Scale</span>
+                            <span id="drawer-scale-val" class="text-xs font-mono font-bold text-hatimi-gold">100%</span>
+                        </div>
+                        <input type="range" min="0.5" max="1.9" step="0.05" value="1" class="w-full" oninput="setHandleScale('drawer', this.value)">
+                    </div>
+
+                    <div>
+                        <div class="studio-label mb-2">Rotation &amp; Alignment</div>
+                        <div class="seg-track">
+                            <button onclick="rotateHandleAxis('drawer','x')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">X 90°</button>
+                            <button onclick="rotateHandleAxis('drawer','y')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">Y 90°</button>
+                            <button onclick="rotateHandleAxis('drawer','z')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">Z 90°</button>
+                            <button onclick="resetHandleOrient('drawer')" class="pro-pill-btn px-3 py-1.5 text-[11px] text-slate-300" title="Reset Rotation">&#8634;</button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 mb-3">
-                <label class="bg-hatimi-gold/15 hover:bg-hatimi-gold/25 border border-hatimi-gold/80 rounded-lg px-2.5 py-2 flex flex-col items-center justify-center cursor-pointer transition text-center">
-                    <span class="text-[11px] font-extrabold text-[#f3d06b]">Import .GLB File</span>
-                    <span class="text-[9px] text-slate-300 mt-0.5">Load 3D Handle</span>
-                    <input type="file" accept=".glb,.gltf" multiple class="hidden" onchange="handleGlbUpload(event, 'door')">
-                </label>
-                <button onclick="openCatalog('door')" class="btn-card rounded-lg px-2.5 py-2 flex flex-col items-center justify-center text-center">
-                    <span class="text-[11px] font-bold text-white">3D Catalog</span>
-                    <span class="text-[9px] text-slate-400 mt-0.5">Saved &amp; Built-in</span>
-                </button>
-            </div>
+            <!-- TAB 3: SYNCHRONIZED ROOM LAMINATE (MICA) -->
+            <div id="tab-pane-mica" class="space-y-3 hidden">
+                <div class="studio-card">
+                    <div class="studio-label mb-2.5">Curated Laminate Finishes</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="applySolidMica('#1e293b')" class="mica-tile">
+                            <span class="mica-swatch" style="background:linear-gradient(135deg,#27364d,#162030)"></span>
+                            <span class="finish-name">Royal Navy</span>
+                        </button>
+                        <button onclick="applyWoodPreset('walnut')" class="mica-tile">
+                            <span class="mica-swatch" style="background:linear-gradient(135deg,#6e4629,#452815)"></span>
+                            <span class="finish-name">Walnut</span>
+                        </button>
+                        <button onclick="applyWoodPreset('oak')" class="mica-tile">
+                            <span class="mica-swatch" style="background:linear-gradient(135deg,#d6b588,#a98457)"></span>
+                            <span class="finish-name">Natural Oak</span>
+                        </button>
+                        <button onclick="applySolidMica('#e8e4dc')" class="mica-tile">
+                            <span class="mica-swatch" style="background:linear-gradient(135deg,#f4f1ea,#d8d2c7)"></span>
+                            <span class="finish-name">Warm Ivory</span>
+                        </button>
+                        <button onclick="applySolidMica('#27272a')" class="mica-tile">
+                            <span class="mica-swatch" style="background:linear-gradient(135deg,#35353a,#1b1b1e)"></span>
+                            <span class="finish-name">Charcoal</span>
+                        </button>
+                        <button onclick="applySolidMica('#3f4f44')" class="mica-tile">
+                            <span class="mica-swatch" style="background:linear-gradient(135deg,#4d6153,#2f3d33)"></span>
+                            <span class="finish-name">Sage Matte</span>
+                        </button>
+                    </div>
+                </div>
 
-            <div class="flex items-center gap-3 mb-2.5">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Size</span>
-                <input type="range" min="0.55" max="1.9" step="0.05" value="1" class="flex-1" oninput="setHandleScale('door', this.value)">
-                <span id="door-scale-val" class="text-[11px] text-hatimi-gold font-mono font-bold w-10 text-right">100%</span>
+                <div class="studio-card space-y-2.5">
+                    <div class="studio-label">Custom Color or Photo Match</div>
+                    <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2.5 rounded-xl border border-white/10">
+                        <div>
+                            <div class="text-xs font-semibold text-white">Solid Mica Shade</div>
+                            <div class="text-[10px] text-slate-400">Syncs wardrobes, bed &amp; TV console</div>
+                        </div>
+                        <input id="mica-color-picker" type="color" value="#1e293b" oninput="applySolidMica(this.value)" class="w-8 h-8 cursor-pointer rounded-lg bg-transparent border-0">
+                    </div>
+<button type="button" onclick="openMicaScanner()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                            <circle cx="12" cy="13" r="3"></circle>
+                        </svg>
+                        <span>Scan Laminate Color (Camera)</span>
+                    </button>
+                    <input id="mica-camera-fallback" type="file" accept="image/*" capture="environment" class="hidden" onchange="applyMicaPhoto(event)">
+                </div>
             </div>
+        </div>
 
-            <div class="flex items-center gap-1.5 mb-2">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Orient</span>
-                <button onclick="rotateHandleAxis('door','x')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px] font-semibold">Rot X</button>
-                <button onclick="rotateHandleAxis('door','y')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px] font-semibold">Rot Y</button>
-                <button onclick="rotateHandleAxis('door','z')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px] font-semibold">Rot Z</button>
-                <button onclick="resetHandleOrient('door')" class="pro-pill-btn px-2.5 rounded-md py-1 text-[10px] text-slate-300" title="Reset Rotation">&#8634;</button>
-            </div>
-
-            <div class="flex items-center gap-1.5 mb-2.5">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Sheen</span>
-                <button id="door-sheen-auto" onclick="setHandleSheen('door','auto')" class="pro-pill-btn is-active flex-1 rounded-md py-1 text-[10px]">Auto</button>
-                <button id="door-sheen-matte" onclick="setHandleSheen('door','matte')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px]">Matte</button>
-                <button id="door-sheen-satin" onclick="setHandleSheen('door','satin')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px]">Satin</button>
-                <button id="door-sheen-glossy" onclick="setHandleSheen('door','glossy')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px]">Glossy</button>
-            </div>
-
-            <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-700/60">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Finish</span>
-                <button id="door-fin-original" onclick="setHandleFinish('door','original')" class="pro-pill-btn is-active px-2 py-0.5 rounded-md text-[10px]">Orig</button>
-                <button id="door-fin-gold" onclick="setHandleFinish('door','gold')" class="finish-dot" style="background:linear-gradient(135deg,#f3d06b,#b8892a)" title="Satin Gold"></button>
-                <button id="door-fin-black" onclick="setHandleFinish('door','black')" class="finish-dot" style="background:linear-gradient(135deg,#33363d,#121316)" title="Matte Black"></button>
-                <button id="door-fin-chrome" onclick="setHandleFinish('door','chrome')" class="finish-dot" style="background:linear-gradient(135deg,#ffffff,#b8c4d0)" title="Chrome / SS"></button>
-                <button id="door-fin-rosegold" onclick="setHandleFinish('door','rosegold')" class="finish-dot" style="background:linear-gradient(135deg,#e3a68c,#a86c52)" title="Rose Gold"></button>
-                <button id="door-fin-antique" onclick="setHandleFinish('door','antique')" class="finish-dot" style="background:linear-gradient(135deg,#a9874a,#6b5022)" title="Antique Brass"></button>
-            </div>
-        </section>
-
-        <!-- 3. UNIVERSAL DRAWER 3D HARDWARE -->
-        <section class="pro-section rounded-xl p-3.5 relative overflow-hidden">
-            <div class="absolute left-0 top-0 w-1 h-full bg-gradient-to-b from-slate-300 to-slate-500"></div>
-            <div class="flex items-center justify-between gap-2 mb-2.5 pl-1">
-                <h2 class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white">03 &bull; Universal Drawer Handles</h2>
-                <span id="drawer-active-name" class="text-[10px] font-semibold text-slate-300 bg-slate-800/80 border border-slate-600/40 px-2 py-0.5 rounded-full truncate max-w-[125px]">Satin Gold Arch</span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 mb-2">
-                <label class="bg-hatimi-gold/15 hover:bg-hatimi-gold/25 border border-hatimi-gold/80 rounded-lg px-2.5 py-2 flex flex-col items-center justify-center cursor-pointer transition text-center">
-                    <span class="text-[11px] font-extrabold text-[#f3d06b]">Import .GLB File</span>
-                    <span class="text-[9px] text-slate-300 mt-0.5">Load 3D Handle</span>
-                    <input type="file" accept=".glb,.gltf" multiple class="hidden" onchange="handleGlbUpload(event, 'drawer')">
-                </label>
-                <button onclick="openCatalog('drawer')" class="btn-card rounded-lg px-2.5 py-2 flex flex-col items-center justify-center text-center">
-                    <span class="text-[11px] font-bold text-white">3D Catalog</span>
-                    <span class="text-[9px] text-slate-400 mt-0.5">Saved &amp; Built-in</span>
-                </button>
-            </div>
-
-            <button onclick="syncDoorToDrawer()" class="w-full mb-2.5 py-1.5 px-3 rounded-lg bg-[#091526]/90 hover:border-hatimi-gold border border-slate-700/90 text-[10px] text-amber-200 hover:text-white font-semibold tracking-wide transition flex items-center justify-center gap-1.5">
-                <span>&#8627;</span>
-                <span>Copy Current Wardrobe Handle to All Drawers</span>
+        <!-- Sticky Bottom Footer -->
+        <footer class="shrink-0 px-4 py-3 border-t border-white/10 bg-black/20">
+            <button onclick="toggleControlPanel(false)" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold tracking-wide text-white transition">
+                Done &mdash; Return to Full Showroom
             </button>
-
-            <div class="flex items-center gap-3 mb-2.5">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Size</span>
-                <input type="range" min="0.5" max="1.9" step="0.05" value="1" class="flex-1" oninput="setHandleScale('drawer', this.value)">
-                <span id="drawer-scale-val" class="text-[11px] text-slate-200 font-mono font-bold w-10 text-right">100%</span>
-            </div>
-
-            <div class="flex items-center gap-1.5 mb-2">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Orient</span>
-                <button onclick="rotateHandleAxis('drawer','x')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px] font-semibold">Rot X</button>
-                <button onclick="rotateHandleAxis('drawer','y')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px] font-semibold">Rot Y</button>
-                <button onclick="rotateHandleAxis('drawer','z')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px] font-semibold">Rot Z</button>
-                <button onclick="resetHandleOrient('drawer')" class="pro-pill-btn px-2.5 rounded-md py-1 text-[10px] text-slate-300" title="Reset Rotation">&#8634;</button>
-            </div>
-
-            <div class="flex items-center gap-1.5 mb-2.5">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Sheen</span>
-                <button id="drawer-sheen-auto" onclick="setHandleSheen('drawer','auto')" class="pro-pill-btn is-active flex-1 rounded-md py-1 text-[10px]">Auto</button>
-                <button id="drawer-sheen-matte" onclick="setHandleSheen('drawer','matte')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px]">Matte</button>
-                <button id="drawer-sheen-satin" onclick="setHandleSheen('drawer','satin')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px]">Satin</button>
-                <button id="drawer-sheen-glossy" onclick="setHandleSheen('drawer','glossy')" class="pro-pill-btn flex-1 rounded-md py-1 text-[10px]">Glossy</button>
-            </div>
-
-            <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-700/60">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12">Finish</span>
-                <button id="drawer-fin-original" onclick="setHandleFinish('drawer','original')" class="pro-pill-btn is-active px-2 py-0.5 rounded-md text-[10px]">Orig</button>
-                <button id="drawer-fin-gold" onclick="setHandleFinish('drawer','gold')" class="finish-dot" style="background:linear-gradient(135deg,#f3d06b,#b8892a)" title="Satin Gold"></button>
-                <button id="drawer-fin-black" onclick="setHandleFinish('drawer','black')" class="finish-dot" style="background:linear-gradient(135deg,#33363d,#121316)" title="Matte Black"></button>
-                <button id="drawer-fin-chrome" onclick="setHandleFinish('drawer','chrome')" class="finish-dot" style="background:linear-gradient(135deg,#ffffff,#b8c4d0)" title="Chrome / SS"></button>
-                <button id="drawer-fin-rosegold" onclick="setHandleFinish('drawer','rosegold')" class="finish-dot" style="background:linear-gradient(135deg,#e3a68c,#a86c52)" title="Rose Gold"></button>
-                <button id="drawer-fin-antique" onclick="setHandleFinish('drawer','antique')" class="finish-dot" style="background:linear-gradient(135deg,#a9874a,#6b5022)" title="Antique Brass"></button>
-            </div>
-        </section>
-
-        <!-- Done / Back to Full View Button -->
-        <button onclick="toggleControlPanel(false)" class="mt-auto w-full py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600/70 text-xs font-bold tracking-wider uppercase text-slate-200 transition">
-            Hide Panel &amp; View Full Showroom
-        </button>
+        </footer>
     </aside>
+<!-- LIVE LAMINATE COLOR SCANNER MODAL -->
+    <div id="mica-scanner-modal" class="fixed inset-0 bg-black/85 z-[60] hidden flex items-center justify-center backdrop-blur-md p-3">
+        <div class="bg-[#0B192C] border border-amber-400/40 rounded-2xl w-full max-w-xl max-h-[92dvh] flex flex-col sm:flex-row overflow-hidden shadow-2xl">
+            <!-- Rear Camera Live Viewfinder -->
+            <div class="relative flex-1 bg-black min-h-[200px] sm:min-h-[260px] flex items-center justify-center overflow-hidden">
+                <video id="mica-cam-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                <!-- Center Color Target Box -->
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div class="w-20 h-20 rounded-xl border-2 border-[#f3d06b] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-center justify-center">
+                        <div class="w-2 h-2 rounded-full bg-[#f3d06b]"></div>
+                    </div>
+                </div>
+                <span class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/75 text-[10px] font-semibold text-amber-200 px-3 py-1 rounded-full whitespace-nowrap border border-white/10">
+                    Aim box at laminate sheet
+                </span>
+            </div>
 
+            <!-- Detected Color Preview & Actions -->
+            <div class="w-full sm:w-[215px] p-4 flex flex-col justify-between gap-3 bg-[#081322] border-t sm:border-t-0 sm:border-l border-white/10 shrink-0">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-white">Color Scanner</span>
+                    <button onclick="closeMicaScanner()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center text-base leading-none">&times;</button>
+                </div>
+
+                <div class="flex sm:flex-col items-center gap-3">
+                    <div id="mica-scan-preview" class="w-12 h-12 sm:w-full sm:h-16 rounded-xl border-2 border-white/25 shadow-inner shrink-0" style="background:#1e293b"></div>
+                    <div class="sm:text-center min-w-0">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Detected Shade</div>
+                        <div id="mica-scan-hex" class="text-sm font-mono font-bold text-[#f3d06b]">#1E293B</div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <button onclick="captureAndApplyMicaColor()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] font-extrabold text-xs shadow-lg active:scale-95 transition">
+                        Apply Scanned Color
+                    </button>
+                    <button onclick="triggerNativeCameraFallback()" class="w-full py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 transition">
+                        Use Phone Camera App
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
     <!-- 3D HANDLE CATALOG MODAL -->
     <div id="catalog-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center backdrop-blur-sm p-3">
         <div class="bg-[#0B192C] border border-gray-700 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
@@ -519,6 +751,14 @@
         // COLLAPSIBLE SLIDE-OVER CONTROL DRAWER
         // =========================================================================
         let isPanelOpen = false;
+        window.switchStudioTab = function(tabName) {
+            ['door', 'drawer', 'mica'].forEach(t => {
+                const pane = document.getElementById('tab-pane-' + t);
+                const btn  = document.getElementById('tab-btn-' + t);
+                if (pane) pane.classList.toggle('hidden', t !== tabName);
+                if (btn)  btn.classList.toggle('is-active', t === tabName);
+            });
+        };
         window.toggleControlPanel = function(forceState) {
             isPanelOpen = typeof forceState === 'boolean' ? forceState : !isPanelOpen;
             const panel = document.getElementById('control-panel');
@@ -1172,6 +1412,8 @@
         const telescopicSlides = [];
         const wardrobeHinges = [];
         const bedHydraulicFittings = [];
+        const slidingInternalDrawers = [];
+        const slidingDoorRefs = { left: null, right: null };
 
         function addBox(parent, w, h, d, x, y, z, mat) {
             const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -1422,9 +1664,12 @@
             rod.position.set(bayX, 1.77, swD * 0.44);
             slidingWardrobe.add(rod);
 
-            if (idx === 1) {
-                createDrawer(slidingWardrobe, 1.04, 0.21, swD - 0.12, bayX, 0.43, swD - 0.11);
-                createDrawer(slidingWardrobe, 1.04, 0.21, swD - 0.12, bayX, 0.20, swD - 0.11);
+           if (idx === 1) {
+                const dTop = createDrawer(slidingWardrobe, 0.98, 0.21, swD - 0.12, bayX, 0.43, swD - 0.11);
+                const dBot = createDrawer(slidingWardrobe, 0.98, 0.21, swD - 0.12, bayX, 0.20, swD - 0.11);
+                dTop.userData.isSlidingInternal = true;
+                dBot.userData.isSlidingInternal = true;
+                slidingInternalDrawers.push(dTop, dBot);
             }
         });
 
@@ -1477,6 +1722,7 @@
                 travel: slideTravel
             };
             slidingWardrobe.add(sDoorGroup);
+            slidingDoorRefs[side] = sDoorGroup;
 
             const sPanel = addBox(sDoorGroup, sDoorW, sDoorH, 0.022, 0, 0, 0, micaMaterial);
             sPanel.userData.interactiveRoot = sDoorGroup;
@@ -2346,24 +2592,114 @@
             else adaptRoomMood(195, 160, 115);
         };
 
+        let micaCamStream = null;
+        let micaScanTimer = null;
+        let lastScannedHex = '#1e293b';
+
+        // Samples center 30% of camera/photo & averages middle 50% luminance pixels (filters glare & shadows)
+        function extractDominantCenterHex(sourceEl, srcW, srcH) {
+            const cropSize = Math.max(16, Math.floor(Math.min(srcW, srcH) * 0.30));
+            const sx = Math.floor((srcW - cropSize) / 2);
+            const sy = Math.floor((srcH - cropSize) / 2);
+
+            const c = document.createElement('canvas');
+            c.width = 40;
+            c.height = 40;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(sourceEl, sx, sy, cropSize, cropSize, 0, 0, 40, 40);
+
+            const data = ctx.getImageData(0, 0, 40, 40).data;
+            const pixels = [];
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i + 1], b = data[i + 2];
+                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                pixels.push({ r, g, b, lum });
+            }
+            pixels.sort((a, b) => a.lum - b.lum);
+
+            const start = Math.floor(pixels.length * 0.25);
+            const end = Math.ceil(pixels.length * 0.75);
+            let rSum = 0, gSum = 0, bSum = 0;
+            for (let i = start; i < end; i++) {
+                rSum += pixels[i].r;
+                gSum += pixels[i].g;
+                bSum += pixels[i].b;
+            }
+            const count = Math.max(1, end - start);
+            const toHex = (v) => Math.round(v / count).toString(16).padStart(2, '0');
+            return '#' + toHex(rSum) + toHex(gSum) + toHex(bSum);
+        }
+
+        window.closeMicaScanner = function() {
+            clearInterval(micaScanTimer);
+            micaScanTimer = null;
+            if (micaCamStream) {
+                micaCamStream.getTracks().forEach(t => t.stop());
+                micaCamStream = null;
+            }
+            const video = document.getElementById('mica-cam-video');
+            if (video) video.srcObject = null;
+            document.getElementById('mica-scanner-modal')?.classList.add('hidden');
+        };
+
+        window.triggerNativeCameraFallback = function() {
+            window.closeMicaScanner();
+            document.getElementById('mica-camera-fallback')?.click();
+        };
+
+        window.openMicaScanner = async function() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('mica-camera-fallback')?.click();
+                return;
+            }
+            try {
+                micaCamStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                const video = document.getElementById('mica-cam-video');
+                video.srcObject = micaCamStream;
+                await video.play();
+                document.getElementById('mica-scanner-modal').classList.remove('hidden');
+
+                clearInterval(micaScanTimer);
+                micaScanTimer = setInterval(() => {
+                    if (video.videoWidth > 0 && video.videoHeight > 0) {
+                        lastScannedHex = extractDominantCenterHex(video, video.videoWidth, video.videoHeight);
+                        document.getElementById('mica-scan-preview').style.background = lastScannedHex;
+                        document.getElementById('mica-scan-hex').innerText = lastScannedHex.toUpperCase();
+                    }
+                }, 150);
+            } catch {
+                // If live camera permission is denied or unavailable, launch native rear camera
+                document.getElementById('mica-camera-fallback')?.click();
+            }
+        };
+
+        window.captureAndApplyMicaColor = function() {
+            const video = document.getElementById('mica-cam-video');
+            if (video && video.videoWidth > 0) {
+                lastScannedHex = extractDominantCenterHex(video, video.videoWidth, video.videoHeight);
+            }
+            window.closeMicaScanner();
+            window.applySolidMica(lastScannedHex);
+            showBanner(`Scanned laminate color applied (${lastScannedHex.toUpperCase()})`);
+        };
+
+        // Fallback native camera capture: extracts ONLY the laminate color (never pastes the photo)
         window.applyMicaPhoto = function(event) {
-            const file = event.target.files[0];
+            const file = event.target.files?.[0];
             if (!file) return;
             const url = URL.createObjectURL(file);
-            new THREE.TextureLoader().load(url, (tex) => {
-                tex.colorSpace = THREE.SRGBColorSpace;
-                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-                micaMaterial.map = tex;
-                micaMaterial.color.setHex(0xffffff);
-                micaMaterial.needsUpdate = true;
-                const img = tex.image;
-                const c = document.createElement('canvas'); c.width = 32; c.height = 32;
-                const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 32, 32);
-                const d = ctx.getImageData(0, 0, 32, 32).data;
-                let r = 0, g = 0, b = 0, n = d.length / 4;
-                for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i+1]; b += d[i+2]; }
-                adaptRoomMood(r / n, g / n, b / n);
-            });
+            const img = new Image();
+            img.onload = () => {
+                const hex = extractDominantCenterHex(img, img.naturalWidth, img.naturalHeight);
+                URL.revokeObjectURL(url);
+                window.applySolidMica(hex);
+                showBanner(`Scanned laminate color applied (${hex.toUpperCase()})`);
+            };
+            img.onerror = () => URL.revokeObjectURL(url);
+            img.src = url;
             event.target.value = '';
         };
 
@@ -2402,6 +2738,24 @@
         const pointer = new THREE.Vector2();
         let downPos = { x: 0, y: 0 };
 
+        function getSlidingInternalDrawers() {
+            return slidingWardrobe.children.filter(c => c.userData && c.userData.type === 'drawer');
+        }
+
+        function isInternalDrawerExtended() {
+            return getSlidingInternalDrawers().some(
+                d => d.userData.isOpen || d.position.z > d.userData.baseZ + 0.008
+            );
+        }
+
+        function isRightBayBlockedByDoor() {
+            const rightDoor = slidingWardrobe.children.find(c => c.userData && c.userData.type === 'slidingDoor' && c.userData.side === 'right');
+            const leftDoor  = slidingWardrobe.children.find(c => c.userData && c.userData.type === 'slidingDoor' && c.userData.side === 'left');
+            const rightBlocking = rightDoor && (!rightDoor.userData.isOpen || rightDoor.position.x > rightDoor.userData.openX + 0.05);
+            const leftBlocking  = leftDoor  && (leftDoor.userData.isOpen  || leftDoor.position.x  > leftDoor.userData.closedX + 0.05);
+            return Boolean(rightBlocking || leftBlocking);
+        }
+
         renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
         renderer.domElement.addEventListener('pointerup', (e) => {
             if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 10) return;
@@ -2413,12 +2767,44 @@
             if (!hits.length) return;
             const root = hits[0].object.userData.interactiveRoot;
             if (!root) return;
-            root.userData.isOpen = !root.userData.isOpen;
+
+            const nextOpen = !root.userData.isOpen;
+
+            // Interlock 1: Bump-back if either sliding door tries to cross an open internal drawer
+            if (root.userData.type === 'slidingDoor') {
+                const entersDrawerBay =
+                    (root.userData.side === 'right' && !nextOpen) ||
+                    (root.userData.side === 'left' && nextOpen);
+                if (entersDrawerBay && isInternalDrawerExtended()) {
+                    const safeOriginX = root.userData.side === 'left' ? root.userData.closedX : root.userData.openX;
+                    root.userData.targetX = safeOriginX;
+                    root.userData.bump = {
+                        originX: safeOriginX,
+                        dist: root.userData.side === 'left' ? 0.045 : 0.032,
+                        startMs: performance.now(),
+                        duration: 420,
+                        hitTriggered: false
+                    };
+                    showBanner('Drawer blocked the sliding door — close the internal drawer first!');
+                    return;
+                }
+            }
+
+            // Interlock 2: Block internal drawers while a sliding door covers the right bay
+            if (root.userData.type === 'drawer' && root.parent === slidingWardrobe && nextOpen) {
+                if (isRightBayBlockedByDoor()) {
+                    showBanner('Slide the wardrobe door fully open before pulling the drawer.');
+                    return;
+                }
+            }
+
+            root.userData.isOpen = nextOpen;
             if (root.userData.type === 'door') {
                 root.userData.targetRotY = root.userData.isOpen
                     ? (root.userData.side === 'left' ? -root.userData.maxAngle : root.userData.maxAngle)
                     : 0;
             } else if (root.userData.type === 'slidingDoor') {
+                root.userData.bump = null;
                 root.userData.targetX = root.userData.isOpen ? root.userData.openX : root.userData.closedX;
             } else if (root.userData.type === 'drawer') {
                 root.userData.targetZ = root.userData.baseZ + (root.userData.isOpen ? root.userData.maxExt : 0);
@@ -2545,21 +2931,53 @@ function syncAppHeight() {
                         }
                     }
                 } else if (root.userData.type === 'slidingDoor') {
-                    const target = root.userData.targetX;
-                    const diff = target - root.position.x;
-                    if (Math.abs(diff) > 0.00001) {
+                    if (root.userData.bump) {
                         needsHardwareUpdate = true;
-                        if (Math.abs(diff) < 0.0006) {
-                            root.position.x = target;
+                        const b = root.userData.bump;
+                        const p = (performance.now() - b.startMs) / b.duration;
+
+                        if (p >= 1) {
+                            root.position.x = b.originX;
+                            root.userData.bump = null;
+                        } else if (p < 0.32) {
+                            const u = p / 0.32;
+                            root.position.x = b.originX + b.dist * (u * u);
                         } else {
-                            const distLeft = Math.abs(diff);
-                            const softZone = root.userData.travel * 0.24;
-                            if (distLeft > softZone) {
-                                const glideStep = Math.min(distLeft - softZone * 0.90, root.userData.travel * 0.048);
-                                root.position.x += Math.sign(diff) * glideStep;
+                            if (!b.hitTriggered) {
+                                b.hitTriggered = true;
+                                getSlidingInternalDrawers().forEach(d => {
+                                    if (d.userData.isOpen && d.position.z > d.userData.baseZ + 0.03) {
+                                        d.position.z -= 0.016;
+                                    }
+                                });
+                                if (navigator.vibrate) navigator.vibrate(20);
+                            }
+
+                            if (p < 0.72) {
+                                const u = (p - 0.32) / 0.40;
+                                root.position.x = b.originX + b.dist * Math.pow(1 - u, 2);
                             } else {
-                                const dampedStep = Math.max(0.0009, distLeft * 0.040);
-                                root.position.x += Math.sign(diff) * Math.min(distLeft, dampedStep);
+                                const u = (p - 0.72) / 0.28;
+                                root.position.x = b.originX + b.dist * 0.08 * Math.sin(u * Math.PI);
+                            }
+                        }
+                    } else {
+                        const target = root.userData.targetX;
+                        const diff = target - root.position.x;
+                        if (Math.abs(diff) > 0.00001) {
+                            needsHardwareUpdate = true;
+                            if (Math.abs(diff) < 0.0006) {
+                                root.position.x = target;
+                            } else {
+                                const distLeft = Math.abs(diff);
+                                const softZone = root.userData.travel * 0.24;
+                                if (distLeft > softZone) {
+                                    const glideStep = Math.min(distLeft - softZone * 0.90, root.userData.travel * 0.048);
+                                    root.position.x += Math.sign(diff) * glideStep;
+                                } else {
+                                    const dampedStep = Math.max(0.0009, distLeft * 0.040);
+                                    root.position.x += Math.sign(diff) * Math.min(distLeft, dampedStep);
+                                }
                             }
                         }
                     }
