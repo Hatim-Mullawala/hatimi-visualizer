@@ -206,70 +206,19 @@
         ::-webkit-scrollbar-thumb:hover { background: var(--gold-main); }
         html, body {
             width: 100%;
-            height: 100dvh;
-            overflow: hidden;
-            touch-action: none;
-        }
-        #viewport, #viewport canvas {
-            touch-action: none;
-        }
-
-        /* Hide horizontal scrollbar on mobile/tablet camera preset strip */
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-        /* Portrait-to-Landscape Prompt Overlay (Phones Only) */
-        #rotate-overlay {
-            display: none;
-        }
-        @media (max-width: 767px) and (orientation: portrait) {
-            #rotate-overlay:not(.dismissed) {
-                display: flex;
-            }
-        }
-        @keyframes phoneTilt {
-            0%, 15%   { transform: rotate(0deg); }
-            50%, 70%  { transform: rotate(-90deg); }
-            100%      { transform: rotate(0deg); }
-        }
-        .animate-phone-tilt {
-            animation: phoneTilt 2.4s ease-in-out infinite;
-        }
-
-        /* Compact HUD for Mobile Landscape (short vertical screens) */
-        @media (max-height: 500px) and (orientation: landscape) {
-            #brand-badge {
-                padding: 5px 10px !important;
-                top: max(8px, env(safe-area-inset-top)) !important;
-                left: max(10px, env(safe-area-inset-left)) !important;
-            }
-            #brand-badge .brand-logo-box { width: 26px !important; height: 26px !important; }
-            #brand-badge .brand-sub { display: none !important; }
-            #top-right-actions {
-                top: max(8px, env(safe-area-inset-top)) !important;
-                right: max(10px, env(safe-area-inset-right)) !important;
-            }
-            #open-panel-btn, #fullscreen-btn {
-                padding: 6px 10px !important;
-                font-size: 11px !important;
-            }
-            #hud-bottom-bar {
-                bottom: max(6px, env(safe-area-inset-bottom)) !important;
-            }
-            #hud-hint-text { display: none !important; }
-            #control-panel {
-                width: min(315px, 72vw) !important;
-                padding: 12px !important;
-                gap: 10px !important;
-            }
-        }
-        html, body {
-            width: 100%;
             height: var(--app-h, 100dvh);
             overflow: hidden;
             touch-action: none;
         }
         #viewport, #viewport canvas { touch-action: none; }
+
+        /* Smooth vertical touch scrolling inside drawers & modals */
+        #studio-scroll-body,
+        #catalog-grid {
+            touch-action: pan-y !important;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-y: contain;
+        }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -286,8 +235,8 @@
         }
         .animate-phone-tilt { animation: phoneTilt 2.4s ease-in-out infinite; }
 
-        /* Ultra-Clean Compact HUD for Mobile Landscape */
-        @media (max-height: 520px) and (orientation: landscape) {
+        /* Pro Mobile Landscape Layout (Max Scroll Area & Touch Targets) */
+        @media (max-height: 540px) and (orientation: landscape) {
             #brand-badge {
                 top: max(8px, env(safe-area-inset-top)) !important;
                 left: max(10px, env(safe-area-inset-left)) !important;
@@ -305,7 +254,7 @@
                 gap: 6px !important;
             }
             #fullscreen-btn { padding: 6px !important; border-radius: 9999px !important; }
-            #open-panel-btn {
+            #open-panel-btn, #install-app-btn {
                 padding: 6px 12px !important;
                 font-size: 11px !important;
                 border-radius: 9999px !important;
@@ -316,11 +265,22 @@
                 padding-right: max(10px, env(safe-area-inset-right)) !important;
             }
             #hud-hint-text { display: none !important; }
+
+            /* Wide, Full-Height Scrollable Studio Panel */
             #control-panel {
-                width: min(310px, 74vw) !important;
-                padding: 12px !important;
-                gap: 10px !important;
+                width: min(410px, 52vw) !important;
+                padding: 0 env(safe-area-inset-right) 0 0 !important;
+                gap: 0 !important;
             }
+            #studio-brand-row { display: none !important; }
+            #studio-tab-row { padding: 8px 12px !important; }
+            #studio-compact-close { display: flex !important; }
+            #studio-footer { display: none !important; }
+            #studio-scroll-body { padding: 10px 12px 24px !important; }
+            #control-panel .studio-card { padding: 12px !important; border-radius: 12px !important; }
+            #control-panel .finish-chip { padding: 8px 4px !important; gap: 5px !important; }
+            #control-panel .finish-orb { width: 22px !important; height: 22px !important; }
+            #control-panel .finish-name { font-size: 10px !important; }
         }
     </style>
 </head>
@@ -394,20 +354,20 @@
         <!-- Toast Suggestion Banner -->
         <div id="ai-suggestion" class="absolute top-14 sm:top-4 left-1/2 -translate-x-1/2 w-[88vw] max-w-md bg-hatimi-gold text-[#071120] font-bold px-4 py-2 rounded-full shadow-xl text-center hidden z-30 text-[11px] border border-[#f3d06b]"></div>
 
-        <!-- Unified Floating Glass Camera Dock (Never Clips on Mobile) -->
-        <div id="hud-bottom-bar" class="absolute bottom-3 left-0 right-0 flex flex-col items-center gap-1.5 z-20 pointer-events-none px-3">
-            <div class="max-w-full overflow-x-auto no-scrollbar pointer-events-auto bg-[#071120]/78 backdrop-blur-md border border-white/15 rounded-full p-1 shadow-[0_8px_28px_rgba(0,0,0,0.55)]">
+       <!-- Unified Floating Glass Camera Dock (High-Contrast Navy & Gold) -->
+        <div id="hud-bottom-bar" class="absolute bottom-3 left-0 right-0 flex flex-col items-center gap-1.5 z-20 pointer-events-none px-3 transition-opacity duration-200">
+            <div style="background: rgba(7, 17, 32, 0.92);" class="max-w-full overflow-x-auto no-scrollbar pointer-events-auto backdrop-blur-md border border-amber-400/35 rounded-full p-1 shadow-[0_8px_28px_rgba(0,0,0,0.65)]">
                 <div class="flex flex-nowrap items-center gap-0.5 sm:gap-1">
                     <button id="cam-room" onclick="setCamera('room')" class="cam-pill shrink-0 whitespace-nowrap bg-gradient-to-b from-[#e8c658] to-[#c69d24] text-[#071120] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold shadow-md transition">Full Room</button>
-                    <button id="cam-wardrobe" onclick="setCamera('wardrobe')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Hinged</button>
-                    <button id="cam-sliding" onclick="setCamera('sliding')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Sliding</button>
-                    <button id="cam-closeup" onclick="setCamera('closeup')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Handles</button>
-                    <button id="cam-bed" onclick="setCamera('bed')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Bed Lift</button>
-                    <button id="cam-frame" onclick="setCamera('frame')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Frame</button>
-                    <button id="cam-tv" onclick="setCamera('tv')" class="cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">TV Wall</button>
+                    <button id="cam-wardrobe" onclick="setCamera('wardrobe')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Hinged</button>
+                    <button id="cam-sliding" onclick="setCamera('sliding')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Sliding</button>
+                    <button id="cam-closeup" onclick="setCamera('closeup')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Handles</button>
+                    <button id="cam-bed" onclick="setCamera('bed')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Bed Lift</button>
+                    <button id="cam-frame" onclick="setCamera('frame')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Frame</button>
+                    <button id="cam-tv" onclick="setCamera('tv')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">TV Wall</button>
                 </div>
             </div>
-            <p id="hud-hint-text" class="text-slate-200/90 bg-[#071120]/70 backdrop-blur px-3.5 py-0.5 rounded-full font-medium tracking-wider uppercase text-[9px] border border-white/10">
+            <p id="hud-hint-text" style="background: rgba(7, 17, 32, 0.85);" class="text-white/90 backdrop-blur px-3.5 py-0.5 rounded-full font-medium tracking-wider uppercase text-[9px] border border-white/15">
                 Drag to Orbit 360° &nbsp;|&nbsp; Tap Doors, Drawers &amp; Bed
             </p>
         </div>
@@ -415,58 +375,61 @@
 
     <!-- COLLAPSIBLE SLIDE-OVER CONTROL DRAWER (HIDDEN BY DEFAULT) -->
    <!-- EXECUTIVE TABBED SLIDE-OVER STUDIO DRAWER (HIDDEN BY DEFAULT) -->
-    <aside id="control-panel" class="fixed top-0 right-0 w-[90vw] sm:w-[360px] max-w-full studio-glass text-white flex flex-col h-[var(--app-h,100dvh)] border-l border-amber-400/25 z-40 shadow-[-20px_0_50px_rgba(0,0,0,0.7)] transition-transform duration-300 ease-out translate-x-full">
+   <!-- EXECUTIVE TABBED SLIDE-OVER STUDIO DRAWER (HIDDEN BY DEFAULT) -->
+    <aside id="control-panel" class="fixed top-0 right-0 w-[90vw] sm:w-[375px] max-w-full studio-glass text-white flex flex-col h-[var(--app-h,100dvh)] border-l border-amber-400/25 z-40 shadow-[-20px_0_50px_rgba(0,0,0,0.7)] transition-transform duration-300 ease-out translate-x-full">
 
-        <!-- Sticky Top Header -->
-        <header class="shrink-0 flex items-center justify-between gap-3 px-4 py-3.5 border-b border-white/10">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 bg-white rounded-xl p-1 flex items-center justify-center shadow ring-1 ring-amber-400/40 shrink-0">
-                    <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';">
-                    <span id="fallback-logo" style="display:none;" class="font-extrabold text-[#0B192C] text-sm">HH</span>
+        <!-- Sticky Top Chrome (Full Header on Desktop/Tablet; Single-Row Tab+Close Bar on Mobile Landscape) -->
+        <div class="shrink-0 border-b border-white/10">
+            <header id="studio-brand-row" class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 bg-white rounded-xl p-1 flex items-center justify-center shadow ring-1 ring-amber-400/40 shrink-0">
+                        <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';">
+                        <span id="fallback-logo" style="display:none;" class="font-extrabold text-[#0B192C] text-sm">HH</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-sm font-bold tracking-tight text-white leading-tight truncate">Showroom Studio</h1>
+                        <p class="text-[10px] font-semibold text-hatimi-gold/90 tracking-wider uppercase truncate">Hatimi Hardware</p>
+                    </div>
                 </div>
-                <div class="min-w-0">
-                    <h1 class="text-sm font-bold tracking-tight text-white leading-tight truncate">Showroom Studio</h1>
-                    <p class="text-[10px] font-semibold text-hatimi-gold/90 tracking-wider uppercase truncate">Hatimi Hardware</p>
-                </div>
-            </div>
-            <button onclick="toggleControlPanel(false)"
-                class="w-8 h-8 rounded-lg bg-white/5 hover:bg-hatimi-gold hover:text-[#071120] text-slate-300 border border-white/10 flex items-center justify-center transition text-lg leading-none shrink-0"
-                title="Hide Panel (Esc)">&times;</button>
-        </header>
+                <button onclick="toggleControlPanel(false)"
+                    class="w-8 h-8 rounded-lg bg-white/5 hover:bg-hatimi-gold hover:text-[#071120] text-slate-300 border border-white/10 flex items-center justify-center transition text-lg leading-none shrink-0"
+                    title="Hide Panel (Esc)">&times;</button>
+            </header>
 
-        <!-- Segmented Tab Navigation -->
-        <div class="shrink-0 px-4 pt-3 pb-2">
-            <div class="studio-tabs">
-                <button id="tab-btn-door" onclick="switchStudioTab('door')" class="studio-tab is-active">Doors</button>
-                <button id="tab-btn-drawer" onclick="switchStudioTab('drawer')" class="studio-tab">Drawers</button>
-                <button id="tab-btn-mica" onclick="switchStudioTab('mica')" class="studio-tab">Laminate</button>
+            <div id="studio-tab-row" class="flex items-center gap-2 px-4 py-2.5">
+                <div class="studio-tabs flex-1">
+                    <button id="tab-btn-door" onclick="switchStudioTab('door')" class="studio-tab is-active">Doors</button>
+                    <button id="tab-btn-drawer" onclick="switchStudioTab('drawer')" class="studio-tab">Drawers</button>
+                    <button id="tab-btn-mica" onclick="switchStudioTab('mica')" class="studio-tab">Laminate</button>
+                </div>
+                <button id="studio-compact-close" onclick="toggleControlPanel(false)"
+                    class="hidden w-9 h-9 rounded-xl bg-white/10 hover:bg-hatimi-gold hover:text-[#071120] text-white border border-white/15 items-center justify-center transition text-xl leading-none shrink-0"
+                    title="Close Panel">&times;</button>
             </div>
         </div>
 
-        <!-- Dedicated Scrollable Workspace (Never Clips Controls) -->
-        <div class="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-3">
+        <!-- Dedicated Full-Height Scrollable Workspace -->
+        <div id="studio-scroll-body" class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
 
             <!-- TAB 1: WARDROBE DOOR HANDLES -->
             <div id="tab-pane-door" class="space-y-3">
-                <!-- Selected Handle Card -->
                 <div class="studio-card">
-                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
                         <span class="studio-label">Active Door Handle</span>
                         <span class="text-[10px] font-semibold text-emerald-400">Live in 3D</span>
                     </div>
                     <div id="door-active-name" class="text-sm font-bold text-white mb-3 truncate">Satin Gold Arch</div>
                     <div class="grid grid-cols-2 gap-2">
-                        <button onclick="openCatalog('door')" class="py-2 px-3 rounded-lg bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs shadow-md transition">
+                        <button onclick="openCatalog('door')" class="py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs shadow-md transition active:scale-95">
                             3D Catalog
                         </button>
-                        <label class="py-2 px-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 hover:border-hatimi-gold/70 text-slate-100 font-semibold text-xs text-center cursor-pointer transition">
+                        <label class="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 hover:border-hatimi-gold/70 text-slate-100 font-semibold text-xs text-center cursor-pointer transition active:scale-95">
                             Import .GLB
                             <input type="file" accept=".glb,.gltf" multiple class="hidden" onchange="handleGlbUpload(event, 'door')">
                         </label>
                     </div>
                 </div>
 
-                <!-- Metallic Finish Swatches -->
                 <div class="studio-card">
                     <div class="studio-label mb-2.5">Metallic Finish</div>
                     <div class="grid grid-cols-3 gap-2">
@@ -497,15 +460,14 @@
                     </div>
                 </div>
 
-                <!-- Surface Sheen + Size + Orientation -->
                 <div class="studio-card space-y-3.5">
                     <div>
                         <div class="studio-label mb-2">Surface Sheen</div>
                         <div class="seg-track">
-                            <button id="door-sheen-auto" onclick="setHandleSheen('door','auto')" class="pro-pill-btn is-active flex-1 py-1.5 text-[11px]">Auto</button>
-                            <button id="door-sheen-matte" onclick="setHandleSheen('door','matte')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Matte</button>
-                            <button id="door-sheen-satin" onclick="setHandleSheen('door','satin')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Satin</button>
-                            <button id="door-sheen-glossy" onclick="setHandleSheen('door','glossy')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Glossy</button>
+                            <button id="door-sheen-auto" onclick="setHandleSheen('door','auto')" class="pro-pill-btn is-active flex-1 py-2 text-[11px]">Auto</button>
+                            <button id="door-sheen-matte" onclick="setHandleSheen('door','matte')" class="pro-pill-btn flex-1 py-2 text-[11px]">Matte</button>
+                            <button id="door-sheen-satin" onclick="setHandleSheen('door','satin')" class="pro-pill-btn flex-1 py-2 text-[11px]">Satin</button>
+                            <button id="door-sheen-glossy" onclick="setHandleSheen('door','glossy')" class="pro-pill-btn flex-1 py-2 text-[11px]">Glossy</button>
                         </div>
                     </div>
 
@@ -520,10 +482,10 @@
                     <div>
                         <div class="studio-label mb-2">Rotation &amp; Alignment</div>
                         <div class="seg-track">
-                            <button onclick="rotateHandleAxis('door','x')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">X 90°</button>
-                            <button onclick="rotateHandleAxis('door','y')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">Y 90°</button>
-                            <button onclick="rotateHandleAxis('door','z')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">Z 90°</button>
-                            <button onclick="resetHandleOrient('door')" class="pro-pill-btn px-3 py-1.5 text-[11px] text-slate-300" title="Reset Rotation">&#8634;</button>
+                            <button onclick="rotateHandleAxis('door','x')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">X 90°</button>
+                            <button onclick="rotateHandleAxis('door','y')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Y 90°</button>
+                            <button onclick="rotateHandleAxis('door','z')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Z 90°</button>
+                            <button onclick="resetHandleOrient('door')" class="pro-pill-btn px-3 py-2 text-[11px] text-slate-300" title="Reset Rotation">&#8634;</button>
                         </div>
                     </div>
                 </div>
@@ -531,28 +493,26 @@
 
             <!-- TAB 2: UNIVERSAL DRAWER HANDLES -->
             <div id="tab-pane-drawer" class="space-y-3 hidden">
-                <!-- Selected Drawer Handle Card -->
                 <div class="studio-card">
-                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
                         <span class="studio-label">Active Drawer Handle</span>
                         <span class="text-[10px] font-semibold text-slate-400">All Drawers</span>
                     </div>
                     <div id="drawer-active-name" class="text-sm font-bold text-white mb-3 truncate">Satin Gold Arch</div>
                     <div class="grid grid-cols-2 gap-2 mb-2">
-                        <button onclick="openCatalog('drawer')" class="py-2 px-3 rounded-lg bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs shadow-md transition">
+                        <button onclick="openCatalog('drawer')" class="py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs shadow-md transition active:scale-95">
                             3D Catalog
                         </button>
-                        <label class="py-2 px-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 hover:border-hatimi-gold/70 text-slate-100 font-semibold text-xs text-center cursor-pointer transition">
+                        <label class="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 hover:border-hatimi-gold/70 text-slate-100 font-semibold text-xs text-center cursor-pointer transition active:scale-95">
                             Import .GLB
                             <input type="file" accept=".glb,.gltf" multiple class="hidden" onchange="handleGlbUpload(event, 'drawer')">
                         </label>
                     </div>
-                    <button onclick="syncDoorToDrawer()" class="w-full py-1.5 px-3 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-[11px] font-semibold text-amber-200 transition">
+                    <button onclick="syncDoorToDrawer()" class="w-full py-2 px-3 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-[11px] font-semibold text-amber-200 transition">
                         &#8627; Match Wardrobe Door Handle
                     </button>
                 </div>
 
-                <!-- Metallic Finish Swatches -->
                 <div class="studio-card">
                     <div class="studio-label mb-2.5">Metallic Finish</div>
                     <div class="grid grid-cols-3 gap-2">
@@ -583,15 +543,14 @@
                     </div>
                 </div>
 
-                <!-- Surface Sheen + Size + Orientation -->
                 <div class="studio-card space-y-3.5">
                     <div>
                         <div class="studio-label mb-2">Surface Sheen</div>
                         <div class="seg-track">
-                            <button id="drawer-sheen-auto" onclick="setHandleSheen('drawer','auto')" class="pro-pill-btn is-active flex-1 py-1.5 text-[11px]">Auto</button>
-                            <button id="drawer-sheen-matte" onclick="setHandleSheen('drawer','matte')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Matte</button>
-                            <button id="drawer-sheen-satin" onclick="setHandleSheen('drawer','satin')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Satin</button>
-                            <button id="drawer-sheen-glossy" onclick="setHandleSheen('drawer','glossy')" class="pro-pill-btn flex-1 py-1.5 text-[11px]">Glossy</button>
+                            <button id="drawer-sheen-auto" onclick="setHandleSheen('drawer','auto')" class="pro-pill-btn is-active flex-1 py-2 text-[11px]">Auto</button>
+                            <button id="drawer-sheen-matte" onclick="setHandleSheen('drawer','matte')" class="pro-pill-btn flex-1 py-2 text-[11px]">Matte</button>
+                            <button id="drawer-sheen-satin" onclick="setHandleSheen('drawer','satin')" class="pro-pill-btn flex-1 py-2 text-[11px]">Satin</button>
+                            <button id="drawer-sheen-glossy" onclick="setHandleSheen('drawer','glossy')" class="pro-pill-btn flex-1 py-2 text-[11px]">Glossy</button>
                         </div>
                     </div>
 
@@ -606,10 +565,10 @@
                     <div>
                         <div class="studio-label mb-2">Rotation &amp; Alignment</div>
                         <div class="seg-track">
-                            <button onclick="rotateHandleAxis('drawer','x')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">X 90°</button>
-                            <button onclick="rotateHandleAxis('drawer','y')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">Y 90°</button>
-                            <button onclick="rotateHandleAxis('drawer','z')" class="pro-pill-btn flex-1 py-1.5 text-[11px] font-semibold">Z 90°</button>
-                            <button onclick="resetHandleOrient('drawer')" class="pro-pill-btn px-3 py-1.5 text-[11px] text-slate-300" title="Reset Rotation">&#8634;</button>
+                            <button onclick="rotateHandleAxis('drawer','x')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">X 90°</button>
+                            <button onclick="rotateHandleAxis('drawer','y')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Y 90°</button>
+                            <button onclick="rotateHandleAxis('drawer','z')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Z 90°</button>
+                            <button onclick="resetHandleOrient('drawer')" class="pro-pill-btn px-3 py-2 text-[11px] text-slate-300" title="Reset Rotation">&#8634;</button>
                         </div>
                     </div>
                 </div>
@@ -648,7 +607,7 @@
                 </div>
 
                 <div class="studio-card space-y-2.5">
-                    <div class="studio-label">Custom Color or Photo Match</div>
+                    <div class="studio-label">Custom Color or Camera Match</div>
                     <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2.5 rounded-xl border border-white/10">
                         <div>
                             <div class="text-xs font-semibold text-white">Solid Mica Shade</div>
@@ -656,7 +615,8 @@
                         </div>
                         <input id="mica-color-picker" type="color" value="#1e293b" oninput="applySolidMica(this.value)" class="w-8 h-8 cursor-pointer rounded-lg bg-transparent border-0">
                     </div>
-<button type="button" onclick="openMicaScanner()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95">
+
+                    <button type="button" onclick="openMicaScanner()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
                             <circle cx="12" cy="13" r="3"></circle>
@@ -668,8 +628,8 @@
             </div>
         </div>
 
-        <!-- Sticky Bottom Footer -->
-        <footer class="shrink-0 px-4 py-3 border-t border-white/10 bg-black/20">
+        <!-- Bottom Footer (Shown on Desktop/Tablet, Hidden on Mobile Landscape) -->
+        <footer id="studio-footer" class="shrink-0 px-4 py-3 border-t border-white/10 bg-black/20">
             <button onclick="toggleControlPanel(false)" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold tracking-wide text-white transition">
                 Done &mdash; Return to Full Showroom
             </button>
@@ -791,6 +751,24 @@
                 window.toggleControlPanel(false, true);
             }
         });
+        window.switchStudioTab = function(tabName) {
+            ['door', 'drawer', 'mica'].forEach(t => {
+                const pane = document.getElementById('tab-pane-' + t);
+                const btn  = document.getElementById('tab-btn-' + t);
+                if (pane) pane.classList.toggle('hidden', t !== tabName);
+                if (btn)  btn.classList.toggle('is-active', t === tabName);
+            });
+        };
+        window.switchStudioTab = function(tabName) {
+            ['door', 'drawer', 'mica'].forEach(t => {
+                const pane = document.getElementById('tab-pane-' + t);
+                const btn  = document.getElementById('tab-btn-' + t);
+                if (pane) pane.classList.toggle('hidden', t !== tabName);
+                if (btn)  btn.classList.toggle('is-active', t === tabName);
+            });
+            const scroller = document.getElementById('studio-scroll-body');
+            if (scroller) scroller.scrollTop = 0;
+        };
 
         let isPanelOpen = false;
         window.toggleControlPanel = function(forceState, fromPopstate = false) {
@@ -800,19 +778,21 @@
 
             const panel = document.getElementById('control-panel');
             const openBtn = document.getElementById('open-panel-btn');
+            const bottomHud = document.getElementById('hud-bottom-bar');
             if (isPanelOpen) {
                 panel.classList.remove('translate-x-full');
                 panel.classList.add('translate-x-0');
                 openBtn.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+                if (bottomHud) bottomHud.classList.add('opacity-0', 'pointer-events-none');
                 if (!fromPopstate) pushOverlayHistory('panel');
             } else {
                 panel.classList.add('translate-x-full');
                 panel.classList.remove('translate-x-0');
                 openBtn.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+                if (bottomHud) bottomHud.classList.remove('opacity-0', 'pointer-events-none');
                 if (!fromPopstate) popOverlayHistory('panel');
             }
         };
-
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 const scanner = document.getElementById('mica-scanner-modal');
@@ -2817,12 +2797,12 @@ window.openCatalog = function(zone) {
             const v = views[preset];
             if (!v) return;
             camAnim = { targetPos: v.pos, targetLook: v.target };
-           ['room', 'wardrobe', 'sliding', 'closeup', 'bed', 'frame', 'tv'].forEach(k => {
+          ['room', 'wardrobe', 'sliding', 'closeup', 'bed', 'frame', 'tv'].forEach(k => {
                 const btn = document.getElementById('cam-' + k);
                 if (!btn) return;
                 btn.className = k === preset
                     ? 'cam-pill shrink-0 whitespace-nowrap bg-gradient-to-b from-[#e8c658] to-[#c69d24] text-[#071120] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold shadow-md transition'
-                    : 'cam-pill shrink-0 whitespace-nowrap text-slate-200 hover:text-white hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition';
+                    : 'cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition';
             });
         };
 
