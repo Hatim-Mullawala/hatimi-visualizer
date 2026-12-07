@@ -254,7 +254,7 @@
                 gap: 6px !important;
             }
             #fullscreen-btn { padding: 6px !important; border-radius: 9999px !important; }
-            #open-panel-btn, #install-app-btn {
+            #open-panel-btn, #install-app-btn, #hd-studio-btn {
                 padding: 6px 12px !important;
                 font-size: 11px !important;
                 border-radius: 9999px !important;
@@ -342,6 +342,14 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"></path>
                 </svg>
             </button>
+            <button id="hd-studio-btn" onclick="openHdStudio()"
+                class="flex items-center gap-1.5 bg-[#071120]/85 hover:bg-[#0B192C] backdrop-blur-md text-[#f3d06b] border border-hatimi-gold/80 rounded-xl px-3 py-2.5 text-xs font-extrabold shadow-xl transition active:scale-95"
+                title="HD Photorealistic Handle Try-On">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM12 4v16M9.5 11v3M14.5 11v3"></path>
+                </svg>
+                <span>Handle Studio</span>
+            </button>
             <button id="open-panel-btn" onclick="toggleControlPanel(true)"
                 class="flex items-center gap-1.5 bg-gradient-to-b from-[#e8c658] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs px-3.5 sm:px-4 py-2.5 rounded-xl shadow-[0_6px_20px_rgba(212,175,55,0.35)] border border-[#fae29c]/80 transition-all duration-200 active:scale-95">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -423,9 +431,9 @@
                         <button onclick="openCatalog('door')" class="py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs shadow-md transition active:scale-95">
                             3D Catalog
                         </button>
-                        <label class="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 hover:border-hatimi-gold/70 text-slate-100 font-semibold text-xs text-center cursor-pointer transition active:scale-95">
-                            Import .GLB
-                            <input type="file" accept=".glb,.gltf" multiple class="hidden" onchange="handleGlbUpload(event, 'door')">
+                      <label class="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 hover:border-hatimi-gold/70 text-slate-100 font-semibold text-xs text-center cursor-pointer transition active:scale-95">
+                            Import .GLB / Photo
+                            <input type="file" accept=".glb,.gltf,image/png,image/jpeg,image/webp" multiple class="hidden" onchange="handleGlbUpload(event, 'door')">
                         </label>
                     </div>
                 </div>
@@ -486,6 +494,7 @@
                             <button onclick="rotateHandleAxis('door','y')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Y 90°</button>
                             <button onclick="rotateHandleAxis('door','z')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Z 90°</button>
                             <button onclick="resetHandleOrient('door')" class="pro-pill-btn px-3 py-2 text-[11px] text-slate-300" title="Reset Rotation">&#8634;</button>
+                            <button onclick="flipHandle180('door')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Flip</button>
                         </div>
                     </div>
                 </div>
@@ -504,8 +513,8 @@
                             3D Catalog
                         </button>
                         <label class="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 hover:border-hatimi-gold/70 text-slate-100 font-semibold text-xs text-center cursor-pointer transition active:scale-95">
-                            Import .GLB
-                            <input type="file" accept=".glb,.gltf" multiple class="hidden" onchange="handleGlbUpload(event, 'drawer')">
+                            Import .GLB / Photo
+                            <input type="file" accept=".glb,.gltf,image/png,image/jpeg,image/webp" multiple class="hidden" onchange="handleGlbUpload(event, 'drawer')">
                         </label>
                     </div>
                     <button onclick="syncDoorToDrawer()" class="w-full py-2 px-3 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-[11px] font-semibold text-amber-200 transition">
@@ -569,6 +578,7 @@
                             <button onclick="rotateHandleAxis('drawer','y')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Y 90°</button>
                             <button onclick="rotateHandleAxis('drawer','z')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Z 90°</button>
                             <button onclick="resetHandleOrient('drawer')" class="pro-pill-btn px-3 py-2 text-[11px] text-slate-300" title="Reset Rotation">&#8634;</button>
+                           <button onclick="flipHandle180('drawer')" class="pro-pill-btn flex-1 py-2 text-[11px] font-semibold">Flip</button>
                         </div>
                     </div>
                 </div>
@@ -635,6 +645,126 @@
             </button>
         </footer>
     </aside>
+    <!-- HD PHOTOREALISTIC HANDLE STUDIO (TRUE-TO-SCALE REAL PHOTO COMPOSITOR) -->
+    <div id="hd-studio-modal" class="fixed inset-0 z-[55] hidden bg-[#060d19] text-white flex flex-col sm:flex-row h-[var(--app-h,100dvh)] w-screen overflow-hidden">
+
+        <!-- LEFT: PHOTOREALISTIC WARDROBE ELEVATION CANVAS -->
+        <div id="hd-stage-wrap" class="relative flex-1 min-w-0 min-h-0 bg-[#0b1322] flex items-center justify-center overflow-hidden">
+            <canvas id="hd-studio-canvas" class="w-full h-full block"></canvas>
+
+            <!-- Floating Top-Left Brand + View Switcher -->
+            <div class="absolute top-3 left-3 flex items-center gap-2 z-10">
+                <div class="flex items-center gap-2 bg-[#071120]/85 backdrop-blur-md border border-white/15 rounded-full px-3 py-1.5 shadow-lg">
+                    <img src="logo.png" alt="HH" class="w-4 h-4 object-contain bg-white rounded-full p-0.5" onerror="this.style.display='none'">
+                    <span class="text-[11px] font-extrabold tracking-wide text-white">HD Handle Studio</span>
+                </div>
+                <div class="flex bg-[#071120]/85 backdrop-blur-md border border-white/15 rounded-full p-0.5 shadow-lg">
+                    <button id="hd-zoom-full" onclick="setHdZoom('full')" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-hatimi-gold text-[#071120] transition">Full</button>
+                    <button id="hd-zoom-close" onclick="setHdZoom('closeup')" class="px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:text-white transition">Close-Up</button>
+                </div>
+            </div>
+
+            <!-- Floating Bottom Active Info Badge -->
+            <div id="hd-stage-caption" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#071120]/85 backdrop-blur-md border border-amber-400/30 rounded-full px-3.5 py-1 text-[10px] font-semibold text-amber-100 whitespace-nowrap shadow-lg pointer-events-none">
+                Upload a front handle photo to preview true-to-scale
+            </div>
+        </div>
+
+        <!-- RIGHT: COMPACT SCROLLABLE STUDIO CONTROLS -->
+        <div class="w-full sm:w-[295px] md:w-[335px] h-[46%] sm:h-full studio-glass border-t sm:border-t-0 sm:border-l border-amber-400/25 flex flex-col shrink-0">
+            <!-- Top Bar -->
+            <div class="shrink-0 flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/10">
+                <div class="flex bg-black/50 border border-white/10 rounded-lg p-0.5 flex-1">
+                    <button id="hd-mode-single" onclick="setHdCompareMode(false)" class="flex-1 py-1.5 rounded-md text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120] transition">Single</button>
+                    <button id="hd-mode-compare" onclick="setHdCompareMode(true)" class="flex-1 py-1.5 rounded-md text-[10.5px] font-bold text-slate-300 hover:text-white transition">Compare A / B</button>
+                </div>
+                <button onclick="closeHdStudio()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-hatimi-gold hover:text-[#071120] text-white flex items-center justify-center text-lg leading-none shrink-0 transition" title="Back to 3D Room">&times;</button>
+            </div>
+
+            <!-- Scrollable Body -->
+            <div id="hd-controls-scroll" style="touch-action: pan-y; -webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto px-3.5 py-2.5 space-y-2.5">
+
+                <!-- Compare Slot Selector (Only visible in Compare A / B mode) -->
+                <div id="hd-slot-bar" class="hidden grid grid-cols-2 gap-1.5 bg-amber-400/10 border border-amber-400/30 rounded-xl p-1.5">
+                    <button id="hd-slot-a" onclick="setHdActiveSlot('A')" class="py-1.5 rounded-lg text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120]">Editing Left (A)</button>
+                    <button id="hd-slot-b" onclick="setHdActiveSlot('B')" class="py-1.5 rounded-lg text-[10.5px] font-semibold text-slate-200 hover:bg-white/10">Editing Right (B)</button>
+                </div>
+
+                <!-- Upload Real Shop Handle Photo + Scan Laminate -->
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="py-2 px-2.5 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] font-extrabold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-95 transition text-center">
+                        <span>+ Add Photo</span>
+                        <input type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden" onchange="uploadHdHandlePhotos(event)">
+                    </label>
+                    <button onclick="openMicaScanner()" class="py-2 px-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-amber-200 font-bold text-[11px] flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <span>Scan Mica</span>
+                    </button>
+                </div>
+
+                <!-- Real Shop Handle Gallery -->
+                <div class="studio-card !p-2.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="studio-label">Your Real Handle Photos</span>
+                        <span id="hd-photo-count" class="text-[9.5px] text-hatimi-gold font-bold">0 saved</span>
+                    </div>
+                    <div id="hd-photo-grid" class="grid grid-cols-3 gap-1.5 max-h-[145px] overflow-y-auto pr-0.5"></div>
+                </div>
+
+                <!-- True-to-Scale Hardware Size (mm / inches) -->
+                <div class="studio-card !p-2.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="studio-label">True Wardrobe Size</span>
+                        <span id="hd-size-label" class="text-[10.5px] font-mono font-bold text-hatimi-gold">8" (224mm)</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1">
+                        <button onclick="setHdHandleSize(42, 'Knob')" class="hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10">Knob</button>
+                        <button onclick="setHdHandleSize(128, '5&quot; (128mm)')" class="hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10">4"</button>
+                        <button onclick="setHdHandleSize(160, '6&quot; (160mm)')" class="hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10">6"</button>
+                        <button onclick="setHdHandleSize(224, '8&quot; (224mm)')" class="hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-amber-400/20 border border-hatimi-gold text-[#f3d06b]">8"</button>
+                        <button onclick="setHdHandleSize(320, '12&quot; (320mm)')" class="hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10">12"</button>
+                        <button onclick="setHdHandleSize(450, '18&quot; (450mm)')" class="hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10">18"</button>
+                        <button onclick="setHdHandleSize(600, '24&quot; (600mm)')" class="hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10">24"</button>
+                        <button onclick="setHdHandleSize(900, '36&quot; (900mm)')" class="hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10">36"</button>
+                    </div>
+                </div>
+                
+                <!-- Surface Sheen + Realism Controls -->
+                <div class="studio-card !p-2.5 space-y-2.5">
+                    <div>
+                        <div class="studio-label mb-1.5">Laminate Surface &amp; Color</div>
+                        <div class="flex items-center gap-1.5 mb-2">
+                            <button onclick="applySolidMica('#1e293b')" class="w-6 h-6 rounded-md border border-white/25" style="background:#1e293b" title="Navy"></button>
+                            <button onclick="applyWoodPreset('walnut')" class="w-6 h-6 rounded-md border border-white/25" style="background:#5c3a21" title="Walnut"></button>
+                            <button onclick="applyWoodPreset('oak')" class="w-6 h-6 rounded-md border border-white/25" style="background:#c9a679" title="Oak"></button>
+                            <button onclick="applySolidMica('#e8e4dc')" class="w-6 h-6 rounded-md border border-white/25" style="background:#e8e4dc" title="Ivory"></button>
+                            <button onclick="applySolidMica('#27272a')" class="w-6 h-6 rounded-md border border-white/25" style="background:#27272a" title="Charcoal"></button>
+                            <input type="color" value="#1e293b" oninput="applySolidMica(this.value)" class="w-6 h-6 rounded bg-transparent border-0 cursor-pointer ml-auto" title="Pick Any Laminate Shade">
+                        </div>
+                        <div class="seg-track">
+                            <button id="hd-mica-matte" onclick="setHdMicaFinish('matte')" class="pro-pill-btn flex-1 py-1 text-[10px]">Matte</button>
+                            <button id="hd-mica-satin" onclick="setHdMicaFinish('satin')" class="pro-pill-btn is-active flex-1 py-1 text-[10px]">Satin</button>
+                            <button id="hd-mica-glossy" onclick="setHdMicaFinish('glossy')" class="pro-pill-btn flex-1 py-1 text-[10px]">Glossy</button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="studio-label w-14">Shadow</span>
+                        <input type="range" min="0.2" max="1.6" step="0.1" value="1" class="flex-1" oninput="setHdShadowDepth(this.value)">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="hd-mirror-btn" onclick="toggleHdMirrorPair()" class="py-1.5 px-2 rounded-lg bg-amber-400/15 border border-amber-400/50 text-[10px] font-bold text-amber-200 transition">Mirror Pair: ON</button>
+                        <button id="hd-light-btn" onclick="toggleHdLightSide()" class="py-1.5 px-2 rounded-lg bg-white/5 border border-white/15 text-[10px] font-semibold text-slate-200 transition">Light: Left &#8594;</button>
+                    </div>
+                </div>
+
+                <!-- Share / Download Branded Customer Preview -->
+                <button onclick="shareHdCustomerPreview()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs flex items-center justify-center gap-2 active:scale-95 transition">
+                    <span>Save / Share Customer Preview</span>
+                </button>
+            </div>
+        </div>
+    </div>
 <!-- LIVE LAMINATE COLOR SCANNER MODAL -->
     <div id="mica-scanner-modal" class="fixed inset-0 bg-black/85 z-[60] hidden flex items-center justify-center backdrop-blur-md p-3">
         <div class="bg-[#0B192C] border border-amber-400/40 rounded-2xl w-full max-w-xl max-h-[92dvh] flex flex-col sm:flex-row overflow-hidden shadow-2xl">
@@ -697,14 +827,13 @@
 
             <div id="catalog-grid" class="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 overflow-y-auto bg-[#111827] flex-1"></div>
 
-            <div class="p-3.5 border-t border-gray-800 bg-[#0B192C] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <label class="bg-hatimi-gold/15 hover:bg-hatimi-gold/25 border border-hatimi-gold rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition">
-                    <span class="text-xs sm:text-sm font-bold text-hatimi-gold">Select Entire .GLB Folder</span>
+           <label class="bg-hatimi-gold/15 hover:bg-hatimi-gold/25 border border-hatimi-gold rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition">
+                    <span class="text-xs sm:text-sm font-bold text-hatimi-gold">Select Handle Folder (.GLB / Photos)</span>
                     <input type="file" webkitdirectory directory multiple class="hidden" onchange="handleGlbUpload(event)">
                 </label>
                 <label class="bg-[#111827] hover:bg-gray-800 border border-dashed border-gray-500 hover:border-hatimi-gold rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition">
-                    <span class="text-xs sm:text-sm font-semibold text-gray-200">Import .GLB File(s)</span>
-                    <input type="file" accept=".glb,.gltf" multiple class="hidden" onchange="handleGlbUpload(event)">
+                    <span class="text-xs sm:text-sm font-semibold text-gray-200">Import .GLB or Handle Photo(s)</span>
+                    <input type="file" accept=".glb,.gltf,image/png,image/jpeg,image/webp" multiple class="hidden" onchange="handleGlbUpload(event)">
                 </label>
             </div>
         </div>
@@ -740,14 +869,18 @@
             }
         }
 
-        window.addEventListener('popstate', (e) => {
+       window.addEventListener('popstate', (e) => {
             const target = (e.state && e.state.overlay) || 'showroom';
-            if (target === 'panel') {
+            if (target === 'hdstudio') {
+                if (window.closeMicaScanner) window.closeMicaScanner(true);
+            } else if (target === 'panel') {
                 if (window.closeCatalog) window.closeCatalog(true);
                 if (window.closeMicaScanner) window.closeMicaScanner(true);
+                if (window.closeHdStudio) window.closeHdStudio(true);
             } else if (target === 'showroom') {
                 if (window.closeCatalog) window.closeCatalog(true);
                 if (window.closeMicaScanner) window.closeMicaScanner(true);
+                if (window.closeHdStudio) window.closeHdStudio(true);
                 window.toggleControlPanel(false, true);
             }
         });
@@ -2053,6 +2186,7 @@
 
         function createBuiltInHandle(style, finishKey) {
             const group = new THREE.Group();
+            group.userData.skipAutoAlign = true;
             const mat = makeMetalMaterial(finishKey);
             if (style === 'arch') {
                 const curve = new THREE.CatmullRomCurve3([
@@ -2172,6 +2306,310 @@
             });
         }
 
+       // =========================================================================
+        // 1-PHOTO TO 3D HANDLE ENGINE (BACKGROUND CUTOUT + 3D DEPTH + STANDOFFS)
+        // =========================================================================
+        function processHandlePhoto(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    const maxWork = 640;
+                    const scale = Math.min(1, maxWork / Math.max(img.naturalWidth, img.naturalHeight));
+                    const w = Math.max(16, Math.round(img.naturalWidth * scale));
+                    const h = Math.max(16, Math.round(img.naturalHeight * scale));
+
+                    const work = document.createElement('canvas');
+                    work.width = w;
+                    work.height = h;
+                    const ctx = work.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    const imgData = ctx.getImageData(0, 0, w, h);
+                    const d = imgData.data;
+
+                    // Check if PNG already has transparency
+                    let transparentCount = 0;
+                    for (let i = 3; i < d.length; i += 4) {
+                        if (d[i] < 30) transparentCount++;
+                    }
+                    const alreadyCutout = transparentCount > (w * h * 0.08);
+
+                    if (!alreadyCutout) {
+                        // Sample corner background color (works for white paper or light studio backdrop)
+                        const corners = [
+                            [2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3],
+                            [Math.floor(w / 2), 2], [Math.floor(w / 2), h - 3]
+                        ];
+                        let bgR = 0, bgG = 0, bgB = 0;
+                        corners.forEach(([cx, cy]) => {
+                            const idx = (cy * w + cx) * 4;
+                            bgR += d[idx]; bgG += d[idx + 1]; bgB += d[idx + 2];
+                        });
+                        bgR /= corners.length; bgG /= corners.length; bgB /= corners.length;
+
+                        const visited = new Uint8Array(w * h);
+                        const queue = new Int32Array(w * h);
+                        let head = 0, tail = 0;
+
+                        const colorDist = (idx, r2, g2, b2) =>
+                            Math.hypot(d[idx] - r2, d[idx + 1] - g2, d[idx + 2] - b2);
+
+                        const seedIfBg = (x, y) => {
+                            const pos = y * w + x;
+                            if (visited[pos]) return;
+                            if (colorDist(pos * 4, bgR, bgG, bgB) < 62) {
+                                visited[pos] = 1;
+                                queue[tail++] = pos;
+                            }
+                        };
+
+                        for (let x = 0; x < w; x++) { seedIfBg(x, 0); seedIfBg(x, h - 1); }
+                        for (let y = 0; y < h; y++) { seedIfBg(0, y); seedIfBg(w - 1, y); }
+
+                        // Flood-fill inward from edges (keeps bright chrome/gold highlights inside handle untouched)
+                        while (head < tail) {
+                            const pos = queue[head++];
+                            const pIdx = pos * 4;
+                            const pr = d[pIdx], pg = d[pIdx + 1], pb = d[pIdx + 2];
+                            d[pIdx + 3] = 0;
+
+                            const x = pos % w;
+                            const y = (pos - x) / w;
+                            const neighbors = [
+                                x > 0 ? pos - 1 : -1,
+                                x < w - 1 ? pos + 1 : -1,
+                                y > 0 ? pos - w : -1,
+                                y < h - 1 ? pos + w : -1
+                            ];
+                            for (let n = 0; n < 4; n++) {
+                                const np = neighbors[n];
+                                if (np < 0 || visited[np]) continue;
+                                const nIdx = np * 4;
+                                const distBg = colorDist(nIdx, bgR, bgG, bgB);
+                                const distParent = colorDist(nIdx, pr, pg, pb);
+                                if (distBg < 54 || (distBg < 90 && distParent < 18)) {
+                                    visited[np] = 1;
+                                    queue[tail++] = np;
+                                }
+                            }
+                        }
+
+                        // Soften 1px outer fringe to remove white halo on dark handles
+                        for (let y = 1; y < h - 1; y++) {
+                            for (let x = 1; x < w - 1; x++) {
+                                const pos = y * w + x;
+                                const idx = pos * 4;
+                                if (d[idx + 3] === 0) continue;
+                                const touchesBg =
+                                    d[(pos - 1) * 4 + 3] === 0 || d[(pos + 1) * 4 + 3] === 0 ||
+                                    d[(pos - w) * 4 + 3] === 0 || d[(pos + w) * 4 + 3] === 0;
+                                if (touchesBg && colorDist(idx, bgR, bgG, bgB) < 95) {
+                                    d[idx + 3] = 0;
+                                }
+                            }
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+                    }
+
+                    // Find tight bounding box & average metallic color
+                    let minX = w, minY = h, maxX = 0, maxY = 0;
+                    let rSum = 0, gSum = 0, bSum = 0, pCount = 0;
+                    for (let y = 0; y < h; y++) {
+                        for (let x = 0; x < w; x++) {
+                            const idx = (y * w + x) * 4;
+                            if (d[idx + 3] > 80) {
+                                if (x < minX) minX = x;
+                                if (x > maxX) maxX = x;
+                                if (y < minY) minY = y;
+                                if (y > maxY) maxY = y;
+                                rSum += d[idx]; gSum += d[idx + 1]; bSum += d[idx + 2];
+                                pCount++;
+                            }
+                        }
+                    }
+
+                    if (pCount < 30 || maxX <= minX || maxY <= minY) {
+                        minX = 0; minY = 0; maxX = w - 1; maxY = h - 1;
+                    }
+
+                    const cropW = maxX - minX + 1;
+                    const cropH = maxY - minY + 1;
+                    const rotateVertical = cropW > cropH * 1.15;
+
+                    const outW = rotateVertical ? cropH : cropW;
+                    const outH = rotateVertical ? cropW : cropH;
+                    const pad = 6;
+                    const outCanvas = document.createElement('canvas');
+                    outCanvas.width = outW + pad * 2;
+                    outCanvas.height = outH + pad * 2;
+                    const oCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+
+                    oCtx.save();
+                    oCtx.translate(outCanvas.width / 2, outCanvas.height / 2);
+                    if (rotateVertical) oCtx.rotate(Math.PI / 2);
+                    oCtx.drawImage(work, minX, minY, cropW, cropH, -cropW / 2, -cropH / 2, cropW, cropH);
+                    oCtx.restore();
+
+                    // Measure top/bottom mounting X offsets in vertical cutout for exact 3D standoff placement
+                    const oData = oCtx.getImageData(0, 0, outCanvas.width, outCanvas.height).data;
+                    const findBandCenterX = (yStartFrac, yEndFrac) => {
+                        const y0 = Math.floor(outCanvas.height * yStartFrac);
+                        const y1 = Math.floor(outCanvas.height * yEndFrac);
+                        let sx = 0, cnt = 0;
+                        for (let y = y0; y <= y1; y++) {
+                            for (let x = 0; x < outCanvas.width; x++) {
+                                if (oData[(y * outCanvas.width + x) * 4 + 3] > 80) {
+                                    sx += x; cnt++;
+                                }
+                            }
+                        }
+                        return cnt ? ((sx / cnt) / outCanvas.width) - 0.5 : 0;
+                    };
+
+                    const topXFrac = findBandCenterX(0.10, 0.22);
+                    const botXFrac = findBandCenterX(0.78, 0.90);
+                    const toHex = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+                    const avgHex = pCount > 0
+                        ? '#' + toHex(rSum / pCount) + toHex(gSum / pCount) + toHex(bSum / pCount)
+                        : '#d4af37';
+
+                    const photoDataUrl = outCanvas.toDataURL('image/png');
+
+                    // Clean 220x220 white-background catalog thumbnail
+                    const thumbC = document.createElement('canvas');
+                    thumbC.width = 220; thumbC.height = 220;
+                    const tCtx = thumbC.getContext('2d');
+                    tCtx.fillStyle = '#ffffff';
+                    tCtx.fillRect(0, 0, 220, 220);
+                    const ts = Math.min(184 / outCanvas.width, 184 / outCanvas.height);
+                    const tw = outCanvas.width * ts, th = outCanvas.height * ts;
+                    tCtx.drawImage(outCanvas, (220 - tw) / 2, (220 - th) / 2, tw, th);
+
+                    resolve({
+                        photoDataUrl,
+                        thumb: thumbC.toDataURL('image/jpeg', 0.9),
+                        aspect: outCanvas.width / outCanvas.height,
+                        isKnob: (outCanvas.height / outCanvas.width) < 1.65,
+                        avgHex,
+                        topXFrac,
+                        botXFrac
+                    });
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error('Could not read handle image.'));
+                };
+                img.src = url;
+            });
+        }
+
+       function createPhotoHandle3D(item) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    const tex = new THREE.Texture(img);
+                    tex.colorSpace = THREE.SRGBColorSpace;
+                    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                    tex.needsUpdate = true;
+
+                    const aspect = item.aspect || (img.naturalWidth / img.naturalHeight) || 0.25;
+                    const isKnob = Boolean(item.isKnob || aspect > 0.62);
+                    const h = isKnob ? 0.048 : 0.235;
+                    const w = h * aspect;
+                    const bodyDepth = isKnob ? 0.012 : 0.011;
+                    const legLen = isKnob ? 0.016 : 0.015;
+
+                    const group = new THREE.Group();
+                    group.userData.skipAutoAlign = true;
+
+                    const depthMat = new THREE.MeshDepthMaterial({
+                        depthPacking: THREE.RGBADepthPacking,
+                        map: tex,
+                        alphaTest: 0.45
+                    });
+
+                    // Front Real-Product Face
+                    const frontGeo = new THREE.PlaneGeometry(w, h);
+                    const frontMat = new THREE.MeshStandardMaterial({
+                        map: tex,
+                        alphaTest: 0.45,
+                        roughness: 0.26,
+                        metalness: 0.40,
+                        envMapIntensity: 1.15
+                    });
+                    const frontMesh = new THREE.Mesh(frontGeo, frontMat);
+                    frontMesh.position.z = legLen + bodyDepth;
+                    frontMesh.castShadow = true;
+                    frontMesh.receiveShadow = true;
+                    frontMesh.customDepthMaterial = depthMat;
+                    frontMesh.userData.isPhotoLayer = true;
+                    group.add(frontMesh);
+
+                    // Dense 14-Layer Shadowed Metallic Extrusion (smooth solid edge up close)
+                    const rimMat = new THREE.MeshStandardMaterial({
+                        map: tex,
+                        color: 0x4b5058,
+                        alphaTest: 0.45,
+                        roughness: 0.34,
+                        metalness: 0.72,
+                        envMapIntensity: 1.1,
+                        side: THREE.DoubleSide
+                    });
+                    const layers = 14;
+                    for (let i = 1; i <= layers; i++) {
+                        const slice = new THREE.Mesh(frontGeo, rimMat);
+                        const frac = i / layers;
+                        slice.position.z = legLen + bodyDepth * (1 - frac);
+                        const bevel = 1 - Math.abs(frac - 0.35) * 0.03;
+                        slice.scale.set(bevel, bevel, 1);
+                        slice.userData.isPhotoLayer = true;
+                        if (i === layers) {
+                            slice.castShadow = true;
+                            slice.customDepthMaterial = depthMat;
+                        }
+                        group.add(slice);
+                    }
+
+                    // Slim, Shadowed Rear Mounting Feet (tucked cleanly behind the handle silhouette)
+                    const legColor = new THREE.Color(item.avgHex || '#27272a').multiplyScalar(0.32);
+                    const legMat = new THREE.MeshStandardMaterial({
+                        color: legColor,
+                        metalness: 0.65,
+                        roughness: 0.42,
+                        envMapIntensity: 0.9
+                    });
+
+                    if (isKnob) {
+                        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0075, legLen + 0.002, 18), legMat);
+                        stem.rotation.x = Math.PI / 2;
+                        stem.position.set(0, 0, (legLen + 0.002) / 2);
+                        stem.castShadow = true;
+                        group.add(stem);
+                    } else {
+                        const postRadius = Math.max(0.0032, Math.min(0.0052, w * 0.14));
+                        const topX = (item.topXFrac || 0) * w;
+                        const botX = (item.botXFrac || 0) * w;
+                        [
+                            { x: topX, y:  h * 0.32 },
+                            { x: botX, y: -h * 0.32 }
+                        ].forEach(({ x, y }) => {
+                            const post = new THREE.Mesh(new THREE.CylinderGeometry(postRadius, postRadius * 1.1, legLen + 0.002, 14), legMat);
+                            post.rotation.x = Math.PI / 2;
+                            post.position.set(x, y, (legLen + 0.002) / 2);
+                            post.castShadow = true;
+                            group.add(post);
+                        });
+                    }
+
+                    resolve(group);
+                };
+                img.onerror = () => reject(new Error('Could not build 3D handle from photo.'));
+                img.src = item.photoDataUrl || item.photoUrl;
+            });
+        }
         function createNormalizedInstance(templateObj, targetLength, userRot, userScale, isDrawer, finishOverride, sheenMode = 'auto') {
             const root = new THREE.Group();
             const inner = templateObj.clone(true);
@@ -2182,7 +2620,17 @@
                 child.receiveShadow = true;
 
                 if (finishOverride && finishOverride !== 'original') {
-                    child.material = makeMetalMaterial(finishOverride);
+                    if (child.userData.isPhotoLayer) {
+                        const p = FINISH_PRESETS[finishOverride] || FINISH_PRESETS.gold;
+                        const cm = child.material.clone();
+                        cm.color.setHex(p.color);
+                        cm.metalness = p.metalness * 0.72;
+                        cm.roughness = p.roughness;
+                        cm.needsUpdate = true;
+                        child.material = cm;
+                    } else {
+                        child.material = makeMetalMaterial(finishOverride);
+                    }
                 } else {
                     const mats = Array.isArray(child.material) ? child.material : [child.material];
                     const clonedMats = mats.map(m => {
@@ -2208,20 +2656,71 @@
             autoAlign.add(inner);
             autoAlign.updateMatrixWorld(true);
 
-            const rawBox = new THREE.Box3().setFromObject(autoAlign);
-            const rawSize = new THREE.Vector3();
-            rawBox.getSize(rawSize);
-            const minAxis = Math.min(rawSize.x, rawSize.y, rawSize.z) || 0.001;
-            const maxAxis = Math.max(rawSize.x, rawSize.y, rawSize.z) || 1;
+           if (!templateObj.userData.skipAutoAlign) {
+                const rawBox = new THREE.Box3().setFromObject(autoAlign);
+                const rawSize = new THREE.Vector3();
+                rawBox.getSize(rawSize);
+                const minAxis = Math.min(rawSize.x, rawSize.y, rawSize.z) || 0.001;
+                const maxAxis = Math.max(rawSize.x, rawSize.y, rawSize.z) || 1;
+                const isPullHandle = (maxAxis / minAxis) > 1.5;
 
-            if (maxAxis / minAxis > 1.5) {
-                if (rawSize.x >= rawSize.y && rawSize.x >= rawSize.z) inner.rotation.z = Math.PI / 2;
-                else if (rawSize.z >= rawSize.y && rawSize.z >= rawSize.x) inner.rotation.x = Math.PI / 2;
+                if (isPullHandle) {
+                    if (rawSize.x >= rawSize.y && rawSize.x >= rawSize.z) inner.rotation.z = Math.PI / 2;
+                    else if (rawSize.z >= rawSize.y && rawSize.z >= rawSize.x) inner.rotation.x = Math.PI / 2;
+                    autoAlign.updateMatrixWorld(true);
+                    const midBox = new THREE.Box3().setFromObject(autoAlign);
+                    const midSize = new THREE.Vector3();
+                    midBox.getSize(midSize);
+                    if (midSize.x > midSize.z * 1.15) autoAlign.rotation.y = Math.PI / 2;
+                }
+
+                // Auto-flip 180° if the grip bar is on the door side (-Z) and mounting legs point outward (+Z)
                 autoAlign.updateMatrixWorld(true);
-                const midBox = new THREE.Box3().setFromObject(autoAlign);
-                const midSize = new THREE.Vector3();
-                midBox.getSize(midSize);
-                if (midSize.x > midSize.z * 1.15) autoAlign.rotation.y = Math.PI / 2;
+                const checkBox = new THREE.Box3().setFromObject(autoAlign);
+                const checkSize = new THREE.Vector3();
+                const checkCenter = new THREE.Vector3();
+                checkBox.getSize(checkSize);
+                checkBox.getCenter(checkCenter);
+
+                const tmpV = new THREE.Vector3();
+                let midZSum = 0, midZCount = 0;
+                let frontSpread = 0, frontCount = 0;
+                let backSpread = 0, backCount = 0;
+
+                autoAlign.traverse(child => {
+                    if (!child.isMesh || !child.geometry || !child.geometry.attributes.position) return;
+                    const pos = child.geometry.attributes.position;
+                    const step = Math.max(1, Math.floor(pos.count / 1200));
+                    for (let i = 0; i < pos.count; i += step) {
+                        tmpV.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld);
+                        if (isPullHandle) {
+                            // Middle 44% of height holds only the grip bar (mounting legs sit near top/bottom)
+                            if (Math.abs(tmpV.y - checkCenter.y) <= checkSize.y * 0.22) {
+                                midZSum += tmpV.z;
+                                midZCount++;
+                            }
+                        } else {
+                            // For knobs: wider head should face outward (+Z), narrower stem against door (-Z)
+                            const r = Math.hypot(tmpV.x - checkCenter.x, tmpV.y - checkCenter.y);
+                            if (tmpV.z > checkBox.max.z - checkSize.z * 0.35) {
+                                frontSpread += r; frontCount++;
+                            } else if (tmpV.z < checkBox.min.z + checkSize.z * 0.35) {
+                                backSpread += r; backCount++;
+                            }
+                        }
+                    }
+                });
+
+                if (isPullHandle && midZCount > 0) {
+                    const midAvgZ = midZSum / midZCount;
+                    if (midAvgZ < checkCenter.z - checkSize.z * 0.03) {
+                        autoAlign.rotation.y += Math.PI;
+                    }
+                } else if (!isPullHandle && frontCount > 0 && backCount > 0) {
+                    if ((backSpread / backCount) > (frontSpread / frontCount) * 1.08) {
+                        autoAlign.rotation.y += Math.PI;
+                    }
+                }
             }
 
             const orientGroup = new THREE.Group();
@@ -2252,6 +2751,11 @@
         async function getTemplateForItem(item) {
             if (item.type === 'builtin') return createBuiltInHandle(item.style, item.finish);
             if (loadedGlbCache.has(item.id)) return loadedGlbCache.get(item.id);
+            if (item.type === 'photo' || item.photoDataUrl || item.photoUrl) {
+                const grp = await createPhotoHandle3D(item);
+                loadedGlbCache.set(item.id, grp);
+                return grp;
+            }
             return new Promise((resolve, reject) => {
                 if (item.arrayBuffer) {
                     gltfLoader.parse(item.arrayBuffer.slice(0), '', (gltf) => {
@@ -2264,7 +2768,7 @@
                         resolve(gltf.scene);
                     }, undefined, reject);
                 } else {
-                    reject(new Error('Handle has no GLB data.'));
+                    reject(new Error('Handle has no 3D or photo data.'));
                 }
             });
         }
@@ -2277,8 +2781,8 @@
                 st.item.thumb = renderModelThumbnail(template);
             }
             const isDrawer = zone === 'drawer';
-            const isKnob = st.item.style === 'knob' || st.item.name.toLowerCase().includes('knob');
-            const targetLen = isKnob ? (isDrawer ? 0.044 : 0.050) : (isDrawer ? 0.165 : 0.235);
+            const isKnob = Boolean(st.item.isKnob || st.item.style === 'knob' || st.item.name.toLowerCase().includes('knob'));
+            const targetLen = isKnob ? (isDrawer ? 0.046 : 0.052) : (isDrawer ? 0.165 : 0.235);
 
             document.getElementById(`${zone}-active-name`).innerText = st.item.name;
 
@@ -2300,6 +2804,7 @@
                     mount.add(inst);
                 });
             }
+            renderer.shadowMap.needsUpdate = true;
         }
 
         // =========================================================================
@@ -2309,10 +2814,10 @@
         const STORE_NAME = 'handles';
         let customGlbHandles = [];
 
-        function normalizeHandleKey(str) {
+       function normalizeHandleKey(str) {
             return (str || '')
                 .toLowerCase()
-                .replace(/\.(glb|gltf)$/i, '')
+                .replace(/\.(glb|gltf|png|jpe?g|webp)$/i, '')
                 .replace(/[^a-z0-9]+/g, '-')
                 .replace(/^-+|-+$/g, '');
         }
@@ -2339,7 +2844,7 @@
                     req.onsuccess = () => resolve(req.result || []);
                     req.onerror = () => resolve([]);
                 });
-                const valid = all.filter(r => r && r.arrayBuffer);
+               const valid = all.filter(r => r && (r.arrayBuffer || r.photoDataUrl));
                 valid.sort((a, b) => String(b.id).localeCompare(String(a.id)));
 
                 const seen = new Set();
@@ -2436,20 +2941,27 @@
                 titleEl.textContent = item.name;
                 card.appendChild(titleEl);
 
-                if (item.type === 'custom') {
-                    const dl = document.createElement('button');
-                    dl.innerHTML = '↓';
-                    dl.title = 'Download .GLB';
-                    dl.className = 'absolute top-1.5 left-1.5 w-5 h-5 rounded bg-hatimi-gold/90 hover:bg-hatimi-gold text-[#0B192C] font-bold text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition';
-                    dl.onclick = (e) => {
-                        e.stopPropagation();
-                        const blob = new Blob([item.arrayBuffer], { type: 'model/gltf-binary' });
-                        const a = document.createElement('a');
-                        a.href = URL.createObjectURL(blob);
-                        a.download = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.glb';
-                        a.click();
-                    };
-                    card.appendChild(dl);
+               if (item.type === 'custom' || item.type === 'photo') {
+                    if (item.arrayBuffer) {
+                        const dl = document.createElement('button');
+                        dl.innerHTML = '↓';
+                        dl.title = 'Download .GLB';
+                        dl.className = 'absolute top-1.5 left-1.5 w-5 h-5 rounded bg-hatimi-gold/90 hover:bg-hatimi-gold text-[#0B192C] font-bold text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition';
+                        dl.onclick = (e) => {
+                            e.stopPropagation();
+                            const blob = new Blob([item.arrayBuffer], { type: 'model/gltf-binary' });
+                            const a = document.createElement('a');
+                            a.href = URL.createObjectURL(blob);
+                            a.download = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.glb';
+                            a.click();
+                        };
+                        card.appendChild(dl);
+                    } else {
+                        const badge = document.createElement('span');
+                        badge.textContent = '2.5D';
+                        badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-hatimi-gold/90 text-[#0B192C] font-extrabold text-[8px] leading-none';
+                        card.appendChild(badge);
+                    }
 
                     const del = document.createElement('button');
                     del.innerHTML = '&times;';
@@ -2488,7 +3000,9 @@ window.openCatalog = function(zone) {
         };
 
         window.handleGlbUpload = async function(event, targetZone = window.modalZone) {
-            const rawFiles = Array.from(event.target.files || []).filter(f => /\.(glb|gltf)$/i.test(f.name));
+            const isGlbFile = (f) => /\.(glb|gltf)$/i.test(f.name);
+            const isImgFile = (f) => /\.(png|jpe?g|webp)$/i.test(f.name) || (f.type && f.type.startsWith('image/'));
+            const rawFiles = Array.from(event.target.files || []).filter(f => isGlbFile(f) || isImgFile(f));
             if (!rawFiles.length) { event.target.value = ''; return; }
 
             const existingKeys = new Set();
@@ -2535,8 +3049,8 @@ window.openCatalog = function(zone) {
 
             let singleName = null;
             if (newFiles.length === 1 && rawFiles.length === 1) {
-                const defaultName = newFiles[0].name.replace(/\.(glb|gltf)$/i, '');
-                singleName = prompt('Name this 3D handle:', defaultName);
+                const defaultName = newFiles[0].name.replace(/\.(glb|gltf|png|jpe?g|webp)$/i, '');
+                singleName = prompt('Name this handle:', defaultName);
                 if (!singleName) { event.target.value = ''; return; }
             }
 
@@ -2546,18 +3060,34 @@ window.openCatalog = function(zone) {
                     const file = newFiles[i];
                     const name = singleName
                         ? singleName.trim()
-                        : file.name.replace(/\.(glb|gltf)$/i, '').replace(/[-_]+/g, ' ').trim();
-                    const arrayBuffer = await file.arrayBuffer();
-                    const record = {
-                        id: 'custom-' + Date.now() + '-' + i,
-                        name,
-                        fileName: file.name,
-                        type: 'custom',
-                        finish: 'original',
-                        arrayBuffer
-                    };
-                    const tpl = await getTemplateForItem(record);
-                    record.thumb = renderModelThumbnail(tpl);
+                        : file.name.replace(/\.(glb|gltf|png|jpe?g|webp)$/i, '').replace(/[-_]+/g, ' ').trim();
+
+                    let record;
+                    if (isGlbFile(file)) {
+                        const arrayBuffer = await file.arrayBuffer();
+                        record = {
+                            id: 'custom-' + Date.now() + '-' + i,
+                            name,
+                            fileName: file.name,
+                            type: 'custom',
+                            finish: 'original',
+                            arrayBuffer
+                        };
+                        const tpl = await getTemplateForItem(record);
+                        record.thumb = renderModelThumbnail(tpl);
+                    } else {
+                        const processed = await processHandlePhoto(file);
+                        record = {
+                            id: 'photo-' + Date.now() + '-' + i,
+                            name,
+                            fileName: file.name,
+                            type: 'photo',
+                            finish: 'original',
+                            ...processed
+                        };
+                        await getTemplateForItem(record);
+                    }
+
                     await saveGlbHandle(record);
                     customGlbHandles.unshift(record);
                     lastRecord = record;
@@ -2571,11 +3101,11 @@ window.openCatalog = function(zone) {
                     await rebuildZoneHandles(targetZone);
                     window.closeCatalog();
                     const skipMsg = skippedCount > 0 ? ` (skipped ${skippedCount} already uploaded)` : '';
-                    showBanner(`Added ${newFiles.length} new 3D handle(s)${skipMsg}!`);
+                    showBanner(`Added ${newFiles.length} handle(s)${skipMsg}!`);
                 }
             } catch (err) {
                 console.error(err);
-                alert('Could not load one or more .glb files.');
+                alert('Could not load one or more handle files.');
             }
             event.target.value = '';
         };
@@ -2604,7 +3134,10 @@ window.openCatalog = function(zone) {
             zoneState[zone].rot = { x: 0, y: 0, z: 0 };
             rebuildZoneHandles(zone);
         };
-
+        window.flipHandle180 = function(zone) {
+            zoneState[zone].rot.y += Math.PI;
+            rebuildZoneHandles(zone);
+        };
         window.setHandleFinish = function(zone, finishKey) {
             zoneState[zone].finish = finishKey;
             rebuildZoneHandles(zone);
@@ -2641,17 +3174,21 @@ window.openCatalog = function(zone) {
                 showBanner('Mid-Tone Laminate: Satin Gold or Matte Black hardware pairs cleanly.');
             }
         }
+window.currentMicaState = { mode: 'solid', hex: '#1e293b' };
 
         window.applySolidMica = function(hex) {
+            window.currentMicaState = { mode: 'solid', hex };
             document.getElementById('mica-color-picker').value = hex;
             micaMaterial.map = null;
             micaMaterial.color.set(hex);
             micaMaterial.needsUpdate = true;
             const c = new THREE.Color(hex);
             adaptRoomMood(c.r * 255, c.g * 255, c.b * 255);
+            if (window.renderHdStudio) window.renderHdStudio();
         };
 
         window.applyWoodPreset = function(kind) {
+            window.currentMicaState = { mode: kind, hex: kind === 'walnut' ? '#5c3a21' : '#c9a679' };
             const tex = kind === 'walnut'
                 ? createWoodTexture('#5c3a21', '#2e1a0d', false)
                 : createWoodTexture('#c9a679', '#8b6840', false);
@@ -2661,6 +3198,7 @@ window.openCatalog = function(zone) {
             micaMaterial.needsUpdate = true;
             if (kind === 'walnut') adaptRoomMood(80, 52, 30);
             else adaptRoomMood(195, 160, 115);
+            if (window.renderHdStudio) window.renderHdStudio();
         };
 
         let micaCamStream = null;
@@ -3156,7 +3694,531 @@ function syncAppHeight() {
 
             renderer.render(scene, camera);
         }
+        // =========================================================================
+        // 8. HD PHOTOREALISTIC HANDLE STUDIO (TRUE-TO-SCALE + 3-LAYER SHADOWS)
+        // =========================================================================
+        const hdState = {
+            open: false,
+            compare: false,
+            activeSlot: 'A',
+            zoom: 'full',
+            micaFinish: 'satin',
+            shadowDepth: 1.0,
+            mirrorPair: true,
+            lightDir: 1, // 1 = left-to-right light, -1 = right-to-left light
+            sizeMm: 224,
+            sizeText: '8" (224mm)',
+            slotA: null,
+            slotB: null
+        };
 
+        const hdImageCache = new Map();
+
+        function getHdImage(item) {
+            if (!item || (!item.photoDataUrl && !item.photoUrl)) return null;
+            const key = item.id || item.photoDataUrl;
+            const cached = hdImageCache.get(key);
+            if (cached) return cached.complete ? cached : null;
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => window.renderHdStudio();
+            img.src = item.photoDataUrl || item.photoUrl;
+            hdImageCache.set(key, img);
+            return null;
+        }
+
+        function getAllPhotoHandles() {
+            const hostedPhotos = HOSTED_GLB_HANDLES.filter(h => h.photoUrl || h.photoDataUrl);
+            const savedPhotos = customGlbHandles.filter(h => h.type === 'photo' || h.photoDataUrl);
+            return [...savedPhotos, ...hostedPhotos];
+        }
+
+        function renderHdPhotoGrid() {
+            const grid = document.getElementById('hd-photo-grid');
+            const countEl = document.getElementById('hd-photo-count');
+            if (!grid) return;
+            const items = getAllPhotoHandles();
+            countEl.textContent = `${items.length} saved`;
+            grid.innerHTML = '';
+
+            if (!items.length) {
+                grid.innerHTML = `<div class="col-span-3 text-[10px] text-slate-400 text-center py-4 leading-relaxed">Tap <b class="text-hatimi-gold">+ Add Photo</b> to upload a front photo of your shop handle on white paper.</div>`;
+                return;
+            }
+
+            const curItem = hdState.activeSlot === 'A' ? hdState.slotA : hdState.slotB;
+
+            items.forEach(item => {
+                const isSelected = curItem && curItem.id === item.id;
+                const card = document.createElement('div');
+                card.className = `relative rounded-lg p-1.5 flex flex-col items-center cursor-pointer border transition ${isSelected ? 'border-hatimi-gold bg-amber-400/15' : 'border-white/10 bg-black/40 hover:border-white/30'}`;
+                card.onclick = () => {
+                    if (hdState.activeSlot === 'A') hdState.slotA = item;
+                    else hdState.slotB = item;
+                    if (item.isKnob) {
+                        hdState.sizeMm = 42;
+                        hdState.sizeText = 'Knob';
+                        document.getElementById('hd-size-label').textContent = 'Knob';
+                    }
+                    renderHdPhotoGrid();
+                    window.renderHdStudio();
+                };
+
+                card.innerHTML = `
+                    <img src="${item.thumb || item.photoDataUrl || item.photoUrl}" class="w-11 h-11 object-contain bg-white rounded p-0.5">
+                    <span class="text-[9px] font-semibold text-slate-200 truncate w-full text-center mt-1">${item.name}</span>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        window.openHdStudio = function() {
+            const modal = document.getElementById('hd-studio-modal');
+            if (!modal) return;
+            const photos = getAllPhotoHandles();
+            if (!hdState.slotA && photos.length > 0) hdState.slotA = photos[0];
+            if (!hdState.slotB && photos.length > 1) hdState.slotB = photos[1];
+            else if (!hdState.slotB && photos.length > 0) hdState.slotB = photos[0];
+
+            hdState.open = true;
+            modal.classList.remove('hidden');
+            pushOverlayHistory('hdstudio');
+            renderHdPhotoGrid();
+            setTimeout(() => window.renderHdStudio(), 30);
+        };
+
+        window.closeHdStudio = function(fromPopstate = false) {
+            const modal = document.getElementById('hd-studio-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            hdState.open = false;
+            modal.classList.add('hidden');
+            if (!fromPopstate) popOverlayHistory('hdstudio');
+        };
+
+        window.setHdZoom = function(mode) {
+            hdState.zoom = mode;
+            const f = document.getElementById('hd-zoom-full');
+            const c = document.getElementById('hd-zoom-close');
+            if (f && c) {
+                f.className = mode === 'full' ? 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-hatimi-gold text-[#071120] transition' : 'px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:text-white transition';
+                c.className = mode === 'closeup' ? 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-hatimi-gold text-[#071120] transition' : 'px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:text-white transition';
+            }
+            window.renderHdStudio();
+        };
+
+        window.setHdCompareMode = function(isCompare) {
+            hdState.compare = isCompare;
+            document.getElementById('hd-slot-bar')?.classList.toggle('hidden', !isCompare);
+            const sBtn = document.getElementById('hd-mode-single');
+            const cBtn = document.getElementById('hd-mode-compare');
+            if (sBtn && cBtn) {
+                sBtn.className = !isCompare ? 'flex-1 py-1.5 rounded-md text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120] transition' : 'flex-1 py-1.5 rounded-md text-[10.5px] font-bold text-slate-300 hover:text-white transition';
+                cBtn.className = isCompare ? 'flex-1 py-1.5 rounded-md text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120] transition' : 'flex-1 py-1.5 rounded-md text-[10.5px] font-bold text-slate-300 hover:text-white transition';
+            }
+            if (!isCompare) hdState.activeSlot = 'A';
+            renderHdPhotoGrid();
+            window.renderHdStudio();
+        };
+
+        window.setHdActiveSlot = function(slot) {
+            hdState.activeSlot = slot;
+            const a = document.getElementById('hd-slot-a');
+            const b = document.getElementById('hd-slot-b');
+            if (a && b) {
+                a.className = slot === 'A' ? 'py-1.5 rounded-lg text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120]' : 'py-1.5 rounded-lg text-[10.5px] font-semibold text-slate-200 hover:bg-white/10';
+                b.className = slot === 'B' ? 'py-1.5 rounded-lg text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120]' : 'py-1.5 rounded-lg text-[10.5px] font-semibold text-slate-200 hover:bg-white/10';
+            }
+            renderHdPhotoGrid();
+        };
+
+        window.setHdHandleSize = function(mm, label) {
+            hdState.sizeMm = mm;
+            hdState.sizeText = label;
+            const lbl = document.getElementById('hd-size-label');
+            if (lbl) lbl.textContent = label;
+            document.querySelectorAll('.hd-size-btn').forEach(btn => {
+                const match = btn.getAttribute('onclick')?.includes(`(${mm},`);
+                btn.className = match
+                    ? 'hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-amber-400/20 border border-hatimi-gold text-[#f3d06b]'
+                    : 'hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10';
+            });
+            window.renderHdStudio();
+        };
+
+        window.setHdMicaFinish = function(fin) {
+            hdState.micaFinish = fin;
+            ['matte', 'satin', 'glossy'].forEach(k => {
+                document.getElementById('hd-mica-' + k)?.classList.toggle('is-active', k === fin);
+            });
+            window.renderHdStudio();
+        };
+
+        window.setHdShadowDepth = function(val) {
+            hdState.shadowDepth = parseFloat(val);
+            window.renderHdStudio();
+        };
+
+        window.toggleHdMirrorPair = function() {
+            hdState.mirrorPair = !hdState.mirrorPair;
+            const btn = document.getElementById('hd-mirror-btn');
+            if (btn) btn.textContent = `Mirror Pair: ${hdState.mirrorPair ? 'ON' : 'OFF'}`;
+            window.renderHdStudio();
+        };
+
+        window.toggleHdLightSide = function() {
+            hdState.lightDir *= -1;
+            const btn = document.getElementById('hd-light-btn');
+            if (btn) btn.innerHTML = hdState.lightDir === 1 ? 'Light: Left &#8594;' : '&#8592; Light: Right';
+            window.renderHdStudio();
+        };
+
+        window.uploadHdHandlePhotos = async function(event) {
+            const files = Array.from(event.target.files || []).filter(f => /\.(png|jpe?g|webp)$/i.test(f.name) || f.type.startsWith('image/'));
+            if (!files.length) { event.target.value = ''; return; }
+            try {
+                let lastRec = null;
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const name = files.length === 1
+                        ? (prompt('Enter Handle Code / Name:', file.name.replace(/\.(png|jpe?g|webp)$/i, '')) || file.name.replace(/\.(png|jpe?g|webp)$/i, '')).trim()
+                        : file.name.replace(/\.(png|jpe?g|webp)$/i, '').replace(/[-_]+/g, ' ').trim();
+                    const processed = await processHandlePhoto(file);
+                    const rec = {
+                        id: 'photo-' + Date.now() + '-' + i,
+                        name,
+                        fileName: file.name,
+                        type: 'photo',
+                        finish: 'original',
+                        ...processed
+                    };
+                    await saveGlbHandle(rec);
+                    customGlbHandles.unshift(rec);
+                    lastRec = rec;
+                }
+                if (lastRec) {
+                    if (hdState.activeSlot === 'A') hdState.slotA = lastRec;
+                    else hdState.slotB = lastRec;
+                    if (!hdState.slotB) hdState.slotB = lastRec;
+                    renderHdPhotoGrid();
+                    window.renderHdStudio();
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Could not process one or more handle photos.');
+            }
+            event.target.value = '';
+        };
+
+        // Draws a realistic handle with 3-Layer Shadow Physics (Ambient Occlusion + Cast Shadow + Crisp Photo)
+        function drawPhotorealisticHandle(ctx, item, cx, cy, lengthPx, isHorizontal, flipX, zoomScale) {
+            const img = getHdImage(item);
+            if (!img) return;
+            const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+            const h = lengthPx;
+            const w = h * aspect;
+            const sDepth = hdState.shadowDepth;
+            const lDir = hdState.lightDir;
+
+            const drawTransformed = () => {
+                ctx.save();
+                ctx.translate(cx, cy);
+                if (isHorizontal) ctx.rotate(-Math.PI / 2);
+                if (flipX) ctx.scale(-1, 1);
+                ctx.drawImage(img, -w / 2, -h / 2, w, h);
+                ctx.restore();
+            };
+
+            // Pass 1: Long soft cast shadow (simulates 25mm standoff projection off laminate)
+            ctx.save();
+            ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(0.62, 0.34 * sDepth)})`;
+            ctx.shadowBlur = 13 * zoomScale * sDepth;
+            ctx.shadowOffsetX = 9 * lDir * zoomScale * sDepth;
+            ctx.shadowOffsetY = 10 * zoomScale * sDepth;
+            drawTransformed();
+            ctx.restore();
+
+            // Pass 2: Tight dark contact / ambient occlusion shadow near mounting feet
+            ctx.save();
+            ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(0.75, 0.48 * sDepth)})`;
+            ctx.shadowBlur = 4 * zoomScale * sDepth;
+            ctx.shadowOffsetX = 2.5 * lDir * zoomScale * sDepth;
+            ctx.shadowOffsetY = 3.5 * zoomScale * sDepth;
+            drawTransformed();
+            ctx.restore();
+
+            // Pass 3: Razor-sharp untouched real product photo on top
+            ctx.save();
+            ctx.shadowColor = 'transparent';
+            drawTransformed();
+            ctx.restore();
+        }
+
+        function paintHdWardrobeScene(ctx, cw, ch, isExport = false) {
+            const mica = window.currentMicaState || { mode: 'solid', hex: '#1e293b' };
+
+            // 1. Studio Wall & Floor Backdrop
+            const wallGrad = ctx.createLinearGradient(0, 0, 0, ch);
+            wallGrad.addColorStop(0, '#eef2f6');
+            wallGrad.addColorStop(0.84, '#dde3ec');
+            wallGrad.addColorStop(1, '#c9d2de');
+            ctx.fillStyle = wallGrad;
+            ctx.fillRect(0, 0, cw, ch);
+
+            const zoomFactor = (hdState.zoom === 'closeup' && !isExport) ? 2.15 : 1.0;
+
+            ctx.save();
+            if (zoomFactor > 1) {
+                ctx.translate(cw / 2, ch * 0.48);
+                ctx.scale(zoomFactor, zoomFactor);
+                ctx.translate(-cw / 2, -ch * 0.44);
+            }
+
+            // Wardrobe proportion: 2134mm (7ft) tall x 1860mm wide
+            const marginY = isExport ? ch * 0.08 : ch * 0.07;
+            const wH = ch - marginY * 2.15;
+            const wW = Math.min(cw * 0.86, wH * 0.90);
+            const wx = (cw - wW) / 2;
+            const wy = marginY;
+            const pxPerMm = wH / 2134;
+
+            // Warm wooden showroom floor beneath wardrobe
+            const floorY = wy + wH;
+            const floorGrad = ctx.createLinearGradient(0, floorY, 0, ch);
+            floorGrad.addColorStop(0, '#9c7b59');
+            floorGrad.addColorStop(1, '#785a3d');
+            ctx.fillStyle = floorGrad;
+            ctx.fillRect(0, floorY, cw, ch - floorY);
+
+            // Soft wall shadow behind wardrobe carcass
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = 28;
+            ctx.shadowOffsetY = 10;
+            ctx.fillStyle = '#0c1017';
+            ctx.fillRect(wx - 4, wy - 4, wW + 8, wH + 4);
+            ctx.restore();
+
+            // Helper: Paint a single shutter/drawer panel with synchronized laminate & realistic finish
+            const drawMicaPanel = (x, y, pw, ph) => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(x, y, pw, ph);
+                ctx.clip();
+
+                ctx.fillStyle = mica.hex || '#1e293b';
+                ctx.fillRect(x, y, pw, ph);
+
+                // Subtle vertical wood grain if Walnut or Oak is active
+                if (mica.mode === 'walnut' || mica.mode === 'oak') {
+                    ctx.fillStyle = mica.mode === 'walnut' ? 'rgba(30,14,5,0.12)' : 'rgba(120,85,40,0.10)';
+                    for (let gx = x; gx < x + pw; gx += 7) {
+                        const stripeW = ((gx * 13) % 4) + 1;
+                        ctx.fillRect(gx, y, stripeW, ph);
+                    }
+                }
+
+                // Studio directional lighting gradient across panel
+                const lightGrad = ctx.createLinearGradient(
+                    hdState.lightDir === 1 ? x : x + pw, y,
+                    hdState.lightDir === 1 ? x + pw : x, y + ph
+                );
+                if (hdState.micaFinish === 'matte') {
+                    lightGrad.addColorStop(0, 'rgba(255,255,255,0.06)');
+                    lightGrad.addColorStop(1, 'rgba(0,0,0,0.12)');
+                } else if (hdState.micaFinish === 'satin') {
+                    lightGrad.addColorStop(0, 'rgba(255,255,255,0.13)');
+                    lightGrad.addColorStop(0.5, 'rgba(255,255,255,0.02)');
+                    lightGrad.addColorStop(1, 'rgba(0,0,0,0.16)');
+                } else {
+                    lightGrad.addColorStop(0, 'rgba(255,255,255,0.26)');
+                    lightGrad.addColorStop(0.32, 'rgba(255,255,255,0.04)');
+                    lightGrad.addColorStop(0.60, 'rgba(255,255,255,0.12)');
+                    lightGrad.addColorStop(1, 'rgba(0,0,0,0.22)');
+                }
+                ctx.fillStyle = lightGrad;
+                ctx.fillRect(x, y, pw, ph);
+
+                // Crisp 1px top/left architectural bevel highlight
+                ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x + 0.5, y + 0.5, pw - 1, ph - 1);
+                ctx.restore();
+            };
+
+            const gap = Math.max(2, wW * 0.0045);
+            const plinthH = wH * 0.045;
+            const drawerRowH = wH * 0.125;
+            const doorH = wH - plinthH - drawerRowH * 2 - gap * 4;
+            const doorW = (wW - gap * 5) / 4;
+            const bayW = doorW * 2 + gap;
+
+            // Plinth
+            ctx.fillStyle = '#0c1017';
+            ctx.fillRect(wx, wy + wH - plinthH, wW, plinthH);
+
+            // 4 Wardrobe Doors
+            const doorXs = [
+                wx + gap,
+                wx + gap * 2 + doorW,
+                wx + gap * 3 + doorW * 2,
+                wx + gap * 4 + doorW * 3
+            ];
+            doorXs.forEach(dx => drawMicaPanel(dx, wy + gap, doorW, doorH));
+
+            // 4 Bottom Drawers (2 left bay, 2 right bay)
+            const drawerY1 = wy + gap * 2 + doorH;
+            const drawerY2 = drawerY1 + drawerRowH + gap;
+            const leftBayX = wx + gap;
+            const rightBayX = wx + gap * 3 + doorW * 2;
+            [leftBayX, rightBayX].forEach(bx => {
+                drawMicaPanel(bx, drawerY1, bayW, drawerRowH);
+                drawMicaPanel(bx, drawerY2, bayW, drawerRowH);
+            });
+
+            // Mount Real Handle Photos at True-to-Scale Proportions
+            const itemLeftBay = hdState.slotA;
+            const itemRightBay = hdState.compare ? (hdState.slotB || hdState.slotA) : hdState.slotA;
+
+            const doorHandleLen = hdState.sizeMm * pxPerMm;
+            const drawerHandleLen = (hdState.sizeMm <= 60 ? hdState.sizeMm : Math.min(hdState.sizeMm, 224)) * pxPerMm;
+            const doorHandleY = wy + gap + doorH * 0.56;
+            const edgeInset = Math.max(16, doorW * 0.14);
+
+            // Left Bay Door Pair (Doors 1 & 2)
+            if (itemLeftBay) {
+                drawPhotorealisticHandle(ctx, itemLeftBay, doorXs[0] + doorW - edgeInset, doorHandleY, doorHandleLen, false, false, zoomFactor);
+                drawPhotorealisticHandle(ctx, itemLeftBay, doorXs[1] + edgeInset, doorHandleY, doorHandleLen, false, hdState.mirrorPair, zoomFactor);
+                drawPhotorealisticHandle(ctx, itemLeftBay, leftBayX + bayW / 2, drawerY1 + drawerRowH / 2, drawerHandleLen, !itemLeftBay.isKnob, false, zoomFactor);
+                drawPhotorealisticHandle(ctx, itemLeftBay, leftBayX + bayW / 2, drawerY2 + drawerRowH / 2, drawerHandleLen, !itemLeftBay.isKnob, false, zoomFactor);
+            }
+
+            // Right Bay Door Pair (Doors 3 & 4)
+            if (itemRightBay) {
+                drawPhotorealisticHandle(ctx, itemRightBay, doorXs[2] + doorW - edgeInset, doorHandleY, doorHandleLen, false, false, zoomFactor);
+                drawPhotorealisticHandle(ctx, itemRightBay, doorXs[3] + edgeInset, doorHandleY, doorHandleLen, false, hdState.mirrorPair, zoomFactor);
+                drawPhotorealisticHandle(ctx, itemRightBay, rightBayX + bayW / 2, drawerY1 + drawerRowH / 2, drawerHandleLen, !itemRightBay.isKnob, false, zoomFactor);
+                drawPhotorealisticHandle(ctx, itemRightBay, rightBayX + bayW / 2, drawerY2 + drawerRowH / 2, drawerHandleLen, !itemRightBay.isKnob, false, zoomFactor);
+            }
+
+            // Compare A / B Floating Labels on Wardrobe Top
+            if (hdState.compare) {
+                const drawBayTag = (bx, text) => {
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(7, 17, 32, 0.88)';
+                    ctx.strokeStyle = '#D4AF37';
+                    ctx.lineWidth = 1.5;
+                    drawRoundRect(ctx, bx + bayW * 0.12, wy + gap + 14, bayW * 0.76, 26, 13);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#f3d06b';
+                    ctx.font = '800 11px "Segoe UI", Arial, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(text, bx + bayW / 2, wy + gap + 31, bayW * 0.7);
+                    ctx.restore();
+                };
+                drawBayTag(leftBayX,  `OPTION A: ${itemLeftBay ? itemLeftBay.name : 'Select Handle'}`);
+                drawBayTag(rightBayX, `OPTION B: ${itemRightBay ? itemRightBay.name : 'Select Handle'}`);
+            }
+
+            ctx.restore();
+
+            // Update floating bottom stage caption
+            if (!isExport) {
+                const cap = document.getElementById('hd-stage-caption');
+                if (cap) {
+                    if (!itemLeftBay) {
+                        cap.textContent = 'Tap "+ Add Photo" to preview your real shop handle true-to-scale';
+                    } else if (hdState.compare) {
+                        cap.textContent = `A: ${itemLeftBay.name}  vs  B: ${itemRightBay ? itemRightBay.name : '—'}  •  ${hdState.sizeText}`;
+                    } else {
+                        cap.textContent = `${itemLeftBay.name}  •  ${hdState.sizeText}  •  ${hdState.micaFinish.toUpperCase()} MICA`;
+                    }
+                }
+            }
+        }
+
+        window.renderHdStudio = function() {
+            if (!hdState.open) return;
+            const wrap = document.getElementById('hd-stage-wrap');
+            const canvas = document.getElementById('hd-studio-canvas');
+            if (!wrap || !canvas) return;
+            const cw = wrap.clientWidth, ch = wrap.clientHeight;
+            if (!cw || !ch) return;
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.round(cw * dpr);
+            canvas.height = Math.round(ch * dpr);
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            paintHdWardrobeScene(ctx, cw, ch, false);
+        };
+
+        new ResizeObserver(() => {
+            if (hdState.open) window.renderHdStudio();
+        }).observe(document.getElementById('hd-stage-wrap'));
+
+        window.shareHdCustomerPreview = async function() {
+            const expCanvas = document.createElement('canvas');
+            expCanvas.width = 1600;
+            expCanvas.height = 1080;
+            const ctx = expCanvas.getContext('2d');
+
+            // Render high-res wardrobe scene in upper 960px
+            paintHdWardrobeScene(ctx, 1600, 960, true);
+
+            // Branded Hatimi Hardware Footer Strip
+            ctx.fillStyle = '#071120';
+            ctx.fillRect(0, 960, 1600, 120);
+            ctx.fillStyle = '#D4AF37';
+            ctx.fillRect(0, 960, 1600, 4);
+
+            drawHatimiBrandLogo(ctx, 78, 1022, 34, true);
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 28px "Segoe UI", Arial, sans-serif';
+            ctx.fillText('HATIMI HARDWARE', 130, 1015);
+            ctx.fillStyle = '#f3d06b';
+            ctx.font = '700 16px "Segoe UI", Arial, sans-serif';
+            ctx.fillText('124, Subhash Path, Barnagar (M.P.)  •  +91 81095 39453', 130, 1044);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
+            const selText = hdState.compare
+                ? `A: ${hdState.slotA?.name || '—'}   |   B: ${hdState.slotB?.name || '—'}`
+                : `Selected Handle: ${hdState.slotA?.name || 'Custom Handle'}`;
+            ctx.fillText(selText, 1555, 1015);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '600 17px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(`Size: ${hdState.sizeText}   •   Laminate: ${(window.currentMicaState?.hex || '#1E293B').toUpperCase()} (${hdState.micaFinish})`, 1555, 1044);
+
+            expCanvas.toBlob(async (blob) => {
+                if (!blob) return;
+                const fileName = `Hatimi-Hardware-Preview-${(hdState.slotA?.name || 'Handle').replace(/[^a-z0-9]+/gi, '-')}.png`;
+                const file = new File([blob], fileName, { type: 'image/png' });
+
+                // Native Android/Mobile WhatsApp Share Sheet if supported
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            title: 'Hatimi Hardware Wardrobe Preview',
+                            text: `Hatimi Hardware Preview — ${selText} (${hdState.sizeText})`,
+                            files: [file]
+                        });
+                        return;
+                    } catch {}
+                }
+
+                // Desktop / fallback instant PNG download
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = fileName;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                showBanner('Branded Hatimi Hardware preview saved!');
+            }, 'image/png');
+        };
         // Boot: auto-load models/ from catalog.json and mount first handle
         (async () => {
             camera.position.set(0.45, 1.48, 2.02);
