@@ -311,7 +311,7 @@
     </div>
 
     <!-- FULL-SCREEN 3D WEBGL SHOWROOM VIEWPORT -->
-    <div id="viewport" class="w-full h-full relative bg-slate-950 overflow-hidden">
+   <div id="viewport" class="fixed inset-0 w-screen h-[100dvh] bg-slate-950 overflow-hidden">
 
         <!-- Slim Floating Brand Pill (Top-Left) -->
         <div id="brand-badge" class="absolute top-3.5 left-3.5 z-20 flex items-center gap-2.5 bg-[#071120]/75 backdrop-blur-md border border-white/15 rounded-xl px-3 py-2 shadow-xl pointer-events-none">
@@ -2309,12 +2309,14 @@
        // =========================================================================
         // 1-PHOTO TO 3D HANDLE ENGINE (BACKGROUND CUTOUT + 3D DEPTH + STANDOFFS)
         // =========================================================================
-        function processHandlePhoto(file) {
+       function processHandlePhoto(fileOrUrl) {
             return new Promise((resolve, reject) => {
-                const url = URL.createObjectURL(file);
+                const isUrl = typeof fileOrUrl === 'string';
+                const url = isUrl ? fileOrUrl : URL.createObjectURL(fileOrUrl);
                 const img = new Image();
+                img.crossOrigin = 'anonymous';
                 img.onload = () => {
-                    URL.revokeObjectURL(url);
+                    if (!isUrl) URL.revokeObjectURL(url);
                     const maxWork = 640;
                     const scale = Math.min(1, maxWork / Math.max(img.naturalWidth, img.naturalHeight));
                     const w = Math.max(16, Math.round(img.naturalWidth * scale));
@@ -2498,7 +2500,7 @@
                     });
                 };
                 img.onerror = () => {
-                    URL.revokeObjectURL(url);
+                    if (!isUrl) URL.revokeObjectURL(url);
                     reject(new Error('Could not read handle image.'));
                 };
                 img.src = url;
@@ -3714,15 +3716,35 @@ function syncAppHeight() {
 
         const hdImageCache = new Map();
 
+        const hdProcessingSet = new Set();
+
         function getHdImage(item) {
             if (!item || (!item.photoDataUrl && !item.photoUrl)) return null;
-            const key = item.id || item.photoDataUrl;
+            const key = item.id || item.photoUrl || item.photoDataUrl;
+
+            if (item.photoUrl && !item.photoDataUrl) {
+                if (!hdProcessingSet.has(key)) {
+                    hdProcessingSet.add(key);
+                    processHandlePhoto(item.photoUrl).then((processed) => {
+                        Object.assign(item, processed);
+                        hdProcessingSet.delete(key);
+                        renderHdPhotoGrid();
+                        window.renderHdStudio();
+                    }).catch(() => {
+                        item.photoDataUrl = item.photoUrl;
+                        hdProcessingSet.delete(key);
+                        window.renderHdStudio();
+                    });
+                }
+                return null;
+            }
+
             const cached = hdImageCache.get(key);
             if (cached) return cached.complete ? cached : null;
             const img = new Image();
             img.crossOrigin = 'anonymous';
             img.onload = () => window.renderHdStudio();
-            img.src = item.photoDataUrl || item.photoUrl;
+            img.src = item.photoDataUrl;
             hdImageCache.set(key, img);
             return null;
         }
@@ -4228,9 +4250,10 @@ function syncAppHeight() {
             syncControlHighlights('drawer');
             await loadHostedCatalogJson();
             customGlbHandles = await loadSavedGlbHandles();
-            if (HOSTED_GLB_HANDLES.length > 0) {
-                zoneState.door.item = HOSTED_GLB_HANDLES[0];
-                zoneState.drawer.item = HOSTED_GLB_HANDLES[0];
+           const firstGlb = HOSTED_GLB_HANDLES.find(h => h.url && !h.photoUrl);
+            if (firstGlb) {
+                zoneState.door.item = firstGlb;
+                zoneState.drawer.item = firstGlb;
             }
             await rebuildZoneHandles('door');
             await rebuildZoneHandles('drawer');

@@ -1,0 +1,43 @@
+[
+    {
+        "id":  "hosted-photo-r-217-black",
+        "name":  "r 217 black",
+        "fileName":  "r-217-black.png",
+        "type":  "photo",
+        "finish":  "original",
+        "photoUrl":  "./photos/r-217-black.png",
+        "thumb":  "./photos/r-217-black.png"
+    },
+    {
+        "id":  "hosted-glb-e-1299-black",
+        "name":  "e 1299 black",
+        "fileName":  "e-1299-black.glb",
+        "type":  "hosted",
+        "finish":  "original",
+        "url":  "./models/e-1299-black.glb"
+    },
+    {
+        "id":  "hosted-glb-e-1299-blackrosegold",
+        "name":  "e 1299 blackrosegold",
+        "fileName":  "e-1299-blackrosegold.glb",
+        "type":  "hosted",
+        "finish":  "original",
+        "url":  "./models/e-1299-blackrosegold.glb"
+    },
+    {
+        "id":  "hosted-glb-e-a-8-pvdgold",
+        "name":  "e a 8 pvdgold",
+        "fileName":  "e-a-8-pvdgold.glb",
+        "type":  "hosted",
+        "finish":  "original",
+        "url":  "./models/e-a-8-pvdgold.glb"
+    },
+    {
+        "id":  "hosted-glb-e-apsp-302-black",
+        "name":  "e apsp 302 black",
+        "fileName":  "e-apsp-302-black.glb",
+        "type":  "hosted",
+        "finish":  "original",
+        "url":  "./models/e-apsp-302-black.glb"
+    }
+]
