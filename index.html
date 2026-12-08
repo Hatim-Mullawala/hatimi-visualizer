@@ -2242,22 +2242,26 @@
         gltfLoader.setDRACOLoader(dracoLoader);
         const loadedGlbCache = new Map();
 
-        let _thumbRenderer = null;
+       let _thumbRenderer = null;
+        let _thumbEnv = null;
         function renderModelThumbnail(templateObj) {
             try {
                 if (!_thumbRenderer) {
-                    _thumbRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+                    _thumbRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
                     _thumbRenderer.setSize(220, 220);
                     _thumbRenderer.toneMapping = THREE.ACESFilmicToneMapping;
                     _thumbRenderer.toneMappingExposure = 1.15;
+                    const thumbPmrem = new THREE.PMREMGenerator(_thumbRenderer);
+                    _thumbEnv = thumbPmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+                    thumbPmrem.dispose();
                 }
                 const tScene = new THREE.Scene();
                 tScene.background = new THREE.Color(0xf8fafc);
-                tScene.environment = scene.environment;
+                tScene.environment = _thumbEnv;
                 tScene.environmentIntensity = 1.05;
 
-                tScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.9));
-                const dir = new THREE.DirectionalLight(0xfff8eb, 1.6);
+                tScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.95));
+                const dir = new THREE.DirectionalLight(0xfff8eb, 1.65);
                 dir.position.set(2, 3, 4);
                 tScene.add(dir);
 
