@@ -210,7 +210,14 @@
             overflow: hidden;
             touch-action: none;
         }
-        #viewport, #viewport canvas { touch-action: none; }
+        #viewport {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: var(--app-h, 100dvh);
+            touch-action: none;
+        }
+        #viewport canvas { touch-action: none; }
 
         /* Smooth vertical touch scrolling inside drawers & modals */
         #studio-scroll-body,
@@ -436,6 +443,9 @@
                             <input type="file" accept=".glb,.gltf,image/png,image/jpeg,image/webp" multiple class="hidden" onchange="handleGlbUpload(event, 'door')">
                         </label>
                     </div>
+                    <button onclick="openSlidingConcealedPicker()" class="mt-2 w-full py-2 px-3 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/35 text-[11px] font-bold text-amber-200 transition">
+                        Fit Concealed Handle on Sliding Doors &#8594;
+                    </button>
                 </div>
 
                 <div class="studio-card">
@@ -672,13 +682,19 @@
 
         <!-- RIGHT: COMPACT SCROLLABLE STUDIO CONTROLS -->
         <div class="w-full sm:w-[295px] md:w-[335px] h-[46%] sm:h-full studio-glass border-t sm:border-t-0 sm:border-l border-amber-400/25 flex flex-col shrink-0">
-            <!-- Top Bar -->
-            <div class="shrink-0 flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/10">
-                <div class="flex bg-black/50 border border-white/10 rounded-lg p-0.5 flex-1">
-                    <button id="hd-mode-single" onclick="setHdCompareMode(false)" class="flex-1 py-1.5 rounded-md text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120] transition">Single</button>
-                    <button id="hd-mode-compare" onclick="setHdCompareMode(true)" class="flex-1 py-1.5 rounded-md text-[10.5px] font-bold text-slate-300 hover:text-white transition">Compare A / B</button>
+<!-- Top Bar: Wardrobe Type (Hinged / Sliding) + Single / Compare -->
+            <div class="shrink-0 px-3.5 py-2.5 border-b border-white/10 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex bg-black/50 border border-white/10 rounded-lg p-0.5 flex-1">
+                        <button id="hd-wardrobe-hinged" onclick="setHdWardrobeType('hinged')" class="flex-1 py-1.5 rounded-md text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120] transition">Hinged Doors</button>
+                        <button id="hd-wardrobe-sliding" onclick="setHdWardrobeType('sliding')" class="flex-1 py-1.5 rounded-md text-[10.5px] font-bold text-slate-300 hover:text-white transition">Sliding (Concealed)</button>
+                    </div>
+                    <button onclick="closeHdStudio()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-hatimi-gold hover:text-[#071120] text-white flex items-center justify-center text-lg leading-none shrink-0 transition" title="Back to 3D Room">&times;</button>
                 </div>
-                <button onclick="closeHdStudio()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-hatimi-gold hover:text-[#071120] text-white flex items-center justify-center text-lg leading-none shrink-0 transition" title="Back to 3D Room">&times;</button>
+                <div class="flex bg-black/50 border border-white/10 rounded-lg p-0.5">
+                    <button id="hd-mode-single" onclick="setHdCompareMode(false)" class="flex-1 py-1 rounded-md text-[10px] font-extrabold bg-white/15 text-white transition">Single</button>
+                    <button id="hd-mode-compare" onclick="setHdCompareMode(true)" class="flex-1 py-1 rounded-md text-[10px] font-bold text-slate-400 hover:text-white transition">Compare A / B</button>
+                </div>
             </div>
 
             <!-- Scrollable Body -->
@@ -756,12 +772,82 @@
                         <button id="hd-mirror-btn" onclick="toggleHdMirrorPair()" class="py-1.5 px-2 rounded-lg bg-amber-400/15 border border-amber-400/50 text-[10px] font-bold text-amber-200 transition">Mirror Pair: ON</button>
                         <button id="hd-light-btn" onclick="toggleHdLightSide()" class="py-1.5 px-2 rounded-lg bg-white/5 border border-white/15 text-[10px] font-semibold text-slate-200 transition">Light: Left &#8594;</button>
                     </div>
+                   <div id="hd-frontface-wrap" class="hidden grid grid-cols-2 gap-1.5">
+                        <button id="hd-frontface-btn" onclick="toggleHdAutoFrontFace()" class="py-1.5 px-2 rounded-lg bg-amber-400/15 border border-amber-400/50 text-[10px] font-bold text-amber-200 transition">
+                            Auto Flat: ON
+                        </button>
+                        <button onclick="openHdFlattenModal()" class="py-1.5 px-2 rounded-lg bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] text-[10px] font-extrabold shadow transition active:scale-95">
+                            Adjust 4 Corners
+                        </button>
+                    </div>
                 </div>
-
+                <!-- Fit Selected Concealed Handle Flush on the 3D Sliding Wardrobe -->
+                <button id="hd-apply-3d-sliding" onclick="applyConcealedTo3DSliding()" class="hidden w-full py-2 px-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-hatimi-gold/70 text-[#f3d06b] font-extrabold text-[11px] flex items-center justify-center gap-2 active:scale-95 transition">
+                    <span>Fit Flush on 3D Sliding Doors</span>
+                </button>
                 <!-- Share / Download Branded Customer Preview -->
                 <button onclick="shareHdCustomerPreview()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs flex items-center justify-center gap-2 active:scale-95 transition">
                     <span>Save / Share Customer Preview</span>
                 </button>
+            </div>
+        </div>
+    </div>
+    <!-- 4-CORNER FRONT-FACE PERSPECTIVE FLATTENER (WORKS FOR ALL CONCEALED HANDLES & ANGLES) -->
+    <div id="hd-flatten-modal" class="fixed inset-0 bg-black/90 z-[65] hidden flex items-center justify-center backdrop-blur-md p-2.5 sm:p-4">
+        <div class="bg-[#081322] border border-amber-400/40 rounded-2xl w-full max-w-3xl max-h-[94dvh] flex flex-col sm:flex-row overflow-hidden shadow-2xl text-white">
+            <!-- Left: Draggable 4-Corner Photo Canvas -->
+            <div class="relative flex-1 bg-[#050b14] min-h-[240px] sm:min-h-[380px] flex flex-col">
+                <div class="px-3.5 py-2 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0b192c]/80">
+                    <span class="text-[11px] font-extrabold text-amber-200">Drag the 4 gold corners onto the FRONT faceplate only</span>
+                    <button onclick="resetHdFlattenCorners()" class="text-[10px] font-bold text-slate-300 hover:text-white underline">Auto Detect</button>
+                </div>
+                <div id="hd-flat-editor-wrap" class="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden p-2">
+                    <canvas id="hd-flat-editor-canvas" style="touch-action:none;" class="block cursor-crosshair"></canvas>
+                </div>
+            </div>
+
+            <!-- Right: Live Flat Result + Shape Mask + Save -->
+            <div class="w-full sm:w-[245px] p-3.5 bg-[#0B192C] border-t sm:border-t-0 sm:border-l border-white/10 flex flex-col justify-between gap-3 shrink-0 overflow-y-auto">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-white">Front-Face Fit</span>
+                        <button onclick="closeHdFlattenModal()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center text-base leading-none">&times;</button>
+                    </div>
+
+                    <!-- Live Flattened Preview -->
+                    <div class="bg-[#050b14] border border-white/10 rounded-xl p-2 flex flex-col items-center">
+                        <span class="text-[9px] uppercase tracking-wider text-slate-400 font-bold mb-1.5">Live Door Preview</span>
+                        <canvas id="hd-flat-preview-canvas" width="140" height="170" class="rounded-lg border border-white/10"></canvas>
+                    </div>
+
+                    <!-- Concealed Handle Shape Mask -->
+                    <div>
+                        <div class="studio-label mb-1.5">Handle Shape</div>
+                        <div class="seg-track">
+                            <button id="flat-shape-rect" onclick="setFlatShape('rect')" class="pro-pill-btn is-active flex-1 py-1.5 text-[10px]">Rect</button>
+                            <button id="flat-shape-pill" onclick="setFlatShape('pill')" class="pro-pill-btn flex-1 py-1.5 text-[10px]">Pill</button>
+                            <button id="flat-shape-circle" onclick="setFlatShape('circle')" class="pro-pill-btn flex-1 py-1.5 text-[10px]">Oval / Round</button>
+                        </div>
+                    </div>
+
+                    <!-- Corner Radius Slider (for Rect shape) -->
+                    <div id="flat-radius-row">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="studio-label">Corner Roundness</span>
+                            <span id="flat-radius-val" class="text-[10px] font-mono text-hatimi-gold">10%</span>
+                        </div>
+                        <input id="flat-radius-slider" type="range" min="0" max="45" step="1" value="10" class="w-full" oninput="setFlatRadius(this.value)">
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <button onclick="saveHdFlattenCalibration()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] font-extrabold text-xs shadow-lg active:scale-95 transition">
+                        Apply Front-Facing Fit
+                    </button>
+                    <button onclick="downloadFlattenedHandlePng()" class="w-full py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[10.5px] font-bold text-amber-200 transition">
+                        Download Flat PNG (for photos/)
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -825,9 +911,10 @@
                     class="w-full bg-[#111827] text-white text-xs sm:text-sm px-3.5 py-2 rounded-lg border border-gray-700 focus:border-hatimi-gold focus:outline-none">
             </div>
 
-            <div id="catalog-grid" class="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 overflow-y-auto bg-[#111827] flex-1"></div>
+<div id="catalog-grid" class="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 overflow-y-auto bg-[#111827] flex-1"></div>
 
-           <label class="bg-hatimi-gold/15 hover:bg-hatimi-gold/25 border border-hatimi-gold rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition">
+            <div class="p-3.5 border-t border-gray-800 bg-[#0B192C] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="bg-hatimi-gold/15 hover:bg-hatimi-gold/25 border border-hatimi-gold rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition">
                     <span class="text-xs sm:text-sm font-bold text-hatimi-gold">Select Handle Folder (.GLB / Photos)</span>
                     <input type="file" webkitdirectory directory multiple class="hidden" onchange="handleGlbUpload(event)">
                 </label>
@@ -871,8 +958,9 @@
 
        window.addEventListener('popstate', (e) => {
             const target = (e.state && e.state.overlay) || 'showroom';
-            if (target === 'hdstudio') {
+if (target === 'hdstudio') {
                 if (window.closeMicaScanner) window.closeMicaScanner(true);
+                if (window.closeHdFlattenModal) window.closeHdFlattenModal(true);
             } else if (target === 'panel') {
                 if (window.closeCatalog) window.closeCatalog(true);
                 if (window.closeMicaScanner) window.closeMicaScanner(true);
@@ -2395,7 +2483,12 @@
                                 const nIdx = np * 4;
                                 const distBg = colorDist(nIdx, bgR, bgG, bgB);
                                 const distParent = colorDist(nIdx, pr, pg, pb);
-                                if (distBg < 54 || (distBg < 90 && distParent < 18)) {
+                               const nr = d[nIdx], ng = d[nIdx + 1], nb = d[nIdx + 2];
+                                const nLum = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+                                const nSat = Math.max(nr, ng, nb) - Math.min(nr, ng, nb);
+                                const isLightPaperBg = (bgR + bgG + bgB) > 640;
+                                const isPaperShadow = isLightPaperBg && nLum > 205 && nSat < 16 && distParent < 16;
+                                if (distBg < 54 || (distBg < 92 && distParent < 18) || isPaperShadow) {
                                     visited[np] = 1;
                                     queue[tail++] = np;
                                 }
@@ -2779,12 +2872,17 @@
             });
         }
 
-        async function rebuildZoneHandles(zone) {
+       async function rebuildZoneHandles(zone) {
             const st = zoneState[zone];
             syncControlHighlights(zone);
-            const template = await getTemplateForItem(st.item);
-            if (!st.item.thumb && st.item.type !== 'builtin') {
-                st.item.thumb = renderModelThumbnail(template);
+            let template;
+            try {
+                template = await getTemplateForItem(st.item);
+            } catch (err) {
+                console.warn('Handle load failed, falling back to built-in:', err);
+                st.item = BUILTIN_HANDLES[0];
+                template = createBuiltInHandle(st.item.style, st.item.finish);
+                showBanner('Could not load 3D handle file — showing default Satin Gold handle.');
             }
             const isDrawer = zone === 'drawer';
             const isKnob = Boolean(st.item.isKnob || st.item.style === 'knob' || st.item.name.toLowerCase().includes('knob'));
@@ -2799,10 +2897,12 @@
                     if (side === 'right' && st.item.style === 'profile') inst.scale.x = -1;
                     mount.add(inst);
                 });
-                slidingPullMounts.forEach(mount => {
-                    while (mount.children.length) mount.remove(mount.children[0]);
-                    mount.add(createFlushSlidingPull(st.finish, st.sheen));
-                });
+                if (!window.active3DSlidingConcealed) {
+                    slidingPullMounts.forEach(mount => {
+                        while (mount.children.length) mount.remove(mount.children[0]);
+                        mount.add(createFlushSlidingPull(st.finish, st.sheen));
+                    });
+                }
             } else {
                 drawerHandleMounts.forEach(mount => {
                     while (mount.children.length) mount.remove(mount.children[0]);
@@ -3705,12 +3805,14 @@ function syncAppHeight() {
         // =========================================================================
         const hdState = {
             open: false,
+            wardrobeType: 'hinged',
             compare: false,
             activeSlot: 'A',
             zoom: 'full',
             micaFinish: 'satin',
             shadowDepth: 1.0,
             mirrorPair: true,
+            autoFrontFace: true,
             lightDir: 1, // 1 = left-to-right light, -1 = right-to-left light
             sizeMm: 224,
             sizeText: '8" (224mm)',
@@ -3798,7 +3900,7 @@ function syncAppHeight() {
             });
         }
 
-        window.openHdStudio = function() {
+        window.openHdStudio = function(replaceHistory = false) {
             const modal = document.getElementById('hd-studio-modal');
             if (!modal) return;
             const photos = getAllPhotoHandles();
@@ -3808,9 +3910,17 @@ function syncAppHeight() {
 
             hdState.open = true;
             modal.classList.remove('hidden');
-            pushOverlayHistory('hdstudio');
+            if (replaceHistory) history.replaceState({ overlay: 'hdstudio' }, '');
+            else pushOverlayHistory('hdstudio');
             renderHdPhotoGrid();
             setTimeout(() => window.renderHdStudio(), 30);
+        };
+
+        window.openSlidingConcealedPicker = function() {
+            const wasPanel = isPanelOpen;
+            if (wasPanel) window.toggleControlPanel(false, true);
+            window.openHdStudio(wasPanel);
+            window.setHdWardrobeType('sliding');
         };
 
         window.closeHdStudio = function(fromPopstate = false) {
@@ -3832,14 +3942,33 @@ function syncAppHeight() {
             window.renderHdStudio();
         };
 
+window.setHdWardrobeType = function(type) {
+            hdState.wardrobeType = type;
+            const hBtn = document.getElementById('hd-wardrobe-hinged');
+            const sBtn = document.getElementById('hd-wardrobe-sliding');
+            if (hBtn && sBtn) {
+                hBtn.className = type === 'hinged'
+                    ? 'flex-1 py-1.5 rounded-md text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120] transition'
+                    : 'flex-1 py-1.5 rounded-md text-[10.5px] font-bold text-slate-300 hover:text-white transition';
+                sBtn.className = type === 'sliding'
+                    ? 'flex-1 py-1.5 rounded-md text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120] transition'
+                    : 'flex-1 py-1.5 rounded-md text-[10.5px] font-bold text-slate-300 hover:text-white transition';
+            }
+           const apply3dBtn = document.getElementById('hd-apply-3d-sliding');
+            if (apply3dBtn) apply3dBtn.classList.toggle('hidden', type !== 'sliding');
+            const ffWrap = document.getElementById('hd-frontface-wrap');
+            if (ffWrap) ffWrap.classList.toggle('hidden', type !== 'sliding');
+            window.renderHdStudio();
+        };
+
         window.setHdCompareMode = function(isCompare) {
             hdState.compare = isCompare;
             document.getElementById('hd-slot-bar')?.classList.toggle('hidden', !isCompare);
             const sBtn = document.getElementById('hd-mode-single');
             const cBtn = document.getElementById('hd-mode-compare');
             if (sBtn && cBtn) {
-                sBtn.className = !isCompare ? 'flex-1 py-1.5 rounded-md text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120] transition' : 'flex-1 py-1.5 rounded-md text-[10.5px] font-bold text-slate-300 hover:text-white transition';
-                cBtn.className = isCompare ? 'flex-1 py-1.5 rounded-md text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120] transition' : 'flex-1 py-1.5 rounded-md text-[10.5px] font-bold text-slate-300 hover:text-white transition';
+                sBtn.className = !isCompare ? 'flex-1 py-1 rounded-md text-[10px] font-extrabold bg-white/15 text-white transition' : 'flex-1 py-1 rounded-md text-[10px] font-bold text-slate-400 hover:text-white transition';
+                cBtn.className = isCompare ? 'flex-1 py-1 rounded-md text-[10px] font-extrabold bg-white/15 text-white transition' : 'flex-1 py-1 rounded-md text-[10px] font-bold text-slate-400 hover:text-white transition';
             }
             if (!isCompare) hdState.activeSlot = 'A';
             renderHdPhotoGrid();
@@ -3978,8 +4107,935 @@ function syncAppHeight() {
             drawTransformed();
             ctx.restore();
         }
+       const hdFrontFaceCache = new Map();
 
-        function paintHdWardrobeScene(ctx, cw, ch, isExport = false) {
+       function getQuadStorageKey(item) {
+            return 'hatimi_frontquad_' + normalizeHandleKey(item?.id || item?.fileName || item?.name || 'handle');
+        }
+
+        function loadSavedFrontQuad(item) {
+            if (!item) return null;
+            if (item.frontQuad && item.frontQuad.tl) return item.frontQuad;
+            try {
+                const raw = localStorage.getItem(getQuadStorageKey(item));
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.tl && parsed.tr && parsed.br && parsed.bl) {
+                        item.frontQuad = parsed;
+                        return parsed;
+                    }
+                }
+            } catch {}
+            return null;
+        }
+
+        window.toggleHdAutoFrontFace = function() {
+            hdState.autoFrontFace = !hdState.autoFrontFace;
+            const btn = document.getElementById('hd-frontface-btn');
+            if (btn) {
+                btn.textContent = `Auto Flat: ${hdState.autoFrontFace ? 'ON' : 'OFF'}`;
+                btn.className = hdState.autoFrontFace
+                    ? 'py-1.5 px-2 rounded-lg bg-amber-400/15 border border-amber-400/50 text-[10px] font-bold text-amber-200 transition'
+                    : 'py-1.5 px-2 rounded-lg bg-white/5 border border-white/15 text-[10px] font-semibold text-slate-300 transition';
+            }
+            window.renderHdStudio();
+        };
+
+        // Estimates the 4 normalized faceplate corners while ignoring attached drop shadows & rear mortise housing
+        function detectConcealedFaceplateQuad(rawImg) {
+            const w = rawImg.naturalWidth || rawImg.width;
+            const h = rawImg.naturalHeight || rawImg.height;
+            const srcCanvas = document.createElement('canvas');
+            srcCanvas.width = w;
+            srcCanvas.height = h;
+            const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+            sCtx.drawImage(rawImg, 0, 0);
+            const d = sCtx.getImageData(0, 0, w, h).data;
+
+            const isRealHandlePixel = (idx) => {
+                const a = d[idx + 3];
+                if (a < 140) return false;
+                const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                // Ignore leftover pale neutral paper shadow pixels on outer edges
+                if (lum > 208 && sat < 16) return false;
+                return true;
+            };
+
+            let minX = w, maxX = 0;
+            const colTop = new Int32Array(w).fill(-1);
+            const colBot = new Int32Array(w).fill(-1);
+            const colH   = new Int32Array(w).fill(0);
+
+            for (let x = 0; x < w; x++) {
+                for (let y = 0; y < h; y++) {
+                    if (isRealHandlePixel((y * w + x) * 4)) {
+                        if (colTop[x] === -1) colTop[x] = y;
+                        colBot[x] = y;
+                    }
+                }
+                if (colTop[x] !== -1) {
+                    colH[x] = colBot[x] - colTop[x] + 1;
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                }
+            }
+
+            const spanW = maxX - minX + 1;
+            if (spanW < 10) {
+                return {
+                    tl: { x: 0.05, y: 0.02 }, tr: { x: 0.95, y: 0.02 },
+                    br: { x: 0.95, y: 0.98 }, bl: { x: 0.05, y: 0.98 },
+                    shape: 'rect', radius: 10
+                };
+            }
+
+            function fitLine(arr, xStart, xEnd) {
+                let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+                for (let x = xStart; x <= xEnd; x++) {
+                    const y = arr[x];
+                    if (y < 0 || colH[x] <= 0) continue;
+                    n++; sx += x; sy += y; sxx += x * x; sxy += x * y;
+                }
+                if (n < 3) {
+                    const mid = Math.floor((xStart + xEnd) / 2);
+                    return { m: 0, b: arr[mid] > 0 ? arr[mid] : 0 };
+                }
+                const denom = n * sxx - sx * sx;
+                if (Math.abs(denom) < 1e-6) return { m: 0, b: sy / n };
+                const m = (n * sxy - sx * sy) / denom;
+                const b = (sy - m * sx) / n;
+                return { m, b };
+            }
+
+            const coreL = minX + Math.floor(spanW * 0.25);
+            const coreR = maxX - Math.floor(spanW * 0.25);
+            const heightFit = fitLine(colH, coreL, coreR);
+
+            // Detect where the shorter rear mortise box steps down from the taller front faceplate
+            const minSideTrim = Math.max(2, Math.floor(spanW * 0.03));
+            const maxSideTrim = Math.floor(spanW * 0.28);
+            let cropLeft = minX;
+            let cropRight = maxX;
+
+            for (let x = coreR; x <= maxX; x++) {
+                const expectedH = heightFit.m * x + heightFit.b;
+                if (expectedH > 10 && colH[x] < expectedH * 0.962) {
+                    const trimmed = maxX - (x - 1);
+                    if (trimmed >= minSideTrim && trimmed <= maxSideTrim) cropRight = x - 1;
+                    break;
+                }
+            }
+            for (let x = coreL; x >= minX; x--) {
+                const expectedH = heightFit.m * x + heightFit.b;
+                if (expectedH > 10 && colH[x] < expectedH * 0.962) {
+                    const trimmed = (x + 1) - minX;
+                    if (trimmed >= minSideTrim && trimmed <= maxSideTrim) cropLeft = x + 1;
+                    break;
+                }
+            }
+
+            const finalW = Math.max(8, cropRight - cropLeft + 1);
+            const fitStart = cropLeft + Math.floor(finalW * 0.16);
+            const fitEnd   = cropRight - Math.floor(finalW * 0.16);
+            const topFit = fitLine(colTop, fitStart, fitEnd);
+            const botFit = fitLine(colBot, fitStart, fitEnd);
+
+            const clamp01 = (v) => Math.max(0, Math.min(1, v));
+            const lx = clamp01((cropLeft + 1) / w);
+            const rx = clamp01((cropRight - 1) / w);
+            const tlY = clamp01((topFit.m * cropLeft + topFit.b) / h);
+            const trY = clamp01((topFit.m * cropRight + topFit.b) / h);
+            const brY = clamp01((botFit.m * cropRight + botFit.b) / h);
+            const blY = clamp01((botFit.m * cropLeft + botFit.b) / h);
+
+            const aspectRatio = finalW / Math.max(1, ((blY - tlY) + (brY - trY)) * 0.5 * h);
+            const autoShape = aspectRatio > 0.72 ? 'circle' : 'rect';
+
+            return {
+                tl: { x: lx, y: tlY },
+                tr: { x: rx, y: trY },
+                br: { x: rx, y: brY },
+                bl: { x: lx, y: blY },
+                shape: autoShape,
+                radius: 10
+            };
+        }
+
+        // Exact 2D Projective Homography Warp (unit square -> arbitrary 4-corner faceplate quad)
+        function warpQuadToFrontFacingCanvas(rawImg, quad) {
+            const sw = rawImg.naturalWidth || rawImg.width;
+            const sh = rawImg.naturalHeight || rawImg.height;
+            const srcCanvas = document.createElement('canvas');
+            srcCanvas.width = sw;
+            srcCanvas.height = sh;
+            const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+            sCtx.drawImage(rawImg, 0, 0);
+            const srcData = sCtx.getImageData(0, 0, sw, sh).data;
+
+            const x0 = quad.tl.x * sw, y0 = quad.tl.y * sh;
+            const x1 = quad.tr.x * sw, y1 = quad.tr.y * sh;
+            const x2 = quad.br.x * sw, y2 = quad.br.y * sh;
+            const x3 = quad.bl.x * sw, y3 = quad.bl.y * sh;
+
+            const estW = Math.max(Math.hypot(x1 - x0, y1 - y0), Math.hypot(x2 - x3, y2 - y3));
+            const estH = Math.max(Math.hypot(x3 - x0, y3 - y0), Math.hypot(x2 - x1, y2 - y1));
+            const scaleDown = Math.min(1, 640 / Math.max(estW, estH, 1));
+            const outW = Math.max(24, Math.round(estW * scaleDown));
+            const outH = Math.max(24, Math.round(estH * scaleDown));
+
+            // Compute projective coefficients mapping (u,v) in [0,1]^2 -> (sx,sy)
+            const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+            const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+            let a, b, c, d, e, f, g, h;
+            const denom = dx1 * dy2 - dx2 * dy1;
+            if ((Math.abs(dx3) < 1e-5 && Math.abs(dy3) < 1e-5) || Math.abs(denom) < 1e-5) {
+                a = x1 - x0; b = x3 - x0; c = x0;
+                d = y1 - y0; e = y3 - y0; f = y0;
+                g = 0; h = 0;
+            } else {
+                g = (dx3 * dy2 - dx2 * dy3) / denom;
+                h = (dx1 * dy3 - dx3 * dy1) / denom;
+                a = x1 - x0 + g * x1;
+                b = x3 - x0 + h * x3;
+                c = x0;
+                d = y1 - y0 + g * y1;
+                e = y3 - y0 + h * y3;
+                f = y0;
+            }
+
+            const rawWarp = document.createElement('canvas');
+            rawWarp.width = outW;
+            rawWarp.height = outH;
+            const wCtx = rawWarp.getContext('2d');
+            const dstImg = wCtx.createImageData(outW, outH);
+            const dst = dstImg.data;
+
+            for (let py = 0; py < outH; py++) {
+                const v = (py + 0.5) / outH;
+                for (let px = 0; px < outW; px++) {
+                    const u = (px + 0.5) / outW;
+                    const wDen = g * u + h * v + 1;
+                    let sx = (a * u + b * v + c) / wDen;
+                    let sy = (d * u + e * v + f) / wDen;
+
+                    sx = Math.max(0, Math.min(sw - 1.001, sx));
+                    sy = Math.max(0, Math.min(sh - 1.001, sy));
+
+                    const ix = Math.floor(sx), iy = Math.floor(sy);
+                    const fx = sx - ix, fy = sy - iy;
+                    const i00 = (iy * sw + ix) * 4;
+                    const i10 = i00 + 4;
+                    const i01 = i00 + sw * 4;
+                    const i11 = i01 + 4;
+
+                    const w00 = (1 - fx) * (1 - fy);
+                    const w10 = fx * (1 - fy);
+                    const w01 = (1 - fx) * fy;
+                    const w11 = fx * fy;
+
+                    const oIdx = (py * outW + px) * 4;
+                    dst[oIdx]     = srcData[i00] * w00 + srcData[i10] * w10 + srcData[i01] * w01 + srcData[i11] * w11;
+                    dst[oIdx + 1] = srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11;
+                    dst[oIdx + 2] = srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11;
+                    dst[oIdx + 3] = 255;
+                }
+            }
+            wCtx.putImageData(dstImg, 0, 0);
+
+            // Apply clean architectural shape mask (Rect / Pill / Oval-Round) + subtle 1px recessed bezel
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = outW;
+            outCanvas.height = outH;
+            const oCtx = outCanvas.getContext('2d');
+            const shape = quad.shape || 'rect';
+            const radiusPct = typeof quad.radius === 'number' ? quad.radius : 10;
+
+            const traceShapePath = (inset = 0) => {
+                const pw = outW - inset * 2;
+                const ph = outH - inset * 2;
+                if (shape === 'circle') {
+                    oCtx.beginPath();
+                    oCtx.ellipse(outW / 2, outH / 2, pw / 2, ph / 2, 0, 0, Math.PI * 2);
+                    oCtx.closePath();
+                } else if (shape === 'pill') {
+                    drawRoundRect(oCtx, inset, inset, pw, ph, Math.min(pw, ph) / 2);
+                } else {
+                    const r = Math.min(pw, ph) * (radiusPct / 100);
+                    drawRoundRect(oCtx, inset, inset, pw, ph, r);
+                }
+            };
+
+            oCtx.save();
+            traceShapePath(0);
+            oCtx.clip();
+            oCtx.drawImage(rawWarp, 0, 0);
+            oCtx.restore();
+
+            oCtx.save();
+            traceShapePath(0.5);
+            oCtx.strokeStyle = 'rgba(0, 0, 0, 0.30)';
+            oCtx.lineWidth = 1;
+            oCtx.stroke();
+            oCtx.restore();
+
+            return outCanvas;
+        }
+
+        function getFrontFacingConcealedImage(item, rawImg, forceEnable = false) {
+            if (!rawImg || !rawImg.naturalWidth || !rawImg.naturalHeight) return rawImg;
+            const savedQuad = loadSavedFrontQuad(item);
+            if (!savedQuad && !hdState.autoFrontFace && !forceEnable) return rawImg;
+
+            const quadSig = savedQuad
+                ? JSON.stringify(savedQuad)
+                : 'auto_v3';
+            const cacheKey = (item.id || item.photoDataUrl || item.photoUrl) + '_' + quadSig;
+            if (hdFrontFaceCache.has(cacheKey)) return hdFrontFaceCache.get(cacheKey);
+
+            const quad = savedQuad || detectConcealedFaceplateQuad(rawImg);
+            const warped = warpQuadToFrontFacingCanvas(rawImg, quad);
+            hdFrontFaceCache.set(cacheKey, warped);
+            return warped;
+        }
+
+        // =========================================================================
+        // INTERACTIVE 4-CORNER FLATTENER MODAL CONTROLLER
+        // =========================================================================
+        const flatEd = {
+            open: false,
+            item: null,
+            rawImg: null,
+            quad: null,
+            dragHandle: null,
+            drawRect: { x: 0, y: 0, w: 1, h: 1 }
+        };
+
+        function getFlatActiveItem() {
+            return (hdState.compare && hdState.activeSlot === 'B') ? (hdState.slotB || hdState.slotA) : hdState.slotA;
+        }
+
+        function syncFlatShapeUI() {
+            if (!flatEd.quad) return;
+            const sh = flatEd.quad.shape || 'rect';
+            ['rect', 'pill', 'circle'].forEach(k => {
+                document.getElementById('flat-shape-' + k)?.classList.toggle('is-active', k === sh);
+            });
+            const radRow = document.getElementById('flat-radius-row');
+            if (radRow) radRow.classList.toggle('hidden', sh !== 'rect');
+            const slider = document.getElementById('flat-radius-slider');
+            const valEl = document.getElementById('flat-radius-val');
+            const rVal = typeof flatEd.quad.radius === 'number' ? flatEd.quad.radius : 10;
+            if (slider) slider.value = rVal;
+            if (valEl) valEl.textContent = rVal + '%';
+        }
+
+        function renderFlatPreview() {
+            const pCanvas = document.getElementById('hd-flat-preview-canvas');
+            if (!pCanvas || !flatEd.rawImg || !flatEd.quad) return;
+            const ctx = pCanvas.getContext('2d');
+            const pw = pCanvas.width, ph = pCanvas.height;
+
+            // Paint customer's active laminate behind preview
+            const mica = window.currentMicaState || { hex: '#1e293b' };
+            ctx.fillStyle = mica.hex || '#1e293b';
+            ctx.fillRect(0, 0, pw, ph);
+
+            const warped = warpQuadToFrontFacingCanvas(flatEd.rawImg, flatEd.quad);
+            const scale = Math.min((pw - 26) / warped.width, (ph - 22) / warped.height);
+            const dw = warped.width * scale;
+            const dh = warped.height * scale;
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.45)';
+            ctx.shadowBlur = 4;
+            ctx.shadowOffsetX = 1.5;
+            ctx.shadowOffsetY = 2;
+            ctx.drawImage(warped, (pw - dw) / 2, (ph - dh) / 2, dw, dh);
+            ctx.restore();
+        }
+
+        function renderFlatEditor() {
+            if (!flatEd.open || !flatEd.rawImg || !flatEd.quad) return;
+            const wrap = document.getElementById('hd-flat-editor-wrap');
+            const canvas = document.getElementById('hd-flat-editor-canvas');
+            if (!wrap || !canvas) return;
+
+            const maxW = Math.max(200, wrap.clientWidth - 16);
+            const maxH = Math.max(200, wrap.clientHeight - 16);
+            const imgW = flatEd.rawImg.naturalWidth || flatEd.rawImg.width;
+            const imgH = flatEd.rawImg.naturalHeight || flatEd.rawImg.height;
+            const pad = 28;
+            const scale = Math.min((maxW - pad * 2) / imgW, (maxH - pad * 2) / imgH);
+            const dw = Math.round(imgW * scale);
+            const dh = Math.round(imgH * scale);
+            const cw = dw + pad * 2;
+            const ch = dh + pad * 2;
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.style.width = cw + 'px';
+            canvas.style.height = ch + 'px';
+            canvas.width = Math.round(cw * dpr);
+            canvas.height = Math.round(ch * dpr);
+            flatEd.drawRect = { x: pad, y: pad, w: dw, h: dh };
+
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Subtle checkerboard backdrop so white shadows are clearly visible
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.fillStyle = '#1e293b';
+            for (let y = 0; y < ch; y += 14) {
+                for (let x = (y % 28 === 0 ? 0 : 14); x < cw; x += 28) {
+                    ctx.fillRect(x, y, 14, 14);
+                }
+            }
+
+            ctx.drawImage(flatEd.rawImg, pad, pad, dw, dh);
+
+            const toPx = (pt) => ({ x: pad + pt.x * dw, y: pad + pt.y * dh });
+            const pTL = toPx(flatEd.quad.tl);
+            const pTR = toPx(flatEd.quad.tr);
+            const pBR = toPx(flatEd.quad.br);
+            const pBL = toPx(flatEd.quad.bl);
+
+            // Dim outside region to highlight kept front faceplate
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.beginPath();
+            ctx.rect(0, 0, cw, ch);
+            ctx.moveTo(pTL.x, pTL.y);
+            ctx.lineTo(pTR.x, pTR.y);
+            ctx.lineTo(pBR.x, pBR.y);
+            ctx.lineTo(pBL.x, pBL.y);
+            ctx.closePath();
+            ctx.fill('evenodd');
+            ctx.restore();
+
+            // Draw gold quadrilateral outline
+            ctx.strokeStyle = '#f3d06b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(pTL.x, pTL.y);
+            ctx.lineTo(pTR.x, pTR.y);
+            ctx.lineTo(pBR.x, pBR.y);
+            ctx.lineTo(pBL.x, pBL.y);
+            ctx.closePath();
+            ctx.stroke();
+
+            // Draw draggable edge midpoint bars (slide entire side cleanly)
+            const edges = [
+                { p: { x: (pTL.x + pBL.x) / 2, y: (pTL.y + pBL.y) / 2 } },
+                { p: { x: (pTR.x + pBR.x) / 2, y: (pTR.y + pBR.y) / 2 } },
+                { p: { x: (pTL.x + pTR.x) / 2, y: (pTL.y + pTR.y) / 2 } },
+                { p: { x: (pBL.x + pBR.x) / 2, y: (pBL.y + pBR.y) / 2 } }
+            ];
+            edges.forEach(({ p }) => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#071120';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#38bdf8';
+                ctx.stroke();
+            });
+
+            // Draw 4 draggable corner pins
+            [
+                { p: pTL, lbl: 'TL' }, { p: pTR, lbl: 'TR' },
+                { p: pBR, lbl: 'BR' }, { p: pBL, lbl: 'BL' }
+            ].forEach(({ p, lbl }) => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+                ctx.fillStyle = '#f3d06b';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#071120';
+                ctx.stroke();
+
+                ctx.fillStyle = '#071120';
+                ctx.font = '800 8px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(lbl, p.x, p.y + 0.5);
+            });
+
+            renderFlatPreview();
+        }
+
+        window.openHdFlattenModal = function() {
+            const item = getFlatActiveItem();
+            if (!item) {
+                alert('Upload or select a concealed handle photo first.');
+                return;
+            }
+            const rawImg = getHdImage(item);
+            if (!rawImg) {
+                alert('Wait a second for the handle photo to finish loading, then tap Adjust 4 Corners again.');
+                return;
+            }
+            flatEd.item = item;
+            flatEd.rawImg = rawImg;
+            const existing = loadSavedFrontQuad(item);
+            flatEd.quad = existing
+                ? JSON.parse(JSON.stringify(existing))
+                : detectConcealedFaceplateQuad(rawImg);
+
+            flatEd.open = true;
+            document.getElementById('hd-flatten-modal')?.classList.remove('hidden');
+            pushOverlayHistory('flatmodal');
+            syncFlatShapeUI();
+            setTimeout(renderFlatEditor, 30);
+        };
+
+        window.closeHdFlattenModal = function(fromPopstate = false) {
+            const modal = document.getElementById('hd-flatten-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            flatEd.open = false;
+            flatEd.dragHandle = null;
+            modal.classList.add('hidden');
+            if (!fromPopstate) popOverlayHistory('flatmodal');
+        };
+
+        window.resetHdFlattenCorners = function() {
+            if (!flatEd.rawImg) return;
+            flatEd.quad = detectConcealedFaceplateQuad(flatEd.rawImg);
+            syncFlatShapeUI();
+            renderFlatEditor();
+        };
+
+        window.setFlatShape = function(shape) {
+            if (!flatEd.quad) return;
+            flatEd.quad.shape = shape;
+            syncFlatShapeUI();
+            renderFlatPreview();
+        };
+
+        window.setFlatRadius = function(val) {
+            if (!flatEd.quad) return;
+            flatEd.quad.radius = parseInt(val, 10) || 0;
+            const valEl = document.getElementById('flat-radius-val');
+            if (valEl) valEl.textContent = flatEd.quad.radius + '%';
+            renderFlatPreview();
+        };
+
+        window.saveHdFlattenCalibration = async function() {
+            if (!flatEd.item || !flatEd.quad) return;
+            const cleanQuad = JSON.parse(JSON.stringify(flatEd.quad));
+            flatEd.item.frontQuad = cleanQuad;
+            try {
+                localStorage.setItem(getQuadStorageKey(flatEd.item), JSON.stringify(cleanQuad));
+            } catch {}
+            if (flatEd.item.type === 'photo' && flatEd.item.photoDataUrl) {
+                saveGlbHandle(flatEd.item).catch(() => {});
+            }
+            hdFrontFaceCache.clear();
+            window.closeHdFlattenModal();
+            window.renderHdStudio();
+            if (window.active3DSlidingConcealed && window.active3DSlidingConcealed.item?.id === flatEd.item.id) {
+                slidingPullMounts.forEach((mount, idx) => {
+                    while (mount.children.length) mount.remove(mount.children[0]);
+                    const pull = createFlushConcealedPhotoPull(flatEd.item, hdState.sizeMm);
+                    if (idx === 1 && hdState.mirrorPair) pull.scale.x = -1;
+                    mount.add(pull);
+                });
+            }
+            showBanner('Front-facing calibration saved!');
+        };
+
+        window.downloadFlattenedHandlePng = function() {
+            if (!flatEd.item || !flatEd.rawImg || !flatEd.quad) return;
+            const warped = warpQuadToFrontFacingCanvas(flatEd.rawImg, flatEd.quad);
+            warped.toBlob((blob) => {
+                if (!blob) return;
+                const base = (flatEd.item.name || 'concealed-handle').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = base + '-flat.png';
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            }, 'image/png');
+        };
+
+        // Pointer drag handlers for 4 corners + 4 edge midpoints (Mouse & Mobile Touch)
+        (function bindFlatEditorPointerEvents() {
+            const canvas = document.getElementById('hd-flat-editor-canvas');
+            if (!canvas) return;
+            const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+            function getLocalPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            }
+
+            canvas.addEventListener('pointerdown', (e) => {
+                if (!flatEd.open || !flatEd.quad) return;
+                const pos = getLocalPos(e);
+                const r = flatEd.drawRect;
+                const toPx = (pt) => ({ x: r.x + pt.x * r.w, y: r.y + pt.y * r.h });
+                const q = flatEd.quad;
+                const targets = [
+                    { key: 'tl', p: toPx(q.tl) }, { key: 'tr', p: toPx(q.tr) },
+                    { key: 'br', p: toPx(q.br) }, { key: 'bl', p: toPx(q.bl) },
+                    { key: 'left',   p: { x: (toPx(q.tl).x + toPx(q.bl).x) / 2, y: (toPx(q.tl).y + toPx(q.bl).y) / 2 } },
+                    { key: 'right',  p: { x: (toPx(q.tr).x + toPx(q.br).x) / 2, y: (toPx(q.tr).y + toPx(q.br).y) / 2 } },
+                    { key: 'top',    p: { x: (toPx(q.tl).x + toPx(q.tr).x) / 2, y: (toPx(q.tl).y + toPx(q.tr).y) / 2 } },
+                    { key: 'bottom', p: { x: (toPx(q.bl).x + toPx(q.br).x) / 2, y: (toPx(q.bl).y + toPx(q.br).y) / 2 } }
+                ];
+
+                let best = null, bestDist = 30;
+                targets.forEach(t => {
+                    const dist = Math.hypot(pos.x - t.p.x, pos.y - t.p.y);
+                    if (dist < bestDist) { bestDist = dist; best = t.key; }
+                });
+
+                if (best) {
+                    flatEd.dragHandle = best;
+                    canvas.setPointerCapture(e.pointerId);
+                }
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+                if (!flatEd.dragHandle || !flatEd.quad) return;
+                const pos = getLocalPos(e);
+                const r = flatEd.drawRect;
+                const nx = clamp01((pos.x - r.x) / r.w);
+                const ny = clamp01((pos.y - r.y) / r.h);
+                const q = flatEd.quad;
+
+                if (flatEd.dragHandle === 'tl' || flatEd.dragHandle === 'tr' || flatEd.dragHandle === 'br' || flatEd.dragHandle === 'bl') {
+                    q[flatEd.dragHandle].x = nx;
+                    q[flatEd.dragHandle].y = ny;
+                } else if (flatEd.dragHandle === 'left') {
+                    const dx = nx - (q.tl.x + q.bl.x) / 2;
+                    q.tl.x = clamp01(q.tl.x + dx);
+                    q.bl.x = clamp01(q.bl.x + dx);
+                } else if (flatEd.dragHandle === 'right') {
+                    const dx = nx - (q.tr.x + q.br.x) / 2;
+                    q.tr.x = clamp01(q.tr.x + dx);
+                    q.br.x = clamp01(q.br.x + dx);
+                } else if (flatEd.dragHandle === 'top') {
+                    const dy = ny - (q.tl.y + q.tr.y) / 2;
+                    q.tl.y = clamp01(q.tl.y + dy);
+                    q.tr.y = clamp01(q.tr.y + dy);
+                } else if (flatEd.dragHandle === 'bottom') {
+                    const dy = ny - (q.bl.y + q.br.y) / 2;
+                    q.bl.y = clamp01(q.bl.y + dy);
+                    q.br.y = clamp01(q.br.y + dy);
+                }
+                renderFlatEditor();
+            });
+
+            canvas.addEventListener('pointerup', () => { flatEd.dragHandle = null; });
+            canvas.addEventListener('pointercancel', () => { flatEd.dragHandle = null; });
+        })();
+
+        // Draws a FLUSH-RECESSED front-facing concealed sliding handle
+        function drawConcealedHandle(ctx, item, cx, cy, lengthPx, flipX, zoomScale) {
+            const rawImg = getHdImage(item);
+            if (!rawImg) return;
+            const img = getFrontFacingConcealedImage(item, rawImg);
+            const srcW = img.naturalWidth || img.width;
+            const srcH = img.naturalHeight || img.height;
+            const aspect = srcW / Math.max(1, srcH);
+            const h = lengthPx;
+            const w = h * aspect;
+            const sDepth = hdState.shadowDepth;
+            const lDir = hdState.lightDir;
+
+            const drawTransformed = () => {
+                ctx.save();
+                ctx.translate(cx, cy);
+                if (flipX) ctx.scale(-1, 1);
+                ctx.drawImage(img, -w / 2, -h / 2, w, h);
+                ctx.restore();
+            };
+
+            // Pass 1: Tight 1.5mm flush flange hairline shadow
+            ctx.save();
+            ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(0.60, 0.38 * sDepth)})`;
+            ctx.shadowBlur = 2.4 * zoomScale;
+            ctx.shadowOffsetX = 1.0 * lDir * zoomScale;
+            ctx.shadowOffsetY = 1.4 * zoomScale;
+            drawTransformed();
+            ctx.restore();
+
+            // Pass 2: Micro recessed groove seal
+            ctx.save();
+            ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(0.42, 0.25 * sDepth)})`;
+            ctx.shadowBlur = 1.0 * zoomScale;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 0;
+            drawTransformed();
+            ctx.restore();
+
+            // Pass 3: Front-facing concealed faceplate on top
+            ctx.save();
+            ctx.shadowColor = 'transparent';
+            drawTransformed();
+            ctx.restore();
+        }
+
+        function paintHdSlidingScene(ctx, cw, ch, isExport = false) {
+            const mica = window.currentMicaState || { mode: 'solid', hex: '#1e293b' };
+
+            const drawSlidingCore = (zoomScale) => {
+                // Studio wall & floor backdrop
+                const wallGrad = ctx.createLinearGradient(0, 0, 0, ch);
+                wallGrad.addColorStop(0, '#eef2f6');
+                wallGrad.addColorStop(0.84, '#dde3ec');
+                wallGrad.addColorStop(1, '#c9d2de');
+                ctx.fillStyle = wallGrad;
+                ctx.fillRect(0, 0, cw, ch);
+
+                // 2-Door Sliding Wardrobe: 2134mm (7ft) tall x 2050mm wide
+                const marginY = isExport ? ch * 0.08 : ch * 0.07;
+                const wH = ch - marginY * 2.15;
+                const wW = Math.min(cw * 0.88, wH * 0.96);
+                const wx = (cw - wW) / 2;
+                const wy = marginY;
+                const pxPerMm = wH / 2134;
+
+                // Showroom wooden floor
+                const floorY = wy + wH;
+                const floorGrad = ctx.createLinearGradient(0, floorY, 0, ch);
+                floorGrad.addColorStop(0, '#9c7b59');
+                floorGrad.addColorStop(1, '#785a3d');
+                ctx.fillStyle = floorGrad;
+                ctx.fillRect(0, floorY, cw, ch - floorY);
+
+                // Carcass drop shadow & outer frame
+                ctx.save();
+                ctx.shadowColor = 'rgba(0,0,0,0.35)';
+                ctx.shadowBlur = 28;
+                ctx.shadowOffsetY = 10;
+                ctx.fillStyle = '#0c1017';
+                ctx.fillRect(wx - 4, wy - 4, wW + 8, wH + 4);
+                ctx.restore();
+
+                const plinthH = wH * 0.042;
+                const topTrackH = Math.max(7, wH * 0.015);
+                const botTrackH = Math.max(5, wH * 0.010);
+                const doorY = wy + topTrackH;
+                const doorH = wH - plinthH - topTrackH - botTrackH;
+                const overlap = Math.max(8, wW * 0.016);
+                const shutterW = (wW - 8 + overlap) / 2;
+                const leftX = wx + 4;
+                const rightX = wx + wW - 4 - shutterW;
+                const stileW = Math.max(3, wW * 0.007);
+
+                // Plinth + Brushed Aluminum Top & Bottom Sliding Tracks
+                ctx.fillStyle = '#0c1017';
+                ctx.fillRect(wx, wy + wH - plinthH, wW, plinthH);
+
+                const trackGrad = ctx.createLinearGradient(wx, wy, wx + wW, wy);
+                trackGrad.addColorStop(0, '#94a3b8');
+                trackGrad.addColorStop(0.5, '#e2e8f0');
+                trackGrad.addColorStop(1, '#64748b');
+                ctx.fillStyle = trackGrad;
+                ctx.fillRect(wx + 2, wy, wW - 4, topTrackH);
+                ctx.fillRect(wx + 2, doorY + doorH, wW - 4, botTrackH);
+
+                const drawSlidingShutter = (sx, sy, sw, sh, isInnerTrack) => {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(sx, sy, sw, sh);
+                    ctx.clip();
+
+                    ctx.fillStyle = mica.hex || '#1e293b';
+                    ctx.fillRect(sx, sy, sw, sh);
+
+                    if (mica.mode === 'walnut' || mica.mode === 'oak') {
+                        ctx.fillStyle = mica.mode === 'walnut' ? 'rgba(30,14,5,0.12)' : 'rgba(120,85,40,0.10)';
+                        for (let gx = sx; gx < sx + sw; gx += 7) {
+                            ctx.fillRect(gx, sy, ((gx * 13) % 4) + 1, sh);
+                        }
+                    }
+
+                    // Directional studio sheen across sliding shutter
+                    const lightGrad = ctx.createLinearGradient(
+                        hdState.lightDir === 1 ? sx : sx + sw, sy,
+                        hdState.lightDir === 1 ? sx + sw : sx, sy + sh
+                    );
+                    if (hdState.micaFinish === 'matte') {
+                        lightGrad.addColorStop(0, 'rgba(255,255,255,0.06)');
+                        lightGrad.addColorStop(1, 'rgba(0,0,0,0.12)');
+                    } else if (hdState.micaFinish === 'satin') {
+                        lightGrad.addColorStop(0, 'rgba(255,255,255,0.13)');
+                        lightGrad.addColorStop(0.5, 'rgba(255,255,255,0.02)');
+                        lightGrad.addColorStop(1, 'rgba(0,0,0,0.16)');
+                    } else {
+                        lightGrad.addColorStop(0, 'rgba(255,255,255,0.25)');
+                        lightGrad.addColorStop(0.35, 'rgba(255,255,255,0.04)');
+                        lightGrad.addColorStop(0.65, 'rgba(255,255,255,0.11)');
+                        lightGrad.addColorStop(1, 'rgba(0,0,0,0.22)');
+                    }
+                    ctx.fillStyle = lightGrad;
+                    ctx.fillRect(sx, sy, sw, sh);
+
+                    // Subtle recessed darkening on the inner-track shutter
+                    if (isInnerTrack) {
+                        ctx.fillStyle = 'rgba(0,0,0,0.09)';
+                        ctx.fillRect(sx, sy, sw, sh);
+                    }
+
+                    // Slim aluminum vertical edge profiles on left & right of shutter
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fillRect(sx, sy, stileW, sh);
+                    ctx.fillRect(sx + sw - stileW, sy, stileW, sh);
+                    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                    ctx.fillRect(sx + stileW, sy, 1, sh);
+                    ctx.fillRect(sx + sw - stileW - 1, sy, 1, sh);
+                    ctx.restore();
+                };
+
+                // 1. Left Sliding Shutter (Inner Track)
+                drawSlidingShutter(leftX, doorY, shutterW, doorH, true);
+
+                // 2. Right Sliding Shutter (Outer Track, casts subtle 2-track overlap shadow onto left shutter)
+                ctx.save();
+                ctx.shadowColor = 'rgba(0,0,0,0.42)';
+                ctx.shadowBlur = 14;
+                ctx.shadowOffsetX = -8;
+                ctx.shadowOffsetY = 0;
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(rightX, doorY, shutterW, doorH);
+                ctx.restore();
+                drawSlidingShutter(rightX, doorY, shutterW, doorH, false);
+
+                // Mount Flush Concealed Handles near Outer Vertical Stiles (~68mm inset from outer edge)
+                const itemLeft  = hdState.slotA;
+                const itemRight = hdState.compare ? (hdState.slotB || hdState.slotA) : hdState.slotA;
+                const handleLen = hdState.sizeMm * pxPerMm;
+                const handleY   = doorY + doorH * 0.54;
+                const edgeInset = Math.max(stileW + 14, 68 * pxPerMm);
+                const leftHandleX  = leftX + edgeInset;
+                const rightHandleX = rightX + shutterW - edgeInset;
+
+                if (itemLeft) {
+                    drawConcealedHandle(ctx, itemLeft, leftHandleX, handleY, handleLen, false, zoomScale);
+                }
+                if (itemRight) {
+                    drawConcealedHandle(ctx, itemRight, rightHandleX, handleY, handleLen, hdState.mirrorPair, zoomScale);
+                }
+
+                return { wx, wy, wW, wH, leftX, rightX, shutterW, doorY, leftHandleX, rightHandleX, handleY };
+            };
+
+            const isCloseUp = hdState.zoom === 'closeup' && !isExport;
+
+            if (!isCloseUp) {
+                const geom = drawSlidingCore(1.0);
+                if (hdState.compare) {
+                    const drawTag = (sx, text) => {
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(7, 17, 32, 0.88)';
+                        ctx.strokeStyle = '#D4AF37';
+                        ctx.lineWidth = 1.5;
+                        drawRoundRect(ctx, sx + geom.shutterW * 0.12, geom.doorY + 14, geom.shutterW * 0.76, 26, 13);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.fillStyle = '#f3d06b';
+                        ctx.font = '800 11px "Segoe UI", Arial, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(text, sx + geom.shutterW / 2, geom.doorY + 31, geom.shutterW * 0.7);
+                        ctx.restore();
+                    };
+                    drawTag(geom.leftX,  `OPTION A: ${hdState.slotA ? hdState.slotA.name : 'Select Handle'}`);
+                    drawTag(geom.rightX, `OPTION B: ${hdState.slotB ? hdState.slotB.name : 'Select Handle'}`);
+                }
+            } else {
+                // Compute geometry coordinates for exact close-up targeting on outer concealed handles
+                const marginY = ch * 0.07;
+                const wH = ch - marginY * 2.15;
+                const wW = Math.min(cw * 0.88, wH * 0.96);
+                const wx = (cw - wW) / 2;
+                const wy = marginY;
+                const pxPerMm = wH / 2134;
+                const plinthH = wH * 0.042;
+                const topTrackH = Math.max(7, wH * 0.015);
+                const botTrackH = Math.max(5, wH * 0.010);
+                const doorY = wy + topTrackH;
+                const doorH = wH - plinthH - topTrackH - botTrackH;
+                const stileW = Math.max(3, wW * 0.007);
+                const edgeInset = Math.max(stileW + 14, 68 * pxPerMm);
+                const leftHandleX  = wx + 4 + edgeInset;
+                const rightHandleX = wx + wW - 4 - edgeInset;
+                const handleY = doorY + doorH * 0.54;
+
+                if (!hdState.compare) {
+                    // Single Close-Up: zoom 2.2x straight onto the flush concealed handle + aluminum stile
+                    ctx.save();
+                    ctx.translate(cw * 0.44, ch * 0.50);
+                    ctx.scale(2.2, 2.2);
+                    ctx.translate(-(leftHandleX + wW * 0.06), -handleY);
+                    drawSlidingCore(2.2);
+                    ctx.restore();
+                } else {
+                    // Compare A/B Close-Up: 50/50 side-by-side zoomed inspection of Option A vs Option B
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(0, 0, cw / 2, ch);
+                    ctx.clip();
+                    ctx.translate(cw * 0.25, ch * 0.52);
+                    ctx.scale(2.0, 2.0);
+                    ctx.translate(-leftHandleX, -handleY);
+                    drawSlidingCore(2.0);
+                    ctx.restore();
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(cw / 2, 0, cw / 2, ch);
+                    ctx.clip();
+                    ctx.translate(cw * 0.75, ch * 0.52);
+                    ctx.scale(2.0, 2.0);
+                    ctx.translate(-rightHandleX, -handleY);
+                    drawSlidingCore(2.0);
+                    ctx.restore();
+
+                    // Center gold divider & comparison tags
+                    ctx.fillStyle = '#D4AF37';
+                    ctx.fillRect(cw / 2 - 1, 0, 2, ch);
+                    const drawSplitPill = (cx, text) => {
+                        ctx.save();
+                        const pw = Math.min(cw * 0.42, 210);
+                        ctx.fillStyle = 'rgba(7, 17, 32, 0.90)';
+                        ctx.strokeStyle = '#D4AF37';
+                        ctx.lineWidth = 1.4;
+                        drawRoundRect(ctx, cx - pw / 2, 54, pw, 24, 12);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.fillStyle = '#f3d06b';
+                        ctx.font = '800 10.5px "Segoe UI", Arial, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(text, cx, 70, pw - 16);
+                        ctx.restore();
+                    };
+                    drawSplitPill(cw * 0.25, `A: ${hdState.slotA ? hdState.slotA.name : 'Select'}`);
+                    drawSplitPill(cw * 0.75, `B: ${hdState.slotB ? hdState.slotB.name : 'Select'}`);
+                }
+            }
+
+            if (!isExport) {
+                const cap = document.getElementById('hd-stage-caption');
+                if (cap) {
+                    if (!hdState.slotA) {
+                        cap.textContent = 'Tap "+ Add Photo" to preview your concealed sliding handle flush';
+                    } else if (hdState.compare) {
+                        cap.textContent = `SLIDING  •  A: ${hdState.slotA.name}  vs  B: ${hdState.slotB ? hdState.slotB.name : '—'}  •  ${hdState.sizeText}`;
+                    } else {
+                        cap.textContent = `SLIDING CONCEALED  •  ${hdState.slotA.name}  •  ${hdState.sizeText}  •  ${hdState.micaFinish.toUpperCase()} MICA`;
+                    }
+                }
+            }
+        }
+            function paintHdWardrobeScene(ctx, cw, ch, isExport = false) {
+            if (hdState.wardrobeType === 'sliding') {
+                paintHdSlidingScene(ctx, cw, ch, isExport);
+                return;
+            }
             const mica = window.currentMicaState || { mode: 'solid', hex: '#1e293b' };
 
             // 1. Studio Wall & Floor Backdrop
@@ -4183,6 +5239,71 @@ function syncAppHeight() {
             if (hdState.open) window.renderHdStudio();
         }).observe(document.getElementById('hd-stage-wrap'));
 
+        window.active3DSlidingConcealed = null;
+
+        function createFlushConcealedPhotoPull(item, sizeMm = 200) {
+            const group = new THREE.Group();
+            const lenM = Math.max(0.08, Math.min(0.65, sizeMm / 1000));
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                const frontSource = getFrontFacingConcealedImage(item, img, true);
+                const srcW = frontSource.naturalWidth || frontSource.width || 1;
+                const srcH = frontSource.naturalHeight || frontSource.height || 4;
+                const wM = lenM * (srcW / srcH);
+
+                // Ultra-thin 1.8mm recessed metallic rim
+                const rimMat = makeMetalMaterial('chrome');
+                rimMat.color.set(item.avgHex || '#64748b').multiplyScalar(0.55);
+                const rim = new THREE.Mesh(new THREE.BoxGeometry(wM * 0.98, lenM * 0.98, 0.0018), rimMat);
+                rim.position.z = 0.0009;
+                group.add(rim);
+
+                const tex = new THREE.Texture(frontSource);
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                tex.needsUpdate = true;
+
+                const faceMat = new THREE.MeshStandardMaterial({
+                    map: tex,
+                    alphaTest: 0.45,
+                    roughness: 0.28,
+                    metalness: 0.45,
+                    envMapIntensity: 1.15
+                });
+                const face = new THREE.Mesh(new THREE.PlaneGeometry(wM, lenM), faceMat);
+                face.position.z = 0.0020;
+                group.add(face);
+                renderer.shadowMap.needsUpdate = true;
+            };
+            img.src = item.photoDataUrl || item.photoUrl;
+            return group;
+        }
+
+        window.applyConcealedTo3DSliding = async function(item = hdState.slotA) {
+            if (!item) {
+                alert('Select or upload a concealed handle photo first.');
+                return;
+            }
+            if (item.photoUrl && !item.photoDataUrl) {
+                try {
+                    const processed = await processHandlePhoto(item.photoUrl);
+                    Object.assign(item, processed);
+                } catch {}
+            }
+            window.active3DSlidingConcealed = { item, sizeMm: hdState.sizeMm };
+            slidingPullMounts.forEach((mount, idx) => {
+                while (mount.children.length) mount.remove(mount.children[0]);
+                const pull = createFlushConcealedPhotoPull(item, hdState.sizeMm);
+                if (idx === 1 && hdState.mirrorPair) pull.scale.x = -1;
+                mount.add(pull);
+            });
+            // Close HD Studio and swing camera straight to the 3D Sliding Wardrobe
+            window.closeHdStudio();
+            window.setCamera('sliding');
+            showBanner(`"${item.name}" (${hdState.sizeText}) fitted flush on 3D sliding doors!`);
+        };
         window.shareHdCustomerPreview = async function() {
             const expCanvas = document.createElement('canvas');
             expCanvas.width = 1600;
@@ -4245,23 +5366,34 @@ function syncAppHeight() {
                 showBanner('Branded Hatimi Hardware preview saved!');
             }, 'image/png');
         };
-        // Boot: auto-load models/ from catalog.json and mount first handle
+       // Boot: render the 3D showroom immediately, then load catalog.json & saved handles safely
         (async () => {
             camera.position.set(0.45, 1.48, 2.02);
             controls.target.set(0.05, 1.12, -0.95);
+            updateResponsiveCamera();
             renderHatimiAdFrame(0);
             syncControlHighlights('door');
             syncControlHighlights('drawer');
-            await loadHostedCatalogJson();
-            customGlbHandles = await loadSavedGlbHandles();
-           const firstGlb = HOSTED_GLB_HANDLES.find(h => h.url && !h.photoUrl);
-            if (firstGlb) {
-                zoneState.door.item = firstGlb;
-                zoneState.drawer.item = firstGlb;
-            }
+
+            // Mount built-in handles & start the 3D render loop immediately so the screen is never blank
             await rebuildZoneHandles('door');
             await rebuildZoneHandles('drawer');
             animate();
+
+            // Load hosted catalog.json & IndexedDB handles in the background
+            try {
+                await loadHostedCatalogJson();
+                customGlbHandles = await loadSavedGlbHandles();
+                const firstGlb = HOSTED_GLB_HANDLES.find(h => h.url && !h.photoUrl);
+                if (firstGlb) {
+                    zoneState.door.item = firstGlb;
+                    zoneState.drawer.item = firstGlb;
+                    await rebuildZoneHandles('door');
+                    await rebuildZoneHandles('drawer');
+                }
+            } catch (err) {
+                console.warn('Background catalog load error:', err);
+            }
         })();
     </script>
 </body>
