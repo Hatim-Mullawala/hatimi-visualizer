@@ -719,10 +719,12 @@
 
                 <!-- Real Shop Handle Gallery -->
                 <div class="studio-card !p-2.5">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="studio-label">Your Real Handle Photos</span>
-                        <span id="hd-photo-count" class="text-[9.5px] text-hatimi-gold font-bold">0 saved</span>
-                    </div>
+                   <div class="flex items-center gap-2">
+                            <span id="hd-photo-count" class="text-[9.5px] text-hatimi-gold font-bold">0 saved</span>
+                            <button id="hd-cloud-sync-btn" onclick="syncHandlesFromCloud(true)" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-white/15 text-[9px] font-bold text-sky-300 transition" title="Sync handles from cloud">
+                                &#8635; Cloud
+                            </button>
+                        </div>
                     <div id="hd-photo-grid" class="grid grid-cols-3 gap-1.5 max-h-[145px] overflow-y-auto pr-0.5"></div>
                 </div>
 
@@ -1078,7 +1080,169 @@ if (target === 'hdstudio') {
                 btn.classList.remove('flex');
             }
         };
+        // =========================================================================
+        // CLOUD SYNC ENGINE (GOOGLE APPS SCRIPT + GOOGLE DRIVE)
+        // =========================================================================
+        const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwXYX_Z-dinozgvg0MOduZU6RHZzTgVAPij7TYBsbu9vsSKWWLWrW2DGjdUBls9MLo/exec';
+        const CLOUD_PIN_KEY  = 'hatimi_cloud_sync_pin';
 
+        function isCloudSyncEnabled() {
+            return CLOUD_SYNC_URL && CLOUD_SYNC_URL.startsWith('https://script.google.com/');
+        }
+
+        function setCloudBadge(text, colorClass = 'text-sky-300') {
+            const btn = document.getElementById('hd-cloud-sync-btn');
+            if (!btn) return;
+            btn.className = `px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-white/15 text-[9px] font-bold transition ${colorClass}`;
+            btn.textContent = text;
+        }
+
+        function getShopSyncPin(forcePrompt = false) {
+            let pin = '';
+            try { pin = localStorage.getItem(CLOUD_PIN_KEY) || ''; } catch {}
+            if (!pin || forcePrompt) {
+                const entered = prompt(
+                    forcePrompt
+                        ? 'Wrong Shop Sync PIN. Enter your Hatimi Showroom Sync PIN:'
+                        : 'Enter your Shop Sync PIN once to enable cloud upload from this device:'
+                );
+                if (!entered) return '';
+                pin = entered.trim();
+                try { localStorage.setItem(CLOUD_PIN_KEY, pin); } catch {}
+            }
+            return pin;
+        }
+
+        async function cloudPost(payload, retryOnPin = true) {
+            if (!isCloudSyncEnabled()) return { ok: false, skipped: true };
+            const pin = getShopSyncPin(false);
+            if (!pin) return { ok: false, error: 'NO_PIN' };
+
+            try {
+                // Uses text/plain to avoid CORS preflight rejection on Google Apps Script
+                const res = await fetch(CLOUD_SYNC_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ ...payload, pin })
+                });
+                const data = await res.json();
+                if (!data.ok && data.error === 'INVALID_PIN' && retryOnPin) {
+                    const nextPin = getShopSyncPin(true);
+                    if (nextPin) return cloudPost(payload, false);
+                }
+                return data;
+            } catch (err) {
+                console.warn('Cloud sync POST failed:', err);
+                return { ok: false, error: String(err) };
+            }
+        }
+
+        async function cloudPushHandle(record) {
+            if (!isCloudSyncEnabled() || !record) return;
+            setCloudBadge('Syncing...', 'text-amber-300');
+            const res = await cloudPost({ action: 'upsert', handle: record });
+            if (res && res.ok) {
+                record.cloudSynced = true;
+                saveGlbHandle(record).catch(() => {});
+                setCloudBadge('Synced', 'text-emerald-300');
+            } else if (res && res.error === 'NO_PIN') {
+                setCloudBadge('Local Only', 'text-slate-300');
+            } else {
+                setCloudBadge('Retry Sync', 'text-rose-300');
+            }
+        }
+
+        async function cloudDeleteHandle(id) {
+            if (!isCloudSyncEnabled() || !id) return;
+            setCloudBadge('Syncing...', 'text-amber-300');
+            const res = await cloudPost({ action: 'delete', id });
+            if (res && res.ok) {
+                setCloudBadge('Synced', 'text-emerald-300');
+            } else {
+                setCloudBadge('Retry Sync', 'text-rose-300');
+            }
+        }
+
+        async function fetchFullCloudHandle(id) {
+            if (!isCloudSyncEnabled() || !id) return null;
+            try {
+                const res = await fetch(`${CLOUD_SYNC_URL}?action=get&id=${encodeURIComponent(id)}&v=${Date.now()}`, { cache: 'no-store' });
+                const data = await res.json();
+                return (data && data.ok && data.handle) ? data.handle : null;
+            } catch {
+                return null;
+            }
+        }
+
+        window.syncHandlesFromCloud = async function(showToast = false) {
+            if (!isCloudSyncEnabled()) return 0;
+            setCloudBadge('Loading...', 'text-amber-300');
+            try {
+                const res = await fetch(`${CLOUD_SYNC_URL}?action=list&v=${Date.now()}`, { cache: 'no-store' });
+                const data = await res.json();
+                if (!data || !data.ok || !Array.isArray(data.handles)) {
+                    setCloudBadge('Cloud Err', 'text-rose-300');
+                    return 0;
+                }
+
+                const cloudList = data.handles;
+                const cloudIds = new Set(cloudList.map(h => h.id));
+                const localById = new Map(customGlbHandles.map(h => [h.id, h]));
+
+                // Remove handles that were deleted in the cloud from another device
+                for (const localRec of [...customGlbHandles]) {
+                    if (localRec.cloudSynced && !cloudIds.has(localRec.id)) {
+                        await deleteGlbHandle(localRec.id);
+                        loadedGlbCache.delete(localRec.id);
+                        customGlbHandles = customGlbHandles.filter(h => h.id !== localRec.id);
+                    }
+                }
+
+                // Merge newer cloud handles into local IndexedDB & memory
+                for (const cItem of cloudList) {
+                    const localRec = localById.get(cItem.id);
+                    const isNewer = !localRec || (cItem.editedAt || 0) > (localRec.editedAt || 0);
+                    if (isNewer) {
+                        const merged = {
+                            ...(localRec || {}),
+                            ...cItem,
+                            cloudSynced: true,
+                            // Preserve raw photoDataUrl if this device already has it for the same revision
+                            photoDataUrl: (localRec && localRec.photoDataUrl && (localRec.editedAt || 0) === (cItem.editedAt || 0))
+                                ? localRec.photoDataUrl
+                                : (cItem.photoDataUrl || undefined)
+                        };
+                        await saveGlbHandle(merged);
+                        loadedGlbCache.delete(merged.id);
+                        customGlbHandles = customGlbHandles.filter(h => h.id !== merged.id);
+                        customGlbHandles.push(merged);
+                    }
+                }
+
+                customGlbHandles.sort((a, b) => (b.editedAt || 0) - (a.editedAt || 0));
+                hdImageCache.clear();
+                hdFrontFaceCache.clear();
+                if (typeof hdEdgeCleanCache !== 'undefined') hdEdgeCleanCache.clear();
+
+                if (typeof renderHdPhotoGrid === 'function') renderHdPhotoGrid();
+                if (document.getElementById('catalog-modal') && !document.getElementById('catalog-modal').classList.contains('hidden')) {
+                    window.renderCatalogGrid(catalogQuery);
+                }
+                if (typeof hdState !== 'undefined' && hdState.open && typeof window.renderHdStudio === 'function') {
+                    window.renderHdStudio();
+                }
+
+                setCloudBadge(`Cloud (${cloudList.length})`, 'text-emerald-300');
+                if (showToast && typeof showBanner === 'function') {
+                    showBanner(`Synced ${cloudList.length} handle(s) from cloud!`);
+                }
+                return cloudList.length;
+            } catch (err) {
+                console.warn('Cloud sync GET failed:', err);
+                setCloudBadge('Offline', 'text-slate-400');
+                return 0;
+            }
+        };
         let HOSTED_GLB_HANDLES = [];
 
         async function loadHostedCatalogJson() {
@@ -3108,6 +3272,7 @@ const baseMm = st.item.editedSizeMm || (isKnob ? 48 : 235);
                         e.stopPropagation();
                         if (!confirm(`Remove "${item.name}" from 3D Catalog?`)) return;
                         await deleteGlbHandle(item.id);
+                        cloudDeleteHandle(item.id);
                         loadedGlbCache.delete(item.id);
                         customGlbHandles = customGlbHandles.filter(h => h.id !== item.id);
                         window.renderCatalogGrid(catalogQuery);
@@ -3859,9 +4024,10 @@ function syncAppHeight() {
 
         const hdProcessingSet = new Set();
 
-        function getHdImage(item) {
-            if (!item || (!item.photoDataUrl && !item.photoUrl)) return null;
-            const key = item.id || item.photoUrl || item.photoDataUrl;
+function getHdImage(item) {
+            const srcUrl = item?.photoDataUrl || item?.editedDataUrl || item?.photoUrl;
+            if (!item || !srcUrl) return null;
+            const key = item.id || srcUrl;
 
             if (item.photoUrl && !item.photoDataUrl) {
                 if (!hdProcessingSet.has(key)) {
@@ -3885,7 +4051,7 @@ function syncAppHeight() {
             const img = new Image();
             img.crossOrigin = 'anonymous';
             img.onload = () => window.renderHdStudio();
-            img.src = item.photoDataUrl;
+            img.src = item.photoDataUrl || item.editedDataUrl;
             hdImageCache.set(key, img);
             return null;
         }
@@ -4100,6 +4266,7 @@ window.setHdWardrobeType = function(type) {
         // Shaves white anti-aliased rims, removes pale corner shadow wedges on dark handles, and decontaminates edge colors
         function getCleanEdgeImage(item, srcImg, trimLevel = hdState.edgeTrim) {
             if (!srcImg) return null;
+            if (item && item.cloudBaked && !item.photoDataUrl) return srcImg;
             const w = srcImg.naturalWidth || srcImg.width;
             const h = srcImg.naturalHeight || srcImg.height;
             if (!w || !h) return srcImg;
@@ -4707,6 +4874,7 @@ window.uploadHdHandlePhotos = async function(event) {
 
         function getFrontFacingConcealedImage(item, rawImg, forceEnable = false, mode = 'sliding') {
             if (!rawImg || !rawImg.naturalWidth || !rawImg.naturalHeight) return rawImg;
+            if (item && item.cloudBaked && !item.photoDataUrl) return rawImg;
             const savedQuad = loadSavedFrontQuad(item);
             if (!savedQuad && !hdState.autoFrontFace && !forceEnable) return rawImg;
 
@@ -4887,11 +5055,27 @@ window.uploadHdHandlePhotos = async function(event) {
             renderFlatPreview();
         }
 
-        window.openHdFlattenModal = function() {
+        window.openHdFlattenModal = async function() {
             const item = getFlatActiveItem();
             if (!item) {
                 alert('Upload or select a concealed handle photo first.');
                 return;
+            }
+            if (item.cloudBaked && !item.photoDataUrl) {
+                showBanner('Loading original handle photo from cloud...');
+                const full = await fetchFullCloudHandle(item.id);
+                if (full && full.photoDataUrl) {
+                    item.photoDataUrl = full.photoDataUrl;
+                    item.cloudBaked = false;
+                    hdImageCache.delete(item.id);
+                    await new Promise((resolve) => {
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.onload = () => { hdImageCache.set(item.id, img); resolve(); };
+                        img.onerror = resolve;
+                        img.src = item.photoDataUrl;
+                    });
+                }
             }
             const rawImg = getHdImage(item);
             if (!rawImg) {
@@ -4961,7 +5145,7 @@ window.uploadHdHandlePhotos = async function(event) {
                 img.crossOrigin = 'anonymous';
                 img.onload = () => resolve(img);
                 img.onerror = () => reject(new Error('Could not read handle image for saving.'));
-                img.src = item.photoDataUrl || item.photoUrl;
+                img.src = item.photoDataUrl || item.editedDataUrl || item.photoUrl;
             });
 
             const mode = modeOverride || 'hinged';
@@ -5053,6 +5237,7 @@ window.uploadHdHandlePhotos = async function(event) {
                 hdState.slotB = record;
             }
             renderHdPhotoGrid();
+            cloudPushHandle(record);
             return record;
         }
 
@@ -6036,6 +6221,7 @@ window.uploadHdHandlePhotos = async function(event) {
             try {
                 await loadHostedCatalogJson();
                 customGlbHandles = await loadSavedGlbHandles();
+                await syncHandlesFromCloud(false);
                 const firstEditedHinged = customGlbHandles.find(h => h.studioEdited && h.editedMode !== 'sliding');
              if (firstEditedHinged) {
                  zoneState.door.item = firstEditedHinged;
