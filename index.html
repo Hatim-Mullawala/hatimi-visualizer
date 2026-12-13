@@ -2406,6 +2406,73 @@ if (target === 'hdstudio') {
         createDrawer(tvUnit, 0.56, 0.36, cD,  0.59, 0.26, cD + 0.005);
 
         // =========================================================================
+        // D. INTERACTIVE EXIT DOOR TO 3D MODULAR KITCHEN (RIGHT WALL -> kitchen.html)
+        // =========================================================================
+        function createKitchenExitPlaqueTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 180;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#071120';
+            ctx.fillRect(0, 0, 512, 180);
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(10, 10, 492, 160);
+            ctx.fillStyle = '#f3d06b';
+            ctx.font = '900 32px "Segoe UI", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('MODULAR KITCHEN →', 256, 84);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 21px "Segoe UI", Arial, sans-serif';
+            ctx.fillText('TAP DOOR TO ENTER 3D', 256, 134);
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        const kitchenExitWall = new THREE.Group();
+        kitchenExitWall.position.set(W / 2 - 0.005, 0, -1.42);
+        kitchenExitWall.rotation.y = -Math.PI / 2;
+        scene.add(kitchenExitWall);
+
+        const kDoorW = 0.90, kDoorH = 2.12;
+        // Warm doorway opening behind door when it swings open
+        const kPortal = new THREE.Mesh(
+            new THREE.PlaneGeometry(kDoorW - 0.02, kDoorH - 0.02),
+            new THREE.MeshBasicMaterial({ color: 0x16243a })
+        );
+        kPortal.position.set(0, kDoorH / 2, 0.008);
+        kitchenExitWall.add(kPortal);
+
+        // Gold architectural door frame
+        addBox(kitchenExitWall, kDoorW + 0.12, 0.06, 0.06, 0, kDoorH + 0.03, 0.03, goldFrameMat);
+        addBox(kitchenExitWall, 0.06, kDoorH, 0.06, -kDoorW / 2 - 0.03, kDoorH / 2, 0.03, goldFrameMat);
+        addBox(kitchenExitWall, 0.06, kDoorH, 0.06,  kDoorW / 2 + 0.03, kDoorH / 2, 0.03, goldFrameMat);
+
+        const kitchenDoorPivot = new THREE.Group();
+        kitchenDoorPivot.position.set(-kDoorW / 2, kDoorH / 2, 0.022);
+        kitchenDoorPivot.userData = { type: 'exitDoor', isOpen: false, targetRotY: 0 };
+        kitchenExitWall.add(kitchenDoorPivot);
+
+        const kitchenDoorLeaf = addBox(kitchenDoorPivot, kDoorW, kDoorH, 0.038, kDoorW / 2, 0, 0.019, micaMaterial);
+        kitchenDoorLeaf.userData.interactiveRoot = kitchenDoorPivot;
+        interactables.push(kitchenDoorLeaf);
+
+        // Gold inset trim + mortise lever handle
+        addBox(kitchenDoorPivot, kDoorW - 0.14, kDoorH - 0.18, 0.006, kDoorW / 2, 0, 0.040, goldFrameMat);
+        addBox(kitchenDoorPivot, kDoorW - 0.16, kDoorH - 0.20, 0.008, kDoorW / 2, 0, 0.041, micaMaterial);
+        addBox(kitchenDoorPivot, 0.12, 0.022, 0.055, kDoorW - 0.11, -0.06, 0.058, goldFrameMat);
+
+        // Labeled brass plaque ("MODULAR KITCHEN →")
+        const kitchenPlaque = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.62, 0.22),
+            new THREE.MeshBasicMaterial({ map: createKitchenExitPlaqueTexture(), toneMapped: false })
+        );
+        kitchenPlaque.position.set(kDoorW / 2, 0.34, 0.047);
+        kitchenPlaque.userData.interactiveRoot = kitchenDoorPivot;
+        interactables.push(kitchenPlaque);
+        kitchenDoorPivot.add(kitchenPlaque);
+
+        // =========================================================================
         // 4. BUILT-IN HANDLES, FLUSH SLIDING PULLS, .GLB LOADER & THUMBNAILS
         // =========================================================================
         const FINISH_PRESETS = {
@@ -3689,6 +3756,20 @@ window.currentMicaState = { mode: 'solid', hex: '#1e293b' };
 
             const nextOpen = !root.userData.isOpen;
 
+            // Exit Door -> Swing open and enter 3D Modular Kitchen (kitchen.html)
+            if (root.userData.type === 'exitDoor') {
+                if (!root.userData.isOpen) {
+                    root.userData.isOpen = true;
+                    root.userData.targetRotY = -1.25;
+                    try {
+                        localStorage.setItem('hatimi_shared_mica', JSON.stringify(window.currentMicaState || { mode: 'solid', hex: '#1e293b' }));
+                    } catch {}
+                    showBanner('Opening door to 3D Modular Kitchen...');
+                    setTimeout(() => { window.location.href = './kitchen.html'; }, 480);
+                }
+                return;
+            }
+
             // Interlock 1: Bump-back if either sliding door tries to cross an open internal drawer
             if (root.userData.type === 'slidingDoor') {
                 const entersDrawerBay =
@@ -3828,7 +3909,7 @@ function syncAppHeight() {
 
             // Hydraulic Soft-Close Hinges, Soft-Close Sliding Tracks, Telescopic Channels & Gas-Lift Bed
             for (const root of animatedRoots) {
-                if (root.userData.type === 'door') {
+                if (root.userData.type === 'door' || root.userData.type === 'exitDoor') {
                     const target = root.userData.targetRotY;
                     const diff = target - root.rotation.y;
                     if (Math.abs(diff) > 0.00001) {

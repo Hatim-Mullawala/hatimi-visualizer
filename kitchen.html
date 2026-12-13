@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Hatimi Hardware - 3D Modular Kitchen Showroom</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0B192C">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <style>
+        :root {
+            --navy-deep: #071120;
+            --navy-panel: #0B192C;
+            --gold-main: #D4AF37;
+            --gold-bright: #F3D06B;
+        }
+
+        html, body {
+            width: 100%;
+            height: var(--app-h, 100dvh);
+            overflow: hidden;
+            touch-action: none;
+            background: #020617;
+            overscroll-behavior-y: none;
+        }
+        #viewport {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: var(--app-h, 100dvh);
+            touch-action: none;
+        }
+        #viewport canvas { display: block; max-width: 100%; touch-action: none; }
+
+        .text-hatimi-gold { color: var(--gold-main); }
+        .bg-hatimi-gold { background-color: var(--gold-main); }
+        .border-hatimi-gold { border-color: var(--gold-main); }
+
+        .studio-glass {
+            background: linear-gradient(180deg, rgba(9, 19, 36, 0.94) 0%, rgba(6, 13, 25, 0.98) 100%);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+        }
+        .studio-card {
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 13px;
+        }
+        .studio-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+        .studio-tabs {
+            background: rgba(2, 6, 23, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 4px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+        .studio-tab {
+            padding: 7px 6px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #94a3b8;
+            transition: all 0.18s ease;
+            text-align: center;
+        }
+        .studio-tab:hover { color: #f8fafc; }
+        .studio-tab.is-active {
+            background: linear-gradient(180deg, #e7c55a 0%, #c69d24 100%);
+            color: #071120;
+            font-weight: 800;
+            box-shadow: 0 3px 12px rgba(212, 175, 55, 0.35);
+        }
+        .finish-chip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 4px;
+            border-radius: 10px;
+            background: rgba(2, 6, 23, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+        .finish-chip:hover { border-color: rgba(212, 175, 55, 0.55); }
+        .finish-chip.is-active {
+            border-color: #D4AF37;
+            background: rgba(212, 175, 55, 0.16);
+            box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.35);
+        }
+        .finish-orb {
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        }
+        .finish-name {
+            font-size: 9px;
+            font-weight: 600;
+            color: #cbd5e1;
+            line-height: 1.15;
+            text-align: center;
+        }
+        .mica-tile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 4px;
+            border-radius: 10px;
+            background: rgba(2, 6, 23, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.15s ease;
+        }
+        .mica-tile:hover { border-color: #D4AF37; transform: translateY(-1px); }
+        .mica-swatch {
+            width: 100%;
+            height: 26px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            overflow: hidden;
+            display: flex;
+        }
+        #studio-scroll-body {
+            touch-action: pan-y !important;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-y: contain;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        #rotate-overlay { display: none; }
+        @media (max-width: 767px) and (orientation: portrait) {
+            #rotate-overlay:not(.dismissed) { display: flex; }
+        }
+        @keyframes phoneTilt {
+            0%, 15%   { transform: rotate(0deg); }
+            50%, 70%  { transform: rotate(-90deg); }
+            100%      { transform: rotate(0deg); }
+        }
+        .animate-phone-tilt { animation: phoneTilt 2.4s ease-in-out infinite; }
+
+        @media (max-height: 540px) and (orientation: landscape) {
+            #brand-badge {
+                top: max(8px, env(safe-area-inset-top)) !important;
+                left: max(10px, env(safe-area-inset-left)) !important;
+                padding: 4px 10px 4px 6px !important;
+                gap: 6px !important;
+                border-radius: 9999px !important;
+            }
+            #brand-badge .brand-logo-box { width: 22px !important; height: 22px !important; padding: 2px !important; border-radius: 9999px !important; }
+            #brand-badge .brand-title { font-size: 11px !important; }
+            #brand-badge .brand-sub { display: none !important; }
+            #top-right-actions {
+                top: max(8px, env(safe-area-inset-top)) !important;
+                right: max(10px, env(safe-area-inset-right)) !important;
+                gap: 6px !important;
+            }
+            #fullscreen-btn { padding: 6px !important; border-radius: 9999px !important; }
+            #open-panel-btn, #back-room-btn {
+                padding: 6px 12px !important;
+                font-size: 11px !important;
+                border-radius: 9999px !important;
+            }
+            #hud-bottom-bar { bottom: max(10px, env(safe-area-inset-bottom)) !important; }
+            #hud-hint-text { display: none !important; }
+            #control-panel {
+                width: min(410px, 52vw) !important;
+                padding: 0 env(safe-area-inset-right) 0 0 !important;
+            }
+            #studio-brand-row, #studio-footer { display: none !important; }
+            #studio-tab-row { padding: 8px 12px !important; }
+            #studio-compact-close { display: flex !important; }
+            #studio-scroll-body { padding: 10px 12px 24px !important; }
+        }
+    </style>
+</head>
+<body class="w-screen overflow-hidden relative font-sans select-none">
+
+    <!-- ROOM TRANSITION FADE OVERLAY -->
+    <div id="room-fade" class="fixed inset-0 z-[90] bg-[#071120] pointer-events-none transition-opacity duration-300 opacity-100 flex flex-col items-center justify-center gap-2 text-white">
+        <div class="text-xs font-extrabold tracking-[0.2em] uppercase text-hatimi-gold">Hatimi Hardware</div>
+        <div class="text-sm font-bold text-slate-200">Entering 3D Modular Kitchen...</div>
+    </div>
+
+    <!-- MOBILE PORTRAIT -> LANDSCAPE OVERLAY -->
+    <div id="rotate-overlay" class="fixed inset-0 z-[70] bg-[#071120]/98 backdrop-blur-xl flex-col items-center justify-center p-6 text-center text-white">
+        <div class="w-14 h-14 bg-white rounded-2xl p-2 mb-4 shadow-xl ring-2 ring-hatimi-gold/70 flex items-center justify-center">
+            <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <span style="display:none;" class="font-extrabold text-[#0B192C] text-lg">HH</span>
+        </div>
+        <div class="w-12 h-18 rounded-xl border-2 border-hatimi-gold flex flex-col items-center justify-between py-2 px-3 mb-4 bg-[#0B192C] animate-phone-tilt">
+            <div class="w-4 h-0.5 bg-hatimi-gold/70 rounded-full"></div>
+            <div class="w-2.5 h-2.5 rounded-full border border-hatimi-gold/70 mt-8"></div>
+        </div>
+        <h2 class="text-base font-extrabold tracking-wide text-white mb-1">Rotate for 3D Modular Kitchen</h2>
+        <p class="text-xs text-slate-300 max-w-xs leading-relaxed mb-5">
+            Turn your phone sideways to <span class="text-hatimi-gold font-bold">Landscape Mode</span> to explore every kitchen fitting in 3D.
+        </p>
+        <button onclick="enterLandscapeFullscreen()" class="w-full max-w-[240px] py-2.5 px-4 rounded-full bg-gradient-to-b from-[#e8c658] to-[#c69d24] text-[#071120] font-extrabold text-xs uppercase tracking-wider shadow-lg mb-2.5 active:scale-95 transition">
+            Open Landscape Fullscreen
+        </button>
+        <button onclick="dismissRotateOverlay()" class="text-[11px] font-semibold text-slate-400 hover:text-white underline underline-offset-4 py-1">
+            Continue in Portrait
+        </button>
+    </div>
+
+    <!-- FULL-SCREEN 3D KITCHEN VIEWPORT -->
+    <div id="viewport" class="fixed inset-0 w-screen h-[100dvh] bg-slate-950 overflow-hidden">
+
+        <!-- Brand Badge -->
+        <div id="brand-badge" class="absolute top-3.5 left-3.5 z-20 flex items-center gap-2.5 bg-[#071120]/80 backdrop-blur-md border border-white/15 rounded-xl px-3 py-2 shadow-xl pointer-events-none">
+            <div class="brand-logo-box w-8 h-8 bg-white rounded-lg p-1 flex items-center justify-center shrink-0 shadow-sm">
+                <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span style="display:none;" class="font-extrabold text-[#0B192C] text-xs">HH</span>
+            </div>
+            <div class="leading-tight">
+                <div class="brand-title text-xs sm:text-sm font-extrabold text-white tracking-wide">Hatimi Hardware</div>
+                <div class="brand-sub text-[9px] font-bold text-hatimi-gold tracking-[0.14em] uppercase">Modular Kitchen 3D</div>
+            </div>
+        </div>
+
+        <!-- Top-Right Action Pills -->
+        <div id="top-right-actions" class="absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
+            <button id="back-room-btn" onclick="goToBedroomRoom()"
+                class="flex items-center gap-1.5 bg-[#071120]/85 hover:bg-[#0B192C] backdrop-blur-md text-slate-100 border border-white/20 hover:border-hatimi-gold/70 rounded-xl px-3 py-2.5 text-xs font-bold shadow-xl transition active:scale-95"
+                title="Return to Bedroom Showroom">
+                <span>&larr; Bedroom</span>
+            </button>
+            <button id="fullscreen-btn" onclick="toggleFullscreenLandscape()"
+                class="flex items-center justify-center bg-[#071120]/80 hover:bg-[#0B192C] backdrop-blur-md text-hatimi-gold border border-white/15 hover:border-hatimi-gold/70 rounded-xl p-2.5 shadow-xl transition active:scale-95"
+                title="Fullscreen View">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"></path>
+                </svg>
+            </button>
+            <button id="open-panel-btn" onclick="toggleControlPanel(true)"
+                class="flex items-center gap-1.5 bg-gradient-to-b from-[#e8c658] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs px-3.5 sm:px-4 py-2.5 rounded-xl shadow-[0_6px_20px_rgba(212,175,55,0.35)] border border-[#fae29c]/80 transition active:scale-95">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+                </svg>
+                <span>Customize</span>
+            </button>
+        </div>
+
+        <!-- Toast Banner -->
+        <div id="kitchen-banner" class="absolute top-14 sm:top-4 left-1/2 -translate-x-1/2 w-[88vw] max-w-md bg-hatimi-gold text-[#071120] font-bold px-4 py-2 rounded-full shadow-xl text-center hidden z-30 text-[11px] border border-[#f3d06b]"></div>
+
+        <!-- Bottom Floating Camera Dock -->
+        <div id="hud-bottom-bar" class="absolute bottom-3 left-0 right-0 flex flex-col items-center gap-1.5 z-20 pointer-events-none px-3 transition-opacity duration-200">
+            <div style="background: rgba(7, 17, 32, 0.92);" class="max-w-full overflow-x-auto no-scrollbar pointer-events-auto backdrop-blur-md border border-amber-400/35 rounded-full p-1 shadow-[0_8px_28px_rgba(0,0,0,0.65)]">
+                <div class="flex flex-nowrap items-center gap-0.5 sm:gap-1">
+                    <button id="cam-full" onclick="setCamera('full')" class="cam-pill shrink-0 whitespace-nowrap bg-gradient-to-b from-[#e8c658] to-[#c69d24] text-[#071120] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold shadow-md transition">Full Kitchen</button>
+                    <button id="cam-tandem" onclick="setCamera('tandem')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Tandem &amp; BPO</button>
+                    <button id="cam-liftup" onclick="setCamera('liftup')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Lift-Up &amp; Hob</button>
+                    <button id="cam-corner" onclick="setCamera('corner')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Magic Corner</button>
+                    <button id="cam-pantry" onclick="setCamera('pantry')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Pantry &amp; Shutter</button>
+                    <button id="cam-sink" onclick="setCamera('sink')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Sink &amp; Bin</button>
+                    <button id="cam-island" onclick="setCamera('island')" class="cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition">Island</button>
+                    <button id="cam-exit" onclick="setCamera('exit')" class="cam-pill shrink-0 whitespace-nowrap text-amber-300 hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold transition">Exit Door</button>
+                </div>
+            </div>
+            <p id="hud-hint-text" style="background: rgba(7, 17, 32, 0.85);" class="text-white/90 backdrop-blur px-3.5 py-0.5 rounded-full font-medium tracking-wider uppercase text-[9px] border border-white/15">
+                Tap Any Cabinet, Tandem Drawer, Lift-Up, Shutter, Pantry, or Exit Door
+            </p>
+        </div>
+    </div>
+
+    <!-- SLIDE-OVER KITCHEN STUDIO DRAWER -->
+    <aside id="control-panel" class="fixed top-0 right-0 w-[90vw] sm:w-[375px] max-w-full studio-glass text-white flex flex-col h-[var(--app-h,100dvh)] border-l border-amber-400/25 z-40 shadow-[-20px_0_50px_rgba(0,0,0,0.7)] transition-transform duration-300 ease-out translate-x-full">
+        <div class="shrink-0 border-b border-white/10">
+            <header id="studio-brand-row" class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 bg-white rounded-xl p-1 flex items-center justify-center shadow ring-1 ring-amber-400/40 shrink-0">
+                        <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <span style="display:none;" class="font-extrabold text-[#0B192C] text-sm">HH</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-sm font-bold tracking-tight text-white leading-tight truncate">Kitchen Fittings Studio</h1>
+                        <p class="text-[10px] font-semibold text-hatimi-gold/90 tracking-wider uppercase truncate">Hatimi Hardware</p>
+                    </div>
+                </div>
+                <button onclick="toggleControlPanel(false)" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-hatimi-gold hover:text-[#071120] text-slate-300 border border-white/10 flex items-center justify-center transition text-lg leading-none shrink-0">&times;</button>
+            </header>
+
+            <div id="studio-tab-row" class="flex items-center gap-2 px-4 py-2.5">
+                <div class="studio-tabs flex-1">
+                    <button id="tab-btn-fittings" onclick="switchStudioTab('fittings')" class="studio-tab is-active">Fittings Demo</button>
+                    <button id="tab-btn-handles" onclick="switchStudioTab('handles')" class="studio-tab">Handles</button>
+                    <button id="tab-btn-finish" onclick="switchStudioTab('finish')" class="studio-tab">Color Combos</button>
+                </div>
+                <button id="studio-compact-close" onclick="toggleControlPanel(false)" class="hidden w-9 h-9 rounded-xl bg-white/10 hover:bg-hatimi-gold hover:text-[#071120] text-white border border-white/15 items-center justify-center transition text-xl leading-none shrink-0">&times;</button>
+            </div>
+        </div>
+
+        <div id="studio-scroll-body" class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+
+            <!-- TAB 1: LIVE FITTINGS DEMO -->
+            <div id="tab-pane-fittings" class="space-y-3">
+                <div class="studio-card space-y-2.5">
+                    <div class="studio-label">One-Tap Customer Showcase</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setAllFittings(true)" class="py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] font-extrabold text-xs shadow-md active:scale-95 transition">
+                            Open All Fittings
+                        </button>
+                        <button onclick="setAllFittings(false)" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs active:scale-95 transition">
+                            Soft-Close All
+                        </button>
+                    </div>
+                </div>
+
+                <div class="studio-card space-y-2">
+                    <div class="studio-label mb-1">Inspect Individual Hardware</div>
+                    <button onclick="demoFitting('cutlery', 'tandem')" class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 hover:border-hatimi-gold/60 flex items-center justify-between text-xs font-semibold transition">
+                        <span>Tandem Cutlery &amp; Pot Drawers</span>
+                        <span class="text-[10px] text-hatimi-gold">Toggle</span>
+                    </button>
+                    <button onclick="demoFitting('bpo', 'tandem')" class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 hover:border-hatimi-gold/60 flex items-center justify-between text-xs font-semibold transition">
+                        <span>2-Tier SS Bottle Pull-Out (BPO)</span>
+                        <span class="text-[10px] text-hatimi-gold">Toggle</span>
+                    </button>
+                    <button onclick="demoFitting('liftup', 'liftup')" class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 hover:border-hatimi-gold/60 flex items-center justify-between text-xs font-semibold transition">
+                        <span>Hydraulic Gas-Lift Upper Cabinets</span>
+                        <span class="text-[10px] text-hatimi-gold">Toggle</span>
+                    </button>
+                    <button onclick="demoFitting('magicCorner', 'corner')" class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 hover:border-hatimi-gold/60 flex items-center justify-between text-xs font-semibold transition">
+                        <span>Magic Corner Pull-Out Baskets</span>
+                        <span class="text-[10px] text-hatimi-gold">Toggle</span>
+                    </button>
+                    <button onclick="demoFitting('pantry', 'pantry')" class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 hover:border-hatimi-gold/60 flex items-center justify-between text-xs font-semibold transition">
+                        <span>Tall Pantry Unit (5-Tier Larder)</span>
+                        <span class="text-[10px] text-hatimi-gold">Toggle</span>
+                    </button>
+                    <button onclick="demoFitting('shutter', 'pantry')" class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 hover:border-hatimi-gold/60 flex items-center justify-between text-xs font-semibold transition">
+                        <span>Aluminum Rolling Shutter (Tambour)</span>
+                        <span class="text-[10px] text-hatimi-gold">Toggle</span>
+                    </button>
+                    <button onclick="demoFitting('sinkBin', 'sink')" class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 hover:border-hatimi-gold/60 flex items-center justify-between text-xs font-semibold transition">
+                        <span>Under-Sink Twin Dustbin &amp; Wire Basket</span>
+                        <span class="text-[10px] text-hatimi-gold">Toggle</span>
+                    </button>
+                </div>
+            </div>
+
+           <div class="studio-card space-y-2">
+                    <div class="studio-label">Kitchen Profile &amp; Handle Style</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="kh-profile" onclick="setKitchenHandleStyle('profile')" class="finish-chip is-active !py-2.5">
+                            <span class="text-xs font-bold text-white">G-Profile</span>
+                            <span class="finish-name">Full-Edge Channel</span>
+                        </button>
+                        <button id="kh-lipProfile" onclick="setKitchenHandleStyle('lipProfile')" class="finish-chip !py-2.5">
+                            <span class="text-xs font-bold text-white">Profile Handle</span>
+                            <span class="finish-name">Edge-Mounted Lip</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button id="kh-tbar" onclick="setKitchenHandleStyle('tbar')" class="finish-chip !py-2">
+                            <span class="text-[11px] font-bold text-white">T-Bar</span>
+                            <span class="finish-name">Surface Pull</span>
+                        </button>
+                        <button id="kh-arch" onclick="setKitchenHandleStyle('arch')" class="finish-chip !py-2">
+                            <span class="text-[11px] font-bold text-white">Arch</span>
+                            <span class="finish-name">Curved Pull</span>
+                        </button>
+                        <button id="kh-knob" onclick="setKitchenHandleStyle('knob')" class="finish-chip !py-2">
+                            <span class="text-[11px] font-bold text-white">Knob</span>
+                            <span class="finish-name">Minimalist</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="studio-card">
+                    <div class="studio-label mb-2">Metallic Finish</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button id="kfin-gold" onclick="setKitchenHandleFinish('gold')" class="finish-chip is-active">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#f6dc88,#b8892a)"></span>
+                            <span class="finish-name">Satin Gold</span>
+                        </button>
+                        <button id="kfin-black" onclick="setKitchenHandleFinish('black')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#383c44,#111216)"></span>
+                            <span class="finish-name">Matte Black</span>
+                        </button>
+                        <button id="kfin-chrome" onclick="setKitchenHandleFinish('chrome')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#ffffff,#aebbc9)"></span>
+                            <span class="finish-name">Chrome / SS</span>
+                        </button>
+                        <button id="kfin-rosegold" onclick="setKitchenHandleFinish('rosegold')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#e7ae95,#a86c52)"></span>
+                            <span class="finish-name">Rose Gold</span>
+                        </button>
+                        <button id="kfin-antique" onclick="setKitchenHandleFinish('antique')" class="finish-chip">
+                            <span class="finish-orb" style="background:linear-gradient(135deg,#b38e4c,#684d1f)"></span>
+                            <span class="finish-name">Antique</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="studio-card">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="studio-label">Your Saved Handle Studio Photos</span>
+                        <span id="studio-saved-count" class="text-[9.5px] font-bold text-hatimi-gold">0</span>
+                    </div>
+                    <div id="studio-saved-grid" class="grid grid-cols-3 gap-1.5 max-h-[150px] overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- TAB 3: DESIGNER TWO-TONE COLOR COMBINATIONS & STONE -->
+            <div id="tab-pane-finish" class="space-y-3 hidden">
+                <div class="studio-card space-y-2">
+                    <div class="studio-label">Designer Two-Tone Kitchen Combos</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="applyKitchenPalette('sageWalnut')" class="mica-tile !p-2">
+                            <span class="mica-swatch"><span style="flex:1;background:#2d3e36"></span><span style="flex:1;background:#6b442a"></span></span>
+                            <span class="finish-name">Sage &amp; Walnut</span>
+                        </button>
+                        <button onclick="applyKitchenPalette('navyOak')" class="mica-tile !p-2">
+                            <span class="mica-swatch"><span style="flex:1;background:#18263b"></span><span style="flex:1;background:#c59b67"></span></span>
+                            <span class="finish-name">Navy &amp; Honey Oak</span>
+                        </button>
+                        <button onclick="applyKitchenPalette('terracottaTeak')" class="mica-tile !p-2">
+                            <span class="mica-swatch"><span style="flex:1;background:#8c4a38"></span><span style="flex:1;background:#7c4e2d"></span></span>
+                            <span class="finish-name">Terracotta &amp; Teak</span>
+                        </button>
+                        <button onclick="applyKitchenPalette('charcoalOak')" class="mica-tile !p-2">
+                            <span class="mica-swatch"><span style="flex:1;background:#23262d"></span><span style="flex:1;background:#b98f5c"></span></span>
+                            <span class="finish-name">Charcoal &amp; Oak</span>
+                        </button>
+                        <button onclick="applyKitchenPalette('tealTaupe')" class="mica-tile !p-2">
+                            <span class="mica-swatch"><span style="flex:1;background:#19434d"></span><span style="flex:1;background:#c7b9a5"></span></span>
+                            <span class="finish-name">Teal &amp; Cashmere</span>
+                        </button>
+                        <button onclick="applyKitchenPalette('burgundyWalnut')" class="mica-tile !p-2">
+                            <span class="mica-swatch"><span style="flex:1;background:#52232c"></span><span style="flex:1;background:#5a3721"></span></span>
+                            <span class="finish-name">Wine &amp; Walnut</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="studio-card space-y-2">
+                    <div class="studio-label">Individual Laminate &amp; Wall Shades</div>
+                    <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-xl border border-white/10">
+                        <span class="text-xs font-semibold text-white">Base &amp; Island Laminate</span>
+                        <input id="lower-mica-picker" type="color" value="#2d3e36" oninput="setLowerMica(this.value)" class="w-8 h-7 cursor-pointer rounded bg-transparent border-0">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-xl border border-white/10">
+                        <span class="text-xs font-semibold text-white">Upper &amp; Tall Laminate</span>
+                        <input id="upper-mica-picker" type="color" value="#6b442a" oninput="setUpperMica(this.value)" class="w-8 h-7 cursor-pointer rounded bg-transparent border-0">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-xl border border-white/10">
+                        <span class="text-xs font-semibold text-white">Kitchen Wall Paint</span>
+                        <input id="wall-color-picker" type="color" value="#dfd7cc" oninput="setKitchenWallColor(this.value)" class="w-8 h-7 cursor-pointer rounded bg-transparent border-0">
+                    </div>
+                </div>
+
+                <div class="studio-card">
+                    <div class="studio-label mb-2">Countertop &amp; Backsplash Stone</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setCounterStone('statuario')" class="mica-tile"><span class="mica-swatch" style="background:linear-gradient(135deg,#f6f3ed,#d6cbb8)"></span><span class="finish-name">Statuario Gold</span></button>
+                        <button onclick="setCounterStone('galaxy')" class="mica-tile"><span class="mica-swatch" style="background:linear-gradient(135deg,#1b1e24,#0a0b0e)"></span><span class="finish-name">Black Granite</span></button>
+                        <button onclick="setCounterStone('beige')" class="mica-tile"><span class="mica-swatch" style="background:linear-gradient(135deg,#e2d3bc,#bfa888)"></span><span class="finish-name">Crema Marfil</span></button>
+                        <button onclick="setCounterStone('terrazzo')" class="mica-tile"><span class="mica-swatch" style="background:linear-gradient(135deg,#cbd5e1,#94a3b8)"></span><span class="finish-name">Pietra Grey</span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer id="studio-footer" class="shrink-0 px-4 py-3 border-t border-white/10 bg-black/20">
+            <button onclick="toggleControlPanel(false)" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold tracking-wide text-white transition">
+                Done &mdash; Return to Kitchen View
+            </button>
+        </footer>
+    </aside>
+
+    <!-- THREE.JS 3D MODULAR KITCHEN ENGINE -->
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+        // =========================================================================
+        // 1. UI HELPERS, NAVIGATION & RESPONSIVE VIEWPORT
+        // =========================================================================
+        function showBanner(text) {
+            const b = document.getElementById('kitchen-banner');
+            b.innerText = text;
+            b.classList.remove('hidden');
+            clearTimeout(b._t);
+            b._t = setTimeout(() => b.classList.add('hidden'), 4200);
+        }
+
+        window.switchStudioTab = function(tabName) {
+            ['fittings', 'handles', 'finish'].forEach(t => {
+                document.getElementById('tab-pane-' + t)?.classList.toggle('hidden', t !== tabName);
+                document.getElementById('tab-btn-' + t)?.classList.toggle('is-active', t === tabName);
+            });
+            const scroller = document.getElementById('studio-scroll-body');
+            if (scroller) scroller.scrollTop = 0;
+        };
+
+        let isPanelOpen = false;
+        window.toggleControlPanel = function(forceState) {
+            const nextState = typeof forceState === 'boolean' ? forceState : !isPanelOpen;
+            isPanelOpen = nextState;
+            const panel = document.getElementById('control-panel');
+            const openBtn = document.getElementById('open-panel-btn');
+            const bottomHud = document.getElementById('hud-bottom-bar');
+            if (isPanelOpen) {
+                panel.classList.remove('translate-x-full');
+                panel.classList.add('translate-x-0');
+                openBtn.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+                if (bottomHud) bottomHud.classList.add('opacity-0', 'pointer-events-none');
+            } else {
+                panel.classList.add('translate-x-full');
+                panel.classList.remove('translate-x-0');
+                openBtn.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+                if (bottomHud) bottomHud.classList.remove('opacity-0', 'pointer-events-none');
+            }
+        };
+
+        let navigatingOut = false;
+        window.goToBedroomRoom = function() {
+            if (navigatingOut) return;
+            navigatingOut = true;
+            const fade = document.getElementById('room-fade');
+            if (fade) {
+                fade.querySelector('div:last-child').textContent = 'Returning to Bedroom Showroom...';
+                fade.classList.remove('opacity-0');
+                fade.classList.add('opacity-100');
+            }
+            setTimeout(() => { window.location.href = './index.html'; }, 340);
+        };
+
+        window.enterLandscapeFullscreen = async function() {
+            const el = document.documentElement;
+            try {
+                if (!document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen();
+                if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+                document.getElementById('rotate-overlay')?.classList.add('dismissed');
+            } catch {}
+            setTimeout(updateResponsiveCamera, 200);
+        };
+        window.toggleFullscreenLandscape = async function() {
+            try {
+                if (!document.fullscreenElement) await window.enterLandscapeFullscreen();
+                else if (document.exitFullscreen) await document.exitFullscreen();
+            } catch {}
+            setTimeout(updateResponsiveCamera, 200);
+        };
+        window.dismissRotateOverlay = function() {
+            document.getElementById('rotate-overlay')?.classList.add('dismissed');
+        };
+
+        // =========================================================================
+        // 2. THREE.JS SCENE, RENDERER & WARM ARCHITECTURAL LIGHTING
+        // =========================================================================
+        const viewport = document.getElementById('viewport');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1220);
+
+        const camera = new THREE.PerspectiveCamera(52, viewport.clientWidth / viewport.clientHeight, 0.05, 40);
+        camera.position.set(1.62, 1.58, 1.94);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+        renderer.shadowMap.autoUpdate = false;
+        renderer.shadowMap.needsUpdate = true;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.04;
+        viewport.appendChild(renderer.domElement);
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        scene.environmentIntensity = 0.72;
+        pmrem.dispose();
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.12;
+        controls.target.set(-0.35, 1.12, -0.72);
+        controls.minDistance = 0.35;
+        controls.maxDistance = 4.2;
+        controls.maxPolarAngle = Math.PI / 2 - 0.04;
+        controls.minPolarAngle = 0.18;
+
+        // Balanced Warm Studio Lighting (rich shadows, zero blown-out white)
+        scene.add(new THREE.HemisphereLight(0xfff5e4, 0x3b352f, 0.62));
+
+        const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.38);
+        keyLight.position.set(2.0, 3.6, 2.3);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(1024, 1024);
+        keyLight.shadow.camera.left = -3.8;
+        keyLight.shadow.camera.right = 3.8;
+        keyLight.shadow.camera.top = 3.5;
+        keyLight.shadow.camera.bottom = -3.5;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const taskLightBack = new THREE.PointLight(0xffdfb0, 1.05, 4.8);
+        taskLightBack.position.set(-0.4, 1.40, -1.72);
+        scene.add(taskLightBack);
+
+        const islandLight = new THREE.PointLight(0xffdca8, 1.15, 4.8);
+        islandLight.position.set(0.35, 1.98, 0.62);
+        scene.add(islandLight);
+
+        const pantryLight = new THREE.PointLight(0xffe8c6, 0.85, 4.2);
+        pantryLight.position.set(-1.35, 1.85, 0.55);
+        scene.add(pantryLight);
+
+        // =========================================================================
+        // 3. PROCEDURAL TEXTURES & DESIGNER MATERIALS
+        // =========================================================================
+        function createWoodTexture(baseHex, grainHex) {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 190; i++) {
+                ctx.fillStyle = grainHex;
+                ctx.globalAlpha = 0.06 + Math.random() * 0.10;
+                ctx.fillRect(Math.random() * 512, 0, 1 + Math.random() * 4.5, 512);
+            }
+            ctx.globalAlpha = 1;
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createStoneTexture(baseHex, veinHex, goldVeinHex = null, sparkle = false) {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 512, 512);
+            if (sparkle) {
+                for (let i = 0; i < 2400; i++) {
+                    ctx.fillStyle = Math.random() > 0.72 ? 'rgba(212,175,55,0.28)' : 'rgba(180,190,210,0.14)';
+                    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+                }
+            } else {
+                const drawVeins = (col, alpha, count, lwMax) => {
+                    ctx.strokeStyle = col;
+                    ctx.globalAlpha = alpha;
+                    for (let i = 0; i < count; i++) {
+                        ctx.lineWidth = 0.8 + Math.random() * lwMax;
+                        ctx.beginPath();
+                        let x = Math.random() * 512, y = 0;
+                        ctx.moveTo(x, y);
+                        for (let step = 0; step < 8; step++) {
+                            x += (Math.random() - 0.35) * 95;
+                            y += 70;
+                            ctx.lineTo(x, y);
+                        }
+                        ctx.stroke();
+                    }
+                };
+                drawVeins(veinHex, 0.22, 16, 3.2);
+                if (goldVeinHex) drawVeins(goldVeinHex, 0.26, 8, 1.8);
+            }
+            ctx.globalAlpha = 1;
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(2, 2);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createTravertineFloorTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#c8b8a4';
+            ctx.fillRect(0, 0, 512, 512);
+            // Warm travertine stone pores
+            for (let i = 0; i < 1400; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(92,74,56,0.06)' : 'rgba(255,248,238,0.08)';
+                ctx.fillRect(Math.random() * 512, Math.random() * 512, 6 + Math.random() * 10, 2);
+            }
+            ctx.strokeStyle = '#9c8c78';
+            ctx.lineWidth = 3;
+            for (let i = 0; i <= 512; i += 128) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(3.5, 3.5);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createSignTexture(title, subtitle, accent = '#D4AF37') {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 180;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#071120';
+            ctx.fillRect(0, 0, 512, 180);
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 8;
+            ctx.strokeRect(10, 10, 492, 160);
+            ctx.fillStyle = accent;
+            ctx.font = '900 34px "Segoe UI", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, 256, 86);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '700 22px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(subtitle, 256, 134);
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createKitchenShowcaseBoardTexture() {
+            const c = document.createElement('canvas');
+            c.width = 1024; c.height = 640;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#071120';
+            ctx.fillRect(0, 0, 1024, 640);
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(18, 18, 988, 604);
+
+            ctx.fillStyle = '#D4AF37';
+            ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('HATIMI HARDWARE  •  BARNAGAR', 512, 74);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 44px "Segoe UI", Arial, sans-serif';
+            ctx.fillText('MODULAR KITCHEN FITTINGS', 512, 132);
+
+            const items = [
+                '01. Soft-Close Tandem Box & Cutlery Trays',
+                '02. 2-Tier SS Bottle Pull-Out (BPO)',
+                '03. Magic Corner Swing-Out Wire Units',
+                '04. Hydraulic Gas-Lift Upper Cabinets',
+                '05. 5-Tier Full-Height Tall Pantry Larder',
+                '06. Aluminum Rolling Shutter (Tambour)',
+                '07. Under-Sink Pull-Out Twin Waste Bin',
+                '08. G-Profile & Designer Metallic Handles'
+            ];
+            ctx.textAlign = 'left';
+            items.forEach((txt, i) => {
+                const col = i < 4 ? 0 : 1;
+                const row = i % 4;
+                const bx = 60 + col * 468;
+                const by = 186 + row * 94;
+                ctx.fillStyle = '#0f1f38';
+                ctx.fillRect(bx, by, 438, 72);
+                ctx.strokeStyle = 'rgba(212,175,55,0.65)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(bx, by, 438, 72);
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
+                ctx.fillText(txt, bx + 18, by + 44, 404);
+            });
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#f3d06b';
+            ctx.font = '800 20px "Segoe UI", Arial, sans-serif';
+            ctx.fillText('TAP ANY CABINET IN 3D TO EXPERIENCE SMOOTH SOFT-CLOSE ACTION', 512, 594);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        // Default Two-Tone Palette: Deep Sage Matte Lower + Warm Natural Walnut Upper + Statuario Gold Quartz
+        const walnutTex      = createWoodTexture('#6b442a', '#382010');
+        walnutTex.repeat.set(1.5, 1.5);
+        const lowerMicaMat   = new THREE.MeshStandardMaterial({ color: 0x2d3e36, roughness: 0.36, metalness: 0.06 });
+        const upperMicaMat   = new THREE.MeshStandardMaterial({ map: walnutTex, color: 0xffffff, roughness: 0.34, metalness: 0.05 });
+        const carcassMat     = new THREE.MeshStandardMaterial({ color: 0x161a22, roughness: 0.62, metalness: 0.05 });
+        const innerBoxMat    = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.50, metalness: 0.25 });
+        const wallMat        = new THREE.MeshStandardMaterial({ color: 0xdfd7cc, roughness: 0.86 });
+        const wainscotingMat = new THREE.MeshStandardMaterial({ color: 0xcabfae, roughness: 0.78 });
+        const counterMat     = new THREE.MeshStandardMaterial({ map: createStoneTexture('#f5f1ea', '#94a3b8', '#c8a44d', false), roughness: 0.18, metalness: 0.06 });
+        const chromeMat      = new THREE.MeshStandardMaterial({ color: 0xe8eff7, metalness: 0.96, roughness: 0.12, envMapIntensity: 1.35 });
+        const steelMat       = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.24, envMapIntensity: 1.25 });
+        const darkMetalMat   = new THREE.MeshStandardMaterial({ color: 0x1a1d24, metalness: 0.55, roughness: 0.36 });
+        const glassBlackMat  = new THREE.MeshStandardMaterial({ color: 0x0b0e14, metalness: 0.4, roughness: 0.08, envMapIntensity: 1.4 });
+        const goldAccentMat  = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.88, roughness: 0.22, envMapIntensity: 1.3 });
+        const warmLedMat     = new THREE.MeshStandardMaterial({ color: 0xfff5d8, emissive: 0xffcf75, emissiveIntensity: 1.5 });
+        const smokeGlassMat  = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.52 });
+
+        // =========================================================================
+        // 4. ARCHITECTURAL KITCHEN ROOM SHELL (W=5.0, D=4.6, H=2.85)
+        // =========================================================================
+        const W = 5.0, D = 4.6, H = 2.85;
+
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(W, D),
+            new THREE.MeshStandardMaterial({ map: createTravertineFloorTexture(), roughness: 0.36, metalness: 0.05 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Warm Ivory Ceiling with Architectural Walnut Acoustic Beams
+        const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0xf3eee6, roughness: 0.88 }));
+        ceiling.rotation.x = Math.PI / 2;
+        ceiling.position.y = H;
+        scene.add(ceiling);
+
+        [-1.35, -0.45, 0.45, 1.35].forEach(bx => {
+            addBox(scene, 0.08, 0.07, D - 0.84, bx, H - 0.035, 0, upperMicaMat);
+        });
+
+        [
+            [W, H, 0, H / 2, -D / 2, 0],
+            [W, H, 0, H / 2,  D / 2, Math.PI],
+            [D, H, -W / 2, H / 2, 0, Math.PI / 2],
+            [D, H,  W / 2, H / 2, 0, -Math.PI / 2]
+        ].forEach(([pw, ph, x, y, z, ry]) => {
+            const wall = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), wallMat);
+            wall.position.set(x, y, z);
+            wall.rotation.y = ry;
+            wall.receiveShadow = true;
+            scene.add(wall);
+        });
+
+        // Baseboard Skirting & Wainscoting Dado Molding on Visible Walls
+        addBox(scene, 0.02, 0.12, D,  W / 2 - 0.01, 0.06, 0, wainscotingMat);
+        addBox(scene, 0.025, 0.04, D, W / 2 - 0.012, 1.02, 0, wainscotingMat);
+        addBox(scene, W, 0.12, 0.02, 0, 0.06, D / 2 - 0.01, wainscotingMat);
+
+        // POP False Ceiling Perimeter + Warm Cove LEDs
+        const popMat = new THREE.MeshStandardMaterial({ color: 0xebe5dc, roughness: 0.85 });
+        [
+            [W, 0.14, 0.42, 0, H - 0.07, -D / 2 + 0.21, popMat],
+            [W, 0.14, 0.42, 0, H - 0.07,  D / 2 - 0.21, popMat],
+            [0.42, 0.14, D, -W / 2 + 0.21, H - 0.07, 0, popMat],
+            [0.42, 0.14, D,  W / 2 - 0.21, H - 0.07, 0, popMat],
+            [W - 0.84, 0.02, 0.02, 0, H - 0.12, -D / 2 + 0.43, warmLedMat],
+            [0.02, 0.02, D - 0.84, -W / 2 + 0.43, H - 0.12, 0, warmLedMat],
+            [0.02, 0.02, D - 0.84,  W / 2 - 0.43, H - 0.12, 0, warmLedMat]
+        ].forEach(([w, h, d, x, y, z, m]) => {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+        });
+
+        // Full-Height Matching Quartz Slab Backsplash (Clean L-Corner, Zero Z-Fighting!)
+        addBox(scene, 3.88, 0.64, 0.014, -0.55, 1.19, -D / 2 + 0.012, counterMat);
+        addBox(scene, 0.014, 0.64, 1.72, -W / 2 + 0.012, 1.19, -0.82, counterMat);
+
+        // =========================================================================
+        // 5. HARDWARE BUILDERS & INTERACTIVE REGISTRY
+        // =========================================================================
+        const interactables = [];
+        const handleMounts = []; // { mount, orientation: 'h'|'v', panelW: number }
+        const fittingsGroups = {
+            cutlery: [],
+            bpo: [],
+            liftup: [],
+            magicCorner: [],
+            pantry: [],
+            shutter: [],
+            sinkBin: []
+        };
+        const hydraulicPistons = []; // { doorPivot, pistonBase, rod, rodLen, topLocal }
+
+        function addBox(parent, w, h, d, x, y, z, mat) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            parent.add(m);
+            return m;
+        }
+
+        function createWireBasket(w, h, d, wireCount = 5) {
+            const g = new THREE.Group();
+            const r = 0.0026;
+            addBox(g, w - 0.01, 0.007, d - 0.01, 0, -h / 2 + 0.004, 0, innerBoxMat);
+            [-h / 2 + 0.016, h / 2 - 0.004].forEach(ry => {
+                addBox(g, w, r * 2, r * 2, 0, ry,  d / 2, chromeMat);
+                addBox(g, w, r * 2, r * 2, 0, ry, -d / 2, chromeMat);
+                addBox(g, r * 2, r * 2, d, -w / 2, ry, 0, chromeMat);
+                addBox(g, r * 2, r * 2, d,  w / 2, ry, 0, chromeMat);
+            });
+            [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]].forEach(([px, pz]) => {
+                addBox(g, r * 2.2, h, r * 2.2, px, 0, pz, chromeMat);
+            });
+            for (let i = 1; i < wireCount; i++) {
+                const wx = -w / 2 + (w * i) / wireCount;
+                addBox(g, r * 1.4, r * 1.4, d - 0.01, wx, -h / 2 + 0.011, 0, chromeMat);
+            }
+            return g;
+        }
+
+        function createTandemDrawer(parent, w, h, depth, x, y, zFront, tagGroup, contentBuilder = null, options = {}) {
+            const maxExt = depth * 0.72;
+            const grp = new THREE.Group();
+            grp.position.set(x, y, zFront);
+            grp.userData = { type: 'drawer', isOpen: false, baseZ: zFront, targetZ: zFront, maxExt, label: tagGroup };
+            parent.add(grp);
+
+            const front = addBox(grp, w - 0.006, h - 0.006, 0.022, 0, 0, 0, lowerMicaMat);
+            front.userData.interactiveRoot = grp;
+            interactables.push(front);
+
+            const boxD = depth - 0.08;
+            const boxW = w - 0.05;
+            const sideH = Math.min(0.11, h * 0.55);
+            const botY = -h / 2 + 0.028;
+
+            addBox(grp, boxW, 0.014, boxD, 0, botY, -boxD / 2 - 0.012, innerBoxMat);
+            addBox(grp, 0.012, sideH, boxD, -boxW / 2 + 0.006, botY + sideH / 2, -boxD / 2 - 0.012, steelMat);
+            addBox(grp, 0.012, sideH, boxD,  boxW / 2 - 0.006, botY + sideH / 2, -boxD / 2 - 0.012, steelMat);
+
+            // Low back wall for under-sink pull-outs so it never hits the sink basin
+            const backH = options.lowBack ? 0.14 : Math.max(sideH, h * 0.68);
+            addBox(grp, boxW, backH, 0.014, 0, botY + backH / 2, -boxD - 0.012, innerBoxMat);
+
+            // Chrome telescopic slides
+            addBox(grp, 0.008, 0.024, boxD * 0.96, -boxW / 2 - 0.004, botY + 0.01, -boxD / 2 - 0.012, chromeMat);
+            addBox(grp, 0.008, 0.024, boxD * 0.96,  boxW / 2 + 0.004, botY + 0.01, -boxD / 2 - 0.012, chromeMat);
+
+            if (h >= 0.22 && !options.lowBack) {
+                const railY = botY + h * 0.64;
+                [-boxW / 2 + 0.006, boxW / 2 - 0.006].forEach(rx => {
+                    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, boxD, 10), chromeMat);
+                    rod.rotation.x = Math.PI / 2;
+                    rod.position.set(rx, railY, -boxD / 2 - 0.012);
+                    grp.add(rod);
+                });
+            }
+
+            if (contentBuilder) contentBuilder(grp, boxW, botY + 0.012, boxD);
+
+            const mount = new THREE.Group();
+            const handleY = typeof options.handleOffsetY === 'number'
+                ? options.handleOffsetY
+                : (h > 0.22 ? h * 0.28 : 0);
+            mount.position.set(0, handleY, 0.012);
+            grp.add(mount);
+            handleMounts.push({
+                mount,
+                frontMesh: front,
+                basePos: [0, 0, 0],
+                orientation: 'h',
+                edgeSide: 'top',
+                panelW: w - 0.006,
+                panelH: h - 0.006
+            });
+
+            if (tagGroup && fittingsGroups[tagGroup]) fittingsGroups[tagGroup].push(grp);
+            return grp;
+        }
+
+        // =========================================================================
+        // 6. BACK WALL RUN (TANDEM CUTLERY, HOB, BPO, MAGIC CORNER, FRIDGE & LIFT-UPS)
+        // =========================================================================
+        const backRun = new THREE.Group();
+        backRun.position.set(0, 0, -D / 2 + 0.005);
+        scene.add(backRun);
+
+        const bD = 0.60, bH = 0.85;
+        addBox(backRun, 3.88, 0.10, bD - 0.06, -0.56, 0.05, (bD - 0.06) / 2, carcassMat);
+        addBox(backRun, 3.88, bH - 0.10, 0.02, -0.56, 0.10 + (bH - 0.10) / 2, 0.01, carcassMat);
+        [-1.86, -1.00, -0.04, 0.32, 1.38].forEach(dx => {
+            addBox(backRun, 0.02, bH - 0.10, bD - 0.02, dx, 0.10 + (bH - 0.10) / 2, (bD - 0.02) / 2, carcassMat);
+        });
+        addBox(backRun, 3.90, 0.036, bD + 0.02, -0.55, bH + 0.018, (bD + 0.02) / 2, counterMat);
+
+        // --- UNIT 1: 3-TIER TANDEM CUTLERY & DISH DRAWERS (x = -1.43) ---
+        createTandemDrawer(backRun, 0.84, 0.17, bD, -1.43, 0.76, bD, 'cutlery', (grp, bw, by, bd) => {
+            const trayMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 });
+            addBox(grp, bw - 0.02, 0.016, bd - 0.02, 0, by + 0.008, -bd / 2 - 0.012, trayMat);
+            for (let i = -2; i <= 2; i++) {
+                addBox(grp, 0.008, 0.045, bd - 0.04, i * 0.13, by + 0.025, -bd / 2 - 0.012, trayMat);
+            }
+            addBox(grp, bw - 0.04, 0.045, 0.008, 0, by + 0.025, -bd * 0.34, trayMat);
+            for (let c = 0; c < 4; c++) {
+                const cx = -0.20 + c * 0.13;
+                for (let k = -1; k <= 1; k++) {
+                    addBox(grp, 0.012, 0.006, 0.18, cx + k * 0.022, by + 0.022, -bd * 0.65, chromeMat);
+                }
+            }
+        });
+        createTandemDrawer(backRun, 0.84, 0.25, bD, -1.43, 0.545, bD, 'cutlery', (grp, bw, by, bd) => {
+            const plateMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.15 });
+            [-0.18, 0.18].forEach(px => {
+                for (let p = 0; p < 4; p++) {
+                    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.014, 20), plateMat);
+                    plate.position.set(px, by + 0.014 + p * 0.018, -bd * 0.52);
+                    grp.add(plate);
+                }
+            });
+        });
+        createTandemDrawer(backRun, 0.84, 0.31, bD, -1.43, 0.26, bD, 'cutlery', (grp, bw, by, bd) => {
+            [-0.18, 0.18].forEach(px => {
+                const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.13, 20), steelMat);
+                pot.position.set(px, by + 0.07, -bd * 0.50);
+                grp.add(pot);
+            });
+        });
+
+        // --- UNIT 2: UNDER-HOB WIDE 2-TIER TANDEM DRAWERS (x = -0.52) ---
+        createTandemDrawer(backRun, 0.94, 0.36, bD, -0.52, 0.665, bD, 'cutlery', (grp, bw, by, bd) => {
+            for (let i = -3; i <= 3; i++) {
+                const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.010, 20), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.18 }));
+                plate.rotation.z = Math.PI / 2;
+                plate.position.set(i * 0.075, by + 0.12, -bd * 0.52);
+                grp.add(plate);
+            }
+        });
+        createTandemDrawer(backRun, 0.94, 0.36, bD, -0.52, 0.295, bD, 'cutlery', (grp, bw, by, bd) => {
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.15, 22), darkMetalMat);
+            pot.position.set(-0.18, by + 0.08, -bd * 0.50);
+            grp.add(pot);
+            const pot2 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.16, 22), steelMat);
+            pot2.position.set(0.20, by + 0.085, -bd * 0.50);
+            grp.add(pot2);
+        });
+
+        // 4-Burner Glass Cooktop Hob
+        const hobGroup = new THREE.Group();
+        hobGroup.position.set(-0.52, bH + 0.038, 0.31);
+        backRun.add(hobGroup);
+        addBox(hobGroup, 0.74, 0.014, 0.46, 0, 0.007, 0, glassBlackMat);
+        [[-0.20, -0.10, 0.068], [0.20, -0.10, 0.062], [-0.20, 0.10, 0.055], [0.20, 0.10, 0.074]].forEach(([bx, bz, br]) => {
+            const burner = new THREE.Mesh(new THREE.CylinderGeometry(br, br * 1.06, 0.018, 20), goldAccentMat);
+            burner.position.set(bx, 0.018, bz);
+            hobGroup.add(burner);
+            const grate = new THREE.Mesh(new THREE.TorusGeometry(br * 1.32, 0.006, 8, 20), darkMetalMat);
+            grate.rotation.x = Math.PI / 2;
+            grate.position.set(bx, 0.022, bz);
+            hobGroup.add(grate);
+        });
+        for (let k = 0; k < 4; k++) {
+            const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.016, 14), goldAccentMat);
+            knob.position.set(-0.18 + k * 0.12, 0.018, 0.19);
+            hobGroup.add(knob);
+        }
+
+        // --- UNIT 3: 2-TIER STAINLESS BOTTLE PULL-OUT (BPO) (x = +0.14) ---
+        const bpoGroup = new THREE.Group();
+        bpoGroup.position.set(0.14, 0.48, bD);
+        bpoGroup.userData = { type: 'drawer', isOpen: false, baseZ: bD, targetZ: bD, maxExt: 0.44, label: 'Bottle Pull-Out' };
+        backRun.add(bpoGroup);
+        const bpoFront = addBox(bpoGroup, 0.33, 0.73, 0.022, 0, 0, 0, lowerMicaMat);
+        bpoFront.userData.interactiveRoot = bpoGroup;
+        interactables.push(bpoFront);
+
+        const bpoBot = createWireBasket(0.24, 0.12, 0.48, 4);
+        bpoBot.position.set(0, -0.24, -0.26);
+        bpoGroup.add(bpoBot);
+
+        const bpoTop = createWireBasket(0.24, 0.10, 0.48, 4);
+        bpoTop.position.set(0, 0.08, -0.26);
+        bpoGroup.add(bpoTop);
+
+        [-0.13, 0.13].forEach(sx => {
+            addBox(bpoGroup, 0.010, 0.032, 0.48, sx, -0.24, -0.26, chromeMat);
+            addBox(bpoGroup, 0.010, 0.032, 0.48, sx,  0.08, -0.26, chromeMat);
+        });
+
+        [
+            { z: -0.14, y: -0.14, h: 0.21, r: 0.034, col: 0xd97706 },
+            { z: -0.26, y: -0.15, h: 0.19, r: 0.032, col: 0x15803d },
+            { z: -0.38, y: -0.14, h: 0.22, r: 0.035, col: 0xb91c1c },
+            { z: -0.16, y:  0.14, h: 0.12, r: 0.028, col: 0xeab308 },
+            { z: -0.30, y:  0.14, h: 0.12, r: 0.028, col: 0x991b1b }
+        ].forEach(bt => {
+            const bottle = new THREE.Mesh(
+                new THREE.CylinderGeometry(bt.r * 0.7, bt.r, bt.h, 14),
+                new THREE.MeshStandardMaterial({ color: bt.col, roughness: 0.18, metalness: 0.08 })
+            );
+            bottle.position.set(0, bt.y, bt.z);
+            bpoGroup.add(bottle);
+        });
+        const bpoMount = new THREE.Group();
+        bpoMount.position.set(0, 0.22, 0.012);
+        bpoGroup.add(bpoMount);
+       handleMounts.push({
+            mount: bpoMount,
+            frontMesh: bpoFront,
+            basePos: [0, 0, 0],
+            orientation: 'h',
+            edgeSide: 'top',
+            panelW: 0.33,
+            panelH: 0.73
+        });
+        fittingsGroups.bpo.push(bpoGroup);
+
+        // --- UNIT 4: FIXED MAGIC CORNER PULL-OUT (RIGHT-HINGED SO BASKETS NEVER CLIP BLIND PANEL!) ---
+        // Blind right filler panel spans x = 0.91 to 1.37
+        addBox(backRun, 0.46, 0.73, 0.022, 1.14, 0.48, bD, lowerMicaMat);
+
+        // Door spans x = 0.34 to 0.90, hinged on RIGHT mullion (x = 0.90) swinging right across blind filler
+        const magicDoorPivot = new THREE.Group();
+        magicDoorPivot.position.set(0.90, 0.48, bD);
+        magicDoorPivot.userData = { type: 'door', side: 'right', isOpen: false, targetRotY: 0, maxAngle: 1.56, isMagicCorner: true };
+        backRun.add(magicDoorPivot);
+
+        const magicDoorMesh = addBox(magicDoorPivot, 0.56, 0.73, 0.022, -0.28, 0, 0.011, lowerMicaMat);
+        magicDoorMesh.userData.interactiveRoot = magicDoorPivot;
+        interactables.push(magicDoorMesh);
+
+        const mcMount = new THREE.Group();
+        mcMount.position.set(-0.49, 0.14, 0.023);
+        magicDoorPivot.add(mcMount);
+       handleMounts.push({
+            mount: mcMount,
+            frontMesh: magicDoorMesh,
+            basePos: [-0.28, 0, 0.011],
+            orientation: 'v',
+            edgeSide: 'left',
+            panelW: 0.56,
+            panelH: 0.73
+        });
+
+        // Articulated 2-Tier Magic Corner Wire Racks (Front basket exits +Z; rear blind basket slides -X then +Z!)
+        const magicFrontRack = new THREE.Group();
+        magicFrontRack.position.set(0.62, 0.45, 0.34);
+        backRun.add(magicFrontRack);
+
+        const magicRearRack = new THREE.Group();
+        magicRearRack.position.set(1.10, 0.45, 0.30);
+        backRun.add(magicRearRack);
+
+        [0.14, -0.18].forEach(ty => {
+            const fBasket = createWireBasket(0.42, 0.10, 0.38, 5);
+            fBasket.position.set(0, ty, 0);
+            magicFrontRack.add(fBasket);
+
+            const rBasket = createWireBasket(0.38, 0.10, 0.36, 4);
+            rBasket.position.set(0, ty, 0);
+            magicRearRack.add(rBasket);
+        });
+        addBox(magicFrontRack, 0.016, 0.50, 0.016, 0, -0.02, 0, chromeMat);
+        addBox(magicRearRack,  0.016, 0.50, 0.016, 0, -0.02, 0, chromeMat);
+
+        magicDoorPivot.userData.magicFront = magicFrontRack;
+        magicDoorPivot.userData.magicRear  = magicRearRack;
+        fittingsGroups.magicCorner.push(magicDoorPivot);
+
+        // --- BUILT-IN DOUBLE-DOOR REFRIGERATOR (x = +1.90) ---
+        const fridge = new THREE.Group();
+        fridge.position.set(1.90, 0, 0.34);
+        backRun.add(fridge);
+        const fridgeBodyMat = new THREE.MeshStandardMaterial({ color: 0x263142, metalness: 0.72, roughness: 0.28, envMapIntensity: 1.25 });
+        addBox(fridge, 0.90, 2.16, 0.64, 0, 1.08, 0, fridgeBodyMat);
+        addBox(fridge, 0.435, 2.12, 0.03, -0.225, 1.08, 0.33, fridgeBodyMat);
+        addBox(fridge, 0.435, 2.12, 0.03,  0.225, 1.08, 0.33, fridgeBodyMat);
+        addBox(fridge, 0.016, 0.72, 0.032, -0.038, 1.22, 0.355, goldAccentMat);
+        addBox(fridge, 0.016, 0.72, 0.032,  0.038, 1.22, 0.355, goldAccentMat);
+        addBox(fridge, 0.18, 0.28, 0.014, -0.23, 1.32, 0.346, glassBlackMat);
+
+        // --- BACK WALL UPPER CABINETS & DESIGNER CHIMNEY ---
+        const uY = 1.50, uH = 0.78, uD = 0.36;
+
+        const chimney = new THREE.Group();
+        chimney.position.set(-0.52, 1.62, 0.22);
+        backRun.add(chimney);
+        addBox(chimney, 0.28, 0.95, 0.24, 0, 0.74, -0.08, darkMetalMat);
+        const hoodGlass = addBox(chimney, 0.88, 0.42, 0.04, 0, 0.08, 0.10, glassBlackMat);
+        hoodGlass.rotation.x = -0.45;
+        addBox(chimney, 0.86, 0.06, 0.32, 0, -0.10, -0.02, darkMetalMat);
+        addBox(chimney, 0.74, 0.012, 0.03, 0, -0.13, 0.02, warmLedMat);
+
+        // Fixed Hydraulic Gas-Strut Lift-Up Wall Cabinet (hinged on top-front corner, zero roof clipping!)
+        function createHydraulicLiftUpCabinet(cx, cabW) {
+            const box = new THREE.Group();
+            box.position.set(cx, uY + uH / 2, 0);
+            backRun.add(box);
+
+            addBox(box, cabW, uH, 0.02, 0, 0, 0.01, carcassMat);
+            addBox(box, 0.02, uH, uD, -cabW / 2 + 0.01, 0, uD / 2, upperMicaMat);
+            addBox(box, 0.02, uH, uD,  cabW / 2 - 0.01, 0, uD / 2, upperMicaMat);
+            addBox(box, cabW, 0.02, uD, 0,  uH / 2 - 0.01, uD / 2, upperMicaMat);
+            addBox(box, cabW, 0.02, uD, 0, -uH / 2 + 0.01, uD / 2, upperMicaMat);
+            addBox(box, cabW - 0.04, 0.018, uD - 0.05, 0, 0, (uD - 0.05) / 2 + 0.02, innerBoxMat);
+            addBox(box, cabW - 0.08, 0.010, 0.018, 0, -uH / 2 - 0.005, uD * 0.45, warmLedMat);
+
+            const mugMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 });
+            [-cabW * 0.22, 0, cabW * 0.22].forEach(mx => {
+                const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.09, 14), mugMat);
+                mug.position.set(mx, -uH / 2 + 0.065, uD * 0.48);
+                box.add(mug);
+            });
+
+            // Pivot placed right on top-front edge (z = uD + 0.002) so shutter swings cleanly upward
+            const pivot = new THREE.Group();
+            pivot.position.set(0, uH / 2, uD + 0.002);
+            pivot.userData = { type: 'liftUp', isOpen: false, targetRotX: 0, maxAngle: 1.38 };
+            box.add(pivot);
+
+            const doorMesh = addBox(pivot, cabW - 0.006, uH - 0.004, 0.022, 0, -uH / 2, 0.011, upperMicaMat);
+            doorMesh.userData.interactiveRoot = pivot;
+            interactables.push(doorMesh);
+
+            const hMount = new THREE.Group();
+            hMount.position.set(0, -uH + 0.075, 0.023);
+            pivot.add(hMount);
+            handleMounts.push({
+                mount: hMount,
+                frontMesh: doorMesh,
+                basePos: [0, -uH / 2, 0.011],
+                orientation: 'h',
+                edgeSide: 'bottom',
+                panelW: cabW - 0.006,
+                panelH: uH - 0.004
+            });
+
+            // Twin Telescoping Hydraulic Gas-Strut Pistons (connected cylinder + inner rod)
+            [-cabW / 2 + 0.028, cabW / 2 - 0.028].forEach(px => {
+                const pBase = new THREE.Group();
+                pBase.position.set(px, -0.06, uD - 0.16);
+                box.add(pBase);
+
+                const cylLen = 0.22;
+                const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, cylLen, 12), darkMetalMat);
+                cyl.rotation.x = Math.PI / 2;
+                cyl.position.z = cylLen / 2;
+                pBase.add(cyl);
+
+                const rodLen = 0.26;
+                const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, rodLen, 10), chromeMat);
+                rod.rotation.x = Math.PI / 2;
+                pBase.add(rod);
+
+                hydraulicPistons.push({
+                    doorPivot: pivot,
+                    pistonBase: pBase,
+                    rod,
+                    rodLen,
+                    topLocal: new THREE.Vector3(px, -0.24, 0.002)
+                });
+            });
+
+            fittingsGroups.liftup.push(pivot);
+            return pivot;
+        }
+
+        createHydraulicLiftUpCabinet(-1.43, 0.84);
+        createHydraulicLiftUpCabinet(1.02, 0.68);
+
+        // Smoked Glass & Brushed Gold Aluminum Profile Showcase Cabinet (Center-Right, x = +0.32)
+        const glassCab = new THREE.Group();
+        glassCab.position.set(0.32, uY + uH / 2, 0);
+        backRun.add(glassCab);
+        addBox(glassCab, 0.66, uH, 0.02, 0, 0, 0.01, carcassMat);
+        addBox(glassCab, 0.02, uH, uD, -0.32, 0, uD / 2, carcassMat);
+        addBox(glassCab, 0.02, uH, uD,  0.32, 0, uD / 2, carcassMat);
+        addBox(glassCab, 0.66, 0.02, uD, 0,  uH / 2 - 0.01, uD / 2, carcassMat);
+        addBox(glassCab, 0.66, 0.02, uD, 0, -uH / 2 + 0.01, uD / 2, carcassMat);
+        addBox(glassCab, 0.60, 0.012, uD - 0.06, 0, -0.06, uD / 2, smokeGlassMat);
+        addBox(glassCab, 0.60, 0.012, uD - 0.06, 0,  0.18, uD / 2, smokeGlassMat);
+        addBox(glassCab, 0.60, 0.010, 0.015, 0, uH / 2 - 0.03, uD * 0.4, warmLedMat);
+        addBox(glassCab, 0.60, 0.010, 0.015, 0, -uH / 2 - 0.005, uD * 0.45, warmLedMat);
+
+        // Gold aluminum profile smoked-glass hinged door
+        const gDoorPivot = new THREE.Group();
+        gDoorPivot.position.set(-0.325, 0, uD);
+        gDoorPivot.userData = { type: 'door', side: 'left', isOpen: false, targetRotY: 0, maxAngle: 1.55 };
+        glassCab.add(gDoorPivot);
+
+        const gPane = addBox(gDoorPivot, 0.61, uH - 0.05, 0.010, 0.325, 0, 0.011, smokeGlassMat);
+        gPane.userData.interactiveRoot = gDoorPivot;
+        interactables.push(gPane);
+        addBox(gDoorPivot, 0.65, 0.024, 0.022, 0.325,  uH / 2 - 0.012, 0.011, goldAccentMat);
+        addBox(gDoorPivot, 0.65, 0.024, 0.022, 0.325, -uH / 2 + 0.012, 0.011, goldAccentMat);
+        addBox(gDoorPivot, 0.024, uH, 0.022, 0.012, 0, 0.011, goldAccentMat);
+        addBox(gDoorPivot, 0.024, uH, 0.022, 0.638, 0, 0.011, goldAccentMat);
+
+        // =========================================================================
+        // 7. LEFT WALL RUN (SINK & BIN, WIRE BASKET, ROLLING SHUTTER, TALL PANTRY)
+        // =========================================================================
+        const leftRun = new THREE.Group();
+        leftRun.position.set(-W / 2 + 0.005, 0, 0);
+        leftRun.rotation.y = Math.PI / 2;
+        scene.add(leftRun);
+
+        // Base counter from z = -1.68 (xLocal = +1.68) to z = +0.04 (xLocal = -0.04) -> clean corner gap
+        addBox(leftRun, 1.72, 0.10, bD - 0.06, 0.82, 0.05, (bD - 0.06) / 2, carcassMat);
+        addBox(leftRun, 1.72, bH - 0.10, 0.02, 0.82, 0.10 + (bH - 0.10) / 2, 0.01, carcassMat);
+        addBox(leftRun, 1.74, 0.036, bD + 0.02, 0.82, bH + 0.018, (bD + 0.02) / 2, counterMat);
+
+        // Architectural Kitchen Window above Sink
+        const kWin = new THREE.Group();
+        kWin.position.set(1.00, 1.76, 0.02);
+        leftRun.add(kWin);
+        kWin.add(new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.96), new THREE.MeshStandardMaterial({ color: 0xffe9c7, emissive: 0xfcd395, emissiveIntensity: 0.45, roughness: 0.12 })));
+        [
+            [1.48, 0.045, 0.04, 0, 0.49, 0.01], [1.48, 0.045, 0.04, 0, -0.49, 0.01],
+            [0.045, 1.02, 0.04, -0.72, 0, 0.01], [0.045, 1.02, 0.04, 0.72, 0, 0.01],
+            [0.03, 0.96, 0.03, 0, 0, 0.01]
+        ].forEach(([w, h, d, x, y, z]) => addBox(kWin, w, h, d, x, y, z, darkMetalMat));
+
+        // Workstation Sink + Pull-Down Swan-Neck Faucet (xLocal = +1.19)
+        const sinkGrp = new THREE.Group();
+        sinkGrp.position.set(1.19, bH + 0.038, 0.31);
+        leftRun.add(sinkGrp);
+        addBox(sinkGrp, 0.72, 0.012, 0.46, 0, 0.006, 0, darkMetalMat);
+        addBox(sinkGrp, 0.64, 0.010, 0.38, 0, 0.009, 0, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.6 }));
+        const faucetCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.01, -0.20),
+            new THREE.Vector3(0, 0.24, -0.20),
+            new THREE.Vector3(0, 0.34, -0.11),
+            new THREE.Vector3(0, 0.25, -0.02)
+        ]);
+        sinkGrp.add(new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 22, 0.011, 12, false), goldAccentMat));
+
+        // Under-Sink Pull-Out Twin Dustbin & Detergent Caddy (lowBack + top-rail handle!)
+        createTandemDrawer(leftRun, 0.94, 0.73, bD, 1.19, 0.48, bD, 'sinkBin', (grp, bw, by, bd) => {
+            addBox(grp, 0.26, 0.34, 0.28, -0.22, by + 0.18, -bd * 0.48, new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 }));
+            addBox(grp, 0.26, 0.34, 0.28,  0.08, by + 0.18, -bd * 0.48, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45 }));
+            const caddy = createWireBasket(0.20, 0.14, 0.38, 3);
+            caddy.position.set(0.32, by + 0.10, -bd * 0.48);
+            grp.add(caddy);
+        }, { lowBack: true, handleOffsetY: 0.28 });
+
+        // 2-Tier Stainless Steel Wire Thali & Cup-Saucer Basket Pull-Out (xLocal = +0.34)
+        createTandemDrawer(leftRun, 0.72, 0.36, bD, 0.34, 0.665, bD, 'sinkBin', (grp, bw, by, bd) => {
+            const wireTop = createWireBasket(bw - 0.04, 0.14, bd - 0.04, 7);
+            wireTop.position.set(0, by + 0.08, -bd / 2 - 0.012);
+            grp.add(wireTop);
+        });
+        createTandemDrawer(leftRun, 0.72, 0.36, bD, 0.34, 0.295, bD, 'sinkBin', (grp, bw, by, bd) => {
+            const wireBot = createWireBasket(bw - 0.04, 0.16, bd - 0.04, 7);
+            wireBot.position.set(0, by + 0.09, -bd / 2 - 0.012);
+            grp.add(wireBot);
+        });
+
+        // --- APPLIANCE TOWER: OVEN + ALUMINUM ROLLING SHUTTER (TAMBOUR) (xLocal = -0.40) ---
+        const towerX = -0.40, towerW = 0.68;
+        addBox(leftRun, towerW, 0.10, bD - 0.06, towerX, 0.05, (bD - 0.06) / 2, carcassMat);
+        addBox(leftRun, towerW, 2.18, 0.02, towerX, 1.19, 0.01, carcassMat);
+        addBox(leftRun, 0.024, 2.18, bD, towerX - towerW / 2 + 0.012, 1.19, bD / 2, upperMicaMat);
+        addBox(leftRun, 0.024, 2.18, bD, towerX + towerW / 2 - 0.012, 1.19, bD / 2, upperMicaMat);
+        addBox(leftRun, towerW, 0.028, bD, towerX, 2.266, bD / 2, upperMicaMat);
+
+        createTandemDrawer(leftRun, towerW - 0.05, 0.73, bD, towerX, 0.48, bD, 'shutter');
+
+        const oven = new THREE.Group();
+        oven.position.set(towerX, 1.15, bD - 0.01);
+        leftRun.add(oven);
+        addBox(oven, towerW - 0.05, 0.56, 0.03, 0, 0, 0, glassBlackMat);
+        addBox(oven, towerW - 0.14, 0.34, 0.01, 0, -0.04, 0.016, new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.1, metalness: 0.3 }));
+        addBox(oven, towerW - 0.18, 0.018, 0.026, 0, 0.16, 0.028, chromeMat);
+
+        // Rolling Shutter Appliance Garage Interior + Invisible Click Hitbox (so tapping anywhere toggles open/close!)
+        addBox(leftRun, towerW - 0.05, 0.02, bD - 0.04, towerX, 1.45, (bD - 0.04) / 2, innerBoxMat);
+        addBox(leftRun, towerW - 0.12, 0.012, 0.02, towerX, 2.22, bD * 0.45, warmLedMat);
+        addBox(leftRun, 0.22, 0.28, 0.24, towerX, 1.60, 0.32, darkMetalMat);
+        addBox(leftRun, 0.10, 0.10, 0.10, towerX, 1.51, 0.40, chromeMat);
+
+        const shutterGroup = new THREE.Group();
+        shutterGroup.position.set(towerX, 1.47, bD - 0.015);
+        shutterGroup.userData = { type: 'shutter', isOpen: false, progress: 0, targetProgress: 0, slats: [], totalH: 0.76 };
+        leftRun.add(shutterGroup);
+
+        // Transparent front hit-plane so tapping the open appliance garage closes the rolling shutter smoothly
+        const shutterHit = new THREE.Mesh(
+            new THREE.PlaneGeometry(towerW - 0.05, 0.76),
+            new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+        );
+        shutterHit.position.set(0, 0.38, 0.008);
+        shutterHit.userData.interactiveRoot = shutterGroup;
+        interactables.push(shutterHit);
+        shutterGroup.add(shutterHit);
+
+        const slatCount = 16;
+        const slatH = 0.76 / slatCount;
+        for (let s = 0; s < slatCount; s++) {
+            const slat = addBox(shutterGroup, towerW - 0.055, slatH - 0.004, 0.014, 0, slatH * (s + 0.5), 0, steelMat);
+            slat.userData.baseY = slatH * (s + 0.5);
+            slat.userData.interactiveRoot = shutterGroup;
+            interactables.push(slat);
+            shutterGroup.userData.slats.push(slat);
+        }
+        const sBar = addBox(shutterGroup, 0.18, 0.014, 0.024, 0, 0.025, 0.014, goldAccentMat);
+        sBar.userData.baseY = 0.025;
+        sBar.userData.interactiveRoot = shutterGroup;
+        interactables.push(sBar);
+        shutterGroup.userData.slats.push(sBar);
+        fittingsGroups.shutter.push(shutterGroup);
+
+        // --- FULL-HEIGHT TALL PANTRY / 5-TIER LARDER UNIT (COLLISION-FREE CLEARANCE!) ---
+        const pantryX = -1.10, pantryW = 0.68;
+        addBox(leftRun, pantryW, 0.10, bD - 0.06, pantryX, 0.05, (bD - 0.06) / 2, carcassMat);
+        addBox(leftRun, pantryW, 2.18, 0.02, pantryX, 1.19, 0.01, carcassMat);
+        addBox(leftRun, 0.024, 2.18, bD, pantryX - pantryW / 2 + 0.012, 1.19, bD / 2, upperMicaMat);
+        addBox(leftRun, 0.024, 2.18, bD, pantryX + pantryW / 2 - 0.012, 1.19, bD / 2, upperMicaMat);
+        addBox(leftRun, pantryW, 0.028, bD, pantryX, 2.266, bD / 2, upperMicaMat);
+
+        // Inner 5-tier wire rack recessed cleanly at z = 0.24 so door spice racks never collide!
+        const innerPantryRack = new THREE.Group();
+        innerPantryRack.position.set(pantryX, 0, 0.24);
+        leftRun.add(innerPantryRack);
+        addBox(innerPantryRack, 0.016, 2.02, 0.016, -0.25, 1.18, 0, chromeMat);
+        addBox(innerPantryRack, 0.016, 2.02, 0.016,  0.25, 1.18, 0, chromeMat);
+        [0.34, 0.74, 1.14, 1.54, 1.94].forEach((py, idx) => {
+            const basket = createWireBasket(0.50, 0.10, 0.30, 6);
+            basket.position.set(0, py, 0);
+            innerPantryRack.add(basket);
+            [-0.13, 0.0, 0.13].forEach((jx, j) => {
+                const jar = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.034, 0.034, 0.12, 12),
+                    new THREE.MeshStandardMaterial({ color: (idx + j) % 2 === 0 ? 0xf59e0b : 0x0ea5e9, roughness: 0.25 })
+                );
+                jar.position.set(jx, py + 0.075, 0);
+                innerPantryRack.add(jar);
+            });
+        });
+
+        const pantryDoorPivot = new THREE.Group();
+        pantryDoorPivot.position.set(pantryX - pantryW / 2 + 0.01, 1.19, bD);
+        pantryDoorPivot.userData = { type: 'door', side: 'left', isOpen: false, targetRotY: 0, maxAngle: 1.62, pantryRack: innerPantryRack };
+        leftRun.add(pantryDoorPivot);
+
+        const pantryDoorMesh = addBox(pantryDoorPivot, pantryW - 0.015, 2.15, 0.024, (pantryW - 0.015) / 2, 0, 0.012, upperMicaMat);
+        pantryDoorMesh.userData.interactiveRoot = pantryDoorPivot;
+        interactables.push(pantryDoorMesh);
+
+        [-0.55, -0.10, 0.35, 0.78].forEach(ry => {
+            const dRack = createWireBasket(0.46, 0.08, 0.08, 5);
+            dRack.position.set(pantryW / 2 - 0.01, ry, -0.045);
+            pantryDoorPivot.add(dRack);
+        });
+
+        const pantryMount = new THREE.Group();
+        pantryMount.position.set(pantryW - 0.075, -0.05, 0.025);
+        pantryDoorPivot.add(pantryMount);
+handleMounts.push({
+            mount: pantryMount,
+            frontMesh: pantryDoorMesh,
+            basePos: [(pantryW - 0.015) / 2, 0, 0.012],
+            orientation: 'v',
+            edgeSide: 'right',
+            panelW: pantryW - 0.015,
+            panelH: 2.15
+        });
+        fittingsGroups.pantry.push(pantryDoorPivot);
+
+        // =========================================================================
+        // 8. CENTER WATERFALL QUARTZ ISLAND + BRASS PENDANTS + BAR STOOLS
+        // =========================================================================
+        const island = new THREE.Group();
+        island.position.set(0.35, 0, 0.62);
+        scene.add(island);
+
+        const iW = 1.66, iH = 0.86, iD = 0.78;
+        addBox(island, iW + 0.06, 0.04, iD + 0.14, 0, iH + 0.02, 0.05, counterMat);
+        addBox(island, 0.04, iH, iD + 0.14, -iW / 2 - 0.01, iH / 2, 0.05, counterMat);
+        addBox(island, 0.04, iH, iD + 0.14,  iW / 2 + 0.01, iH / 2, 0.05, counterMat);
+        addBox(island, iW, iH, iD - 0.14, 0, iH / 2, -0.04, lowerMicaMat);
+
+        // Decorative wooden serving tray & ceramic bowls on island top
+        addBox(island, 0.38, 0.016, 0.26, -0.25, iH + 0.048, 0.02, upperMicaMat);
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.06, 0.06, 20), goldAccentMat);
+        bowl.position.set(0.28, iH + 0.07, 0.04);
+        island.add(bowl);
+
+        const islandBack = new THREE.Group();
+        islandBack.rotation.y = Math.PI;
+        island.add(islandBack);
+        [-0.41, 0.41].forEach(ix => {
+            createTandemDrawer(islandBack, 0.78, 0.34, 0.52, ix, 0.64, 0.35, 'cutlery');
+            createTandemDrawer(islandBack, 0.78, 0.34, 0.52, ix, 0.28, 0.35, 'cutlery');
+        });
+
+        [-0.44, 0.44].forEach(sx => {
+            const stool = new THREE.Group();
+            stool.position.set(sx, 0, 0.56);
+            island.add(stool);
+            [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.010, 0.62, 10), goldAccentMat);
+                leg.position.set(lx, 0.31, lz);
+                stool.add(leg);
+            });
+            addBox(stool, 0.28, 0.014, 0.014, 0, 0.20, 0.14, goldAccentMat);
+            const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.17, 0.06, 20), lowerMicaMat);
+            seat.position.y = 0.64;
+            stool.add(seat);
+        });
+
+        [-0.50, 0, 0.50].forEach(px => {
+            const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.78, 8), darkMetalMat);
+            cord.position.set(0.35 + px, H - 0.39, 0.62);
+            scene.add(cord);
+            const dome = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.16, 20), goldAccentMat);
+            dome.position.set(0.35 + px, H - 0.84, 0.62);
+            scene.add(dome);
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 14), warmLedMat);
+            bulb.position.set(0.35 + px, H - 0.90, 0.62);
+            scene.add(bulb);
+        });
+
+        // =========================================================================
+        // 9. RIGHT WALL: RETURN EXIT DOOR TO BEDROOM + SHOWCASE BOARD
+        // =========================================================================
+        const rightWallGrp = new THREE.Group();
+        rightWallGrp.position.set(W / 2 - 0.005, 0, 0);
+        rightWallGrp.rotation.y = -Math.PI / 2;
+        scene.add(rightWallGrp);
+
+        const boardW = 1.48, boardH = 0.92;
+        addBox(rightWallGrp, boardW + 0.04, boardH + 0.04, 0.03, -0.78, 1.62, 0.015, goldAccentMat);
+        const boardFace = new THREE.Mesh(
+            new THREE.PlaneGeometry(boardW, boardH),
+            new THREE.MeshBasicMaterial({ map: createKitchenShowcaseBoardTexture(), toneMapped: false })
+        );
+        boardFace.position.set(-0.78, 1.62, 0.032);
+        rightWallGrp.add(boardFace);
+
+        const exitDoorX = 0.95, exW = 0.90, exH = 2.12;
+        const portalBack = new THREE.Mesh(
+            new THREE.PlaneGeometry(exW - 0.02, exH - 0.02),
+            new THREE.MeshBasicMaterial({ color: 0x0f1e36 })
+        );
+        portalBack.position.set(exitDoorX, exH / 2, 0.008);
+        rightWallGrp.add(portalBack);
+        addBox(rightWallGrp, exW + 0.12, 0.06, 0.06, exitDoorX, exH + 0.03, 0.03, goldAccentMat);
+        addBox(rightWallGrp, 0.06, exH, 0.06, exitDoorX - exW / 2 - 0.03, exH / 2, 0.03, goldAccentMat);
+        addBox(rightWallGrp, 0.06, exH, 0.06, exitDoorX + exW / 2 + 0.03, exH / 2, 0.03, goldAccentMat);
+
+        const exitPivot = new THREE.Group();
+        exitPivot.position.set(exitDoorX - exW / 2, exH / 2, 0.022);
+        exitPivot.userData = { type: 'exitDoor', isOpen: false, targetRotY: 0 };
+        rightWallGrp.add(exitPivot);
+
+        const exitLeaf = addBox(exitPivot, exW, exH, 0.038, exW / 2, 0, 0.019, lowerMicaMat);
+        exitLeaf.userData.interactiveRoot = exitPivot;
+        interactables.push(exitLeaf);
+        addBox(exitPivot, exW - 0.14, exH - 0.18, 0.006, exW / 2, 0, 0.040, goldAccentMat);
+        addBox(exitPivot, exW - 0.16, exH - 0.20, 0.008, exW / 2, 0, 0.041, lowerMicaMat);
+        addBox(exitPivot, 0.12, 0.022, 0.055, exW - 0.11, -0.06, 0.058, goldAccentMat);
+
+        const signMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.62, 0.22),
+            new THREE.MeshBasicMaterial({ map: createSignTexture('← BEDROOM ROOM', 'TAP DOOR TO RETURN'), toneMapped: false })
+        );
+        signMesh.position.set(exW / 2, 0.34, 0.047);
+        signMesh.userData.interactiveRoot = exitPivot;
+        interactables.push(signMesh);
+        exitPivot.add(signMesh);
+
+        // =========================================================================
+        // 10. KITCHEN HANDLES, SAVED HANDLE STUDIO PHOTOS & COLOR PALETTES
+        // =========================================================================
+        const FINISH_PRESETS = {
+            gold:     { color: 0xd4af37, metalness: 0.90, roughness: 0.24 },
+            black:    { color: 0x1c1c1f, metalness: 0.35, roughness: 0.48 },
+            chrome:   { color: 0xe6edf5, metalness: 0.98, roughness: 0.10 },
+            rosegold: { color: 0xc9896e, metalness: 0.90, roughness: 0.24 },
+            antique:  { color: 0x8a6c3a, metalness: 0.80, roughness: 0.38 }
+        };
+
+        const kitchenHandleState = { style: 'profile', finish: 'gold', customPhotoItem: null };
+
+        function makeMetalMat(key) {
+            const p = FINISH_PRESETS[key] || FINISH_PRESETS.gold;
+            return new THREE.MeshStandardMaterial({ color: p.color, metalness: p.metalness, roughness: p.roughness, envMapIntensity: 1.25 });
+        }
+
+        // 1. Full-Length Aluminum G-Profile (caps the entire cut edge of the laminate shutter)
+        function buildFullEdgeGProfile(finishKey, length, edgeSide) {
+            const g = new THREE.Group();
+            const mat = makeMetalMat(finishKey);
+            const profW = 0.022;
+
+            addBox(g, length, profW, 0.003, 0, 0, -0.0115, mat);
+            addBox(g, length, 0.003, 0.022, 0, -0.0095, -0.001, mat);
+            addBox(g, length, 0.0032, 0.025, 0, 0.0094, 0.0005, mat);
+            addBox(g, length, 0.0145, 0.0035, 0, 0.0035, 0.0118, mat);
+            addBox(g, Math.max(0.02, length - 0.004), 0.011, 0.013, 0, 0.002, 0.003, darkMetalMat);
+
+            addBox(g, 0.0025, profW - 0.001, 0.023, -length / 2 + 0.0012, 0, 0, mat);
+            addBox(g, 0.0025, profW - 0.001, 0.023,  length / 2 - 0.0012, 0, 0, mat);
+
+            if (edgeSide === 'bottom') g.rotation.z = Math.PI;
+            else if (edgeSide === 'left') g.rotation.z = Math.PI / 2;
+            else if (edgeSide === 'right') g.rotation.z = -Math.PI / 2;
+
+            return g;
+        }
+
+        // 2. Cut-to-Length Edge-Mounted Profile Handle (wraps flush over the 22mm shutter edge with front finger lip)
+        function buildEdgeLipProfileHandle(finishKey, length, edgeSide) {
+            const g = new THREE.Group();
+            const mat = makeMetalMat(finishKey);
+
+            // Rear mounting flange screwed flush behind the shutter edge (z = -0.011)
+            addBox(g, length, 0.022, 0.0022, 0, -0.010, -0.0121, mat);
+            // Slim top saddle wrapping across the 22mm shutter thickness
+            addBox(g, length, 0.0024, 0.0255, 0, 0.0012, 0.0003, mat);
+            // Sleek front fascia plate flush along the shutter's opening edge (z = +0.011)
+            addBox(g, length, 0.020, 0.0030, 0, -0.009, 0.0125, mat);
+            // Ergonomic protruding finger-pull lip & dark underside shadow line
+            addBox(g, length, 0.0032, 0.0075, 0, -0.0182, 0.0146, mat);
+            addBox(g, Math.max(0.02, length - 0.004), 0.002, 0.0055, 0, -0.0202, 0.0138, darkMetalMat);
+
+            // Finished end-caps on left & right ends
+            addBox(g, 0.0022, 0.020, 0.026, -length / 2 + 0.0011, -0.0085, 0.0005, mat);
+            addBox(g, 0.0022, 0.020, 0.026,  length / 2 - 0.0011, -0.0085, 0.0005, mat);
+
+            if (edgeSide === 'bottom') g.rotation.z = Math.PI;
+            else if (edgeSide === 'left') g.rotation.z = Math.PI / 2;
+            else if (edgeSide === 'right') g.rotation.z = -Math.PI / 2;
+
+            return g;
+        }
+
+        function buildKitchenHandleMesh(style, finishKey) {
+            const g = new THREE.Group();
+            const mat = makeMetalMat(finishKey);
+            if (style === 'tbar') {
+                const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.22, 14), mat);
+                bar.position.set(0, 0, 0.030);
+                g.add(bar);
+                [-0.07, 0.07].forEach(y => {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.030, 10), mat);
+                    leg.rotation.x = Math.PI / 2;
+                    leg.position.set(0, y, 0.015);
+                    g.add(leg);
+                });
+            } else if (style === 'arch') {
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, -0.095, 0.003), new THREE.Vector3(0, -0.075, 0.028),
+                    new THREE.Vector3(0,  0.000, 0.036), new THREE.Vector3(0,  0.075, 0.028),
+                    new THREE.Vector3(0,  0.095, 0.003)
+                ]);
+                g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.0068, 12, false), mat));
+            } else {
+                const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.010, 0.026, 18), mat);
+                knob.rotation.x = Math.PI / 2;
+                knob.position.z = 0.014;
+                g.add(knob);
+            }
+            return g;
+        }
+
+        function rebuildKitchenHandles() {
+            const { style, finish, customPhotoItem } = kitchenHandleState;
+            const profW = 0.022;
+
+            handleMounts.forEach(({ mount, frontMesh, basePos, orientation, edgeSide, panelW, panelH }) => {
+                while (mount.children.length) mount.remove(mount.children[0]);
+
+                // Restore full laminate panel dimensions first
+                if (frontMesh && basePos) {
+                    frontMesh.scale.set(1, 1, 1);
+                    frontMesh.position.set(basePos[0], basePos[1], basePos[2]);
+                }
+
+                // Custom uploaded Handle Studio photo
+                if (customPhotoItem && customPhotoItem._loadedImg) {
+                    const inst = buildCustomPhotoHandleMesh(customPhotoItem._loadedImg, customPhotoItem);
+                    if (orientation === 'h' && !customPhotoItem.isKnob) inst.rotation.z = -Math.PI / 2;
+                    mount.add(inst);
+                    return;
+                }
+
+                // Option A: Full-Length Aluminum G-Profile (shortens shutter by 22mm to cap the entire edge)
+                if (style === 'profile' && frontMesh && basePos && edgeSide) {
+                    const isVerticalEdge = (edgeSide === 'left' || edgeSide === 'right');
+                    const length = isVerticalEdge ? panelH : panelW;
+                    const gProf = buildFullEdgeGProfile(finish, length, edgeSide);
+
+                    let tx = basePos[0], ty = basePos[1], tz = basePos[2];
+                    if (edgeSide === 'top') {
+                        frontMesh.scale.y = (panelH - profW) / panelH;
+                        frontMesh.position.y = basePos[1] - profW / 2;
+                        ty = basePos[1] + panelH / 2 - profW / 2;
+                    } else if (edgeSide === 'bottom') {
+                        frontMesh.scale.y = (panelH - profW) / panelH;
+                        frontMesh.position.y = basePos[1] + profW / 2;
+                        ty = basePos[1] - panelH / 2 + profW / 2;
+                    } else if (edgeSide === 'left') {
+                        frontMesh.scale.x = (panelW - profW) / panelW;
+                        frontMesh.position.x = basePos[0] + profW / 2;
+                        tx = basePos[0] - panelW / 2 + profW / 2;
+                    } else if (edgeSide === 'right') {
+                        frontMesh.scale.x = (panelW - profW) / panelW;
+                        frontMesh.position.x = basePos[0] - profW / 2;
+                        tx = basePos[0] + panelW / 2 - profW / 2;
+                    }
+
+                    gProf.position.set(tx - mount.position.x, ty - mount.position.y, tz - mount.position.z);
+                    mount.add(gProf);
+                    return;
+                }
+
+                // Option B: Edge-Mounted Profile Handle (wraps flush over the shutter edge without shortening the board)
+                if (style === 'lipProfile' && basePos && edgeSide) {
+                    const isVerticalEdge = (edgeSide === 'left' || edgeSide === 'right');
+                    const lipLen = isVerticalEdge
+                        ? (panelH > 1.4 ? 0.30 : 0.22)
+                        : Math.min(0.22, panelW * 0.62);
+                    const lipHandle = buildEdgeLipProfileHandle(finish, lipLen, edgeSide);
+
+                    let tx = basePos[0], ty = basePos[1], tz = basePos[2];
+                    if (edgeSide === 'top') {
+                        ty = basePos[1] + panelH / 2;
+                    } else if (edgeSide === 'bottom') {
+                        ty = basePos[1] - panelH / 2;
+                    } else if (edgeSide === 'left') {
+                        tx = basePos[0] - panelW / 2;
+                        ty = mount.position.y;
+                    } else if (edgeSide === 'right') {
+                        tx = basePos[0] + panelW / 2;
+                        ty = mount.position.y;
+                    }
+
+                    lipHandle.position.set(tx - mount.position.x, ty - mount.position.y, tz - mount.position.z);
+                    mount.add(lipHandle);
+                    return;
+                }
+
+                // Option C: Face-Mounted T-Bar, Arch, or Knob handles
+                const inst = buildKitchenHandleMesh(style, finish);
+                if (orientation === 'h') inst.rotation.z = -Math.PI / 2;
+                mount.add(inst);
+            });
+
+            renderer.shadowMap.needsUpdate = true;
+        }
+
+        window.setKitchenHandleStyle = function(style) {
+            kitchenHandleState.style = style;
+            kitchenHandleState.customPhotoItem = null;
+            ['profile', 'lipProfile', 'tbar', 'arch', 'knob'].forEach(k => {
+                document.getElementById('kh-' + k)?.classList.toggle('is-active', k === style);
+            });
+            rebuildKitchenHandles();
+        };  
+
+        window.setKitchenHandleStyle = function(style) {
+            kitchenHandleState.style = style;
+            kitchenHandleState.customPhotoItem = null;
+            ['profile', 'tbar', 'arch', 'knob'].forEach(k => {
+                document.getElementById('kh-' + k)?.classList.toggle('is-active', k === style);
+            });
+            rebuildKitchenHandles();
+        };
+
+        window.setKitchenHandleFinish = function(fin) {
+            kitchenHandleState.finish = fin;
+            kitchenHandleState.customPhotoItem = null;
+            ['gold', 'black', 'chrome', 'rosegold', 'antique'].forEach(k => {
+                document.getElementById('kfin-' + k)?.classList.toggle('is-active', k === fin);
+            });
+            rebuildKitchenHandles();
+        };
+
+        function applyMicaToMaterial(mat, val, pickerId) {
+            if (val === 'walnut' || val === 'oak' || val === 'teak') {
+                const tex = val === 'walnut'
+                    ? createWoodTexture('#6b442a', '#382010')
+                    : (val === 'teak' ? createWoodTexture('#7c4e2d', '#432612') : createWoodTexture('#c59b67', '#8a663b'));
+                tex.repeat.set(1.5, 1.5);
+                mat.map = tex;
+                mat.color.setHex(0xffffff);
+            } else {
+                mat.map = null;
+                mat.color.set(val);
+                const picker = document.getElementById(pickerId);
+                if (picker && val.startsWith('#')) picker.value = val;
+            }
+            mat.needsUpdate = true;
+            renderer.shadowMap.needsUpdate = true;
+        }
+
+        window.setLowerMica = (val) => applyMicaToMaterial(lowerMicaMat, val, 'lower-mica-picker');
+        window.setUpperMica = (val) => applyMicaToMaterial(upperMicaMat, val, 'upper-mica-picker');
+
+        window.setKitchenWallColor = function(hex) {
+            wallMat.color.set(hex);
+            wallMat.needsUpdate = true;
+            const c = new THREE.Color(hex).multiplyScalar(0.88);
+            wainscotingMat.color.copy(c);
+            const picker = document.getElementById('wall-color-picker');
+            if (picker) picker.value = hex;
+        };
+
+        window.setCounterStone = function(kind) {
+            if (kind === 'statuario') counterMat.map = createStoneTexture('#f5f1ea', '#94a3b8', '#c8a44d', false);
+            else if (kind === 'galaxy') counterMat.map = createStoneTexture('#14161c', '#64748b', '#d4af37', true);
+            else if (kind === 'beige') counterMat.map = createStoneTexture('#e2d3bc', '#a89477', '#c5a468', false);
+            else counterMat.map = createStoneTexture('#7a8494', '#334155', null, false);
+            counterMat.needsUpdate = true;
+        };
+
+        window.applyKitchenPalette = function(preset) {
+            const palettes = {
+                sageWalnut:     { lower: '#2d3e36', upper: 'walnut',  wall: '#dfd7cc', stone: 'statuario', fin: 'gold',   label: 'Sage Matte & Natural Walnut' },
+                navyOak:        { lower: '#18263b', upper: 'oak',     wall: '#e2dcd3', stone: 'statuario', fin: 'gold',   label: 'Royal Navy & Honey Oak' },
+                terracottaTeak: { lower: '#8c4a38', upper: 'teak',    wall: '#e5ddd2', stone: 'beige',     fin: 'antique',label: 'Terracotta Clay & Burmese Teak' },
+                charcoalOak:    { lower: '#23262d', upper: 'oak',     wall: '#d8d4ce', stone: 'galaxy',    fin: 'black',  label: 'Charcoal Slate & Warm Oak' },
+                tealTaupe:      { lower: '#19434d', upper: '#c7b9a5', wall: '#e3ddd4', stone: 'statuario', fin: 'rosegold',label: 'Peacock Teal & Cashmere Taupe' },
+                burgundyWalnut: { lower: '#52232c', upper: 'walnut',  wall: '#dfd6cc', stone: 'beige',     fin: 'gold',   label: 'Burgundy Wine & Smoked Walnut' }
+            };
+            const p = palettes[preset];
+            if (!p) return;
+            window.setLowerMica(p.lower);
+            window.setUpperMica(p.upper);
+            window.setKitchenWallColor(p.wall);
+            window.setCounterStone(p.stone);
+            window.setKitchenHandleFinish(p.fin);
+            showBanner(`Applied "${p.label}" designer kitchen palette!`);
+        };
+
+        async function loadSharedStudioHandles() {
+            const grid = document.getElementById('studio-saved-grid');
+            const countEl = document.getElementById('studio-saved-count');
+            try {
+                const db = await new Promise((resolve, reject) => {
+                    const req = indexedDB.open('Hatimi3DHandlesDB', 1);
+                    req.onupgradeneeded = () => {
+                        if (!req.result.objectStoreNames.contains('handles')) {
+                            req.result.createObjectStore('handles', { keyPath: 'id' });
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+                const all = await new Promise((resolve) => {
+                    const tx = db.transaction('handles', 'readonly');
+                    const req = tx.objectStore('handles').getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve([]);
+                });
+                const photos = all.filter(h => h && (h.editedDataUrl || h.photoDataUrl));
+                countEl.textContent = photos.length;
+                grid.innerHTML = '';
+                if (!photos.length) {
+                    grid.innerHTML = `<div class="col-span-3 text-[10px] text-slate-400 text-center py-3">Handles edited in Bedroom Handle Studio appear here automatically.</div>`;
+                    return;
+                }
+                photos.forEach(item => {
+                    const card = document.createElement('button');
+                    card.className = 'rounded-lg p-1.5 bg-black/40 hover:border-hatimi-gold border border-white/10 flex flex-col items-center gap-1 transition';
+                    card.innerHTML = `
+                        <img src="${item.editedThumb || item.thumb || item.editedDataUrl || item.photoDataUrl}" class="w-10 h-10 object-contain bg-white rounded p-0.5">
+                        <span class="text-[8.5px] font-semibold text-slate-200 truncate w-full text-center">${item.name}</span>
+                    `;
+                    card.onclick = () => {
+                        const img = new Image();
+                        img.onload = () => {
+                            item._loadedImg = img;
+                            kitchenHandleState.customPhotoItem = item;
+                            rebuildKitchenHandles();
+                            showBanner(`Applied "${item.name}" across modular kitchen cabinets!`);
+                        };
+                        img.src = item.editedDataUrl || item.photoDataUrl;
+                    };
+                    grid.appendChild(card);
+                });
+            } catch {
+                if (grid) grid.innerHTML = `<div class="col-span-3 text-[10px] text-slate-400 text-center py-2">Open Bedroom Handle Studio to add shop handles.</div>`;
+            }
+        }
+
+        // =========================================================================
+        // 11. CAMERA PRESETS, INTERACTION & SMOOTH SOFT-CLOSE RENDER LOOP
+        // =========================================================================
+        let camAnim = null;
+        window.setCamera = function(preset) {
+            const views = {
+                full:   { pos: new THREE.Vector3(1.62, 1.58, 1.94),  target: new THREE.Vector3(-0.35, 1.12, -0.72) },
+                tandem: { pos: new THREE.Vector3(-0.55, 1.08, -0.22), target: new THREE.Vector3(-0.62, 0.56, -1.78) },
+                liftup: { pos: new THREE.Vector3(-0.32, 1.72, -0.15), target: new THREE.Vector3(-0.42, 1.78, -2.05) },
+                corner: { pos: new THREE.Vector3(0.48, 1.05, -0.25),  target: new THREE.Vector3(0.75, 0.52, -1.85) },
+                pantry: { pos: new THREE.Vector3(-0.55, 1.32, 0.65),  target: new THREE.Vector3(-2.15, 1.25, 0.72) },
+                sink:   { pos: new THREE.Vector3(-0.65, 1.22, -0.75), target: new THREE.Vector3(-2.15, 0.78, -0.82) },
+                island: { pos: new THREE.Vector3(0.45, 1.32, -0.72),  target: new THREE.Vector3(0.35, 0.68, 0.62) },
+                exit:   { pos: new THREE.Vector3(0.65, 1.32, 0.95),   target: new THREE.Vector3(2.45, 1.15, 0.95) }
+            };
+            const v = views[preset];
+            if (!v) return;
+            camAnim = { targetPos: v.pos, targetLook: v.target };
+            ['full', 'tandem', 'liftup', 'corner', 'pantry', 'sink', 'island', 'exit'].forEach(k => {
+                const btn = document.getElementById('cam-' + k);
+                if (!btn) return;
+                btn.className = k === preset
+                    ? 'cam-pill shrink-0 whitespace-nowrap bg-gradient-to-b from-[#e8c658] to-[#c69d24] text-[#071120] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold shadow-md transition'
+                    : 'cam-pill shrink-0 whitespace-nowrap text-white hover:text-[#f3d06b] hover:bg-white/10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold transition';
+            });
+        };
+
+        function setRootOpenState(root, openState) {
+            if (!root || !root.userData) return;
+            root.userData.isOpen = openState;
+            if (root.userData.type === 'drawer') {
+                root.userData.targetZ = root.userData.baseZ + (openState ? root.userData.maxExt : 0);
+            } else if (root.userData.type === 'door') {
+                root.userData.targetRotY = openState
+                    ? (root.userData.side === 'left' ? -root.userData.maxAngle : root.userData.maxAngle)
+                    : 0;
+            } else if (root.userData.type === 'liftUp') {
+                root.userData.targetRotX = openState ? -root.userData.maxAngle : 0;
+            } else if (root.userData.type === 'shutter') {
+                root.userData.targetProgress = openState ? 1 : 0;
+            }
+        }
+
+        window.setAllFittings = function(openState) {
+            Object.values(fittingsGroups).flat().forEach(root => setRootOpenState(root, openState));
+            showBanner(openState ? 'Opened all modular kitchen fittings!' : 'Soft-closing all modular kitchen fittings...');
+        };
+
+        window.demoFitting = function(groupKey, camKey) {
+            const list = fittingsGroups[groupKey] || [];
+            if (!list.length) return;
+            const nextState = !list[0].userData.isOpen;
+            list.forEach(r => setRootOpenState(r, nextState));
+            if (camKey) window.setCamera(camKey);
+            if (window.innerHeight <= 540) window.toggleControlPanel(false);
+        };
+
+        controls.addEventListener('start', () => { camAnim = null; });
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let downPos = { x: 0, y: 0 };
+
+        renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 10) return;
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactables, false);
+            if (!hits.length) return;
+            const root = hits[0].object.userData.interactiveRoot;
+            if (!root) return;
+
+            if (root.userData.type === 'exitDoor') {
+                root.userData.isOpen = true;
+                root.userData.targetRotY = -1.25;
+                showBanner('Opening door to Bedroom Showroom...');
+                setTimeout(() => window.goToBedroomRoom(), 420);
+                return;
+            }
+            setRootOpenState(root, !root.userData.isOpen);
+        });
+
+        function syncAppHeight() {
+            const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
+        }
+
+        function updateResponsiveCamera() {
+            syncAppHeight();
+            const w = viewport.clientWidth, h = viewport.clientHeight;
+            if (!w || !h) return;
+            camera.aspect = w / h;
+            camera.fov = (w / h < 0.85) ? 66 : (h <= 500 ? 58 : 52);
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        window.addEventListener('resize', updateResponsiveCamera);
+        window.addEventListener('orientationchange', () => setTimeout(updateResponsiveCamera, 200));
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', updateResponsiveCamera);
+        updateResponsiveCamera();
+
+        const animatedRoots = [...new Set(interactables.map(m => m.userData.interactiveRoot))];
+        const _tmpTop = new THREE.Vector3();
+        const _tmpBase = new THREE.Vector3();
+        let firstFrame = true;
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (camAnim) {
+                camera.position.lerp(camAnim.targetPos, 0.11);
+                controls.target.lerp(camAnim.targetLook, 0.11);
+                if (camera.position.distanceTo(camAnim.targetPos) < 0.015) camAnim = null;
+            }
+
+            let needsShadowRefresh = firstFrame;
+            firstFrame = false;
+
+            for (const root of animatedRoots) {
+                const ud = root.userData;
+                if (ud.type === 'drawer') {
+                    const diff = ud.targetZ - root.position.z;
+                    if (Math.abs(diff) > 0.0004) {
+                        needsShadowRefresh = true;
+                        root.position.z += ud.isOpen ? diff * 0.12 : diff * 0.075;
+                    } else root.position.z = ud.targetZ;
+                } else if (ud.type === 'door' || ud.type === 'exitDoor') {
+                    const diff = ud.targetRotY - root.rotation.y;
+                    if (Math.abs(diff) > 0.0008) {
+                        needsShadowRefresh = true;
+                        root.rotation.y += ud.isOpen ? diff * 0.11 : diff * 0.075;
+                    } else root.rotation.y = ud.targetRotY;
+
+                    // Collision-free Magic Corner L-path glide (front exits +Z; rear slides -X into opening then +Z)
+                    if (ud.magicFront && ud.magicRear) {
+                        const f = Math.min(1, Math.abs(root.rotation.y) / ud.maxAngle);
+                        ud.magicFront.position.z = 0.34 + f * 0.42;
+                        const slidePhase = Math.min(1, f * 1.4);
+                        const pullPhase = Math.max(0, (f - 0.35) / 0.65);
+                        ud.magicRear.position.x = 1.10 - slidePhase * 0.48;
+                        ud.magicRear.position.z = 0.30 + pullPhase * 0.32;
+                    }
+
+                    // Tall Pantry inner 5-tier wire rack gliding smoothly forward
+                    if (ud.pantryRack) {
+                        const f = Math.min(1, Math.abs(root.rotation.y) / ud.maxAngle);
+                        ud.pantryRack.position.z = 0.24 + f * 0.28;
+                    }
+                } else if (ud.type === 'liftUp') {
+                    const diff = ud.targetRotX - root.rotation.x;
+                    if (Math.abs(diff) > 0.0008) {
+                        needsShadowRefresh = true;
+                        root.rotation.x += ud.isOpen ? diff * 0.10 : diff * 0.068;
+                    } else root.rotation.x = ud.targetRotX;
+                } else if (ud.type === 'shutter') {
+                    const diff = ud.targetProgress - ud.progress;
+                    if (Math.abs(diff) > 0.0015) {
+                        needsShadowRefresh = true;
+                        ud.progress += diff * 0.11;
+                    } else ud.progress = ud.targetProgress;
+
+                    // Smooth spiral roll-up into top housing (no mid-air popping!)
+                    const lift = ud.progress * (ud.totalH - 0.045);
+                    const rollStart = ud.totalH - 0.065;
+                    ud.slats.forEach(slat => {
+                        const rawY = slat.userData.baseY + lift;
+                        if (rawY <= rollStart) {
+                            slat.visible = true;
+                            slat.position.y = rawY;
+                            slat.position.z = (slat === ud.slats[ud.slats.length - 1]) ? 0.014 : 0;
+                            slat.rotation.x = 0;
+                        } else {
+                            const over = rawY - rollStart;
+                            const ang = Math.min(Math.PI * 0.85, over * 18);
+                            slat.position.y = rollStart + Math.sin(ang) * 0.042;
+                            slat.position.z = -0.05 * (1 - Math.cos(ang));
+                            slat.rotation.x = -ang;
+                            slat.visible = over < 0.095;
+                        }
+                    });
+                }
+            }
+
+            // Update Hydraulic Gas-Strut Pistons on Lift-Up Wall Cabinets
+            for (let i = 0; i < hydraulicPistons.length; i++) {
+                const p = hydraulicPistons[i];
+                _tmpTop.copy(p.topLocal);
+                p.doorPivot.localToWorld(_tmpTop);
+                p.pistonBase.lookAt(_tmpTop);
+                p.pistonBase.getWorldPosition(_tmpBase);
+                const dist = _tmpBase.distanceTo(_tmpTop);
+                p.rod.position.z = Math.max(p.rodLen * 0.5, dist - p.rodLen * 0.5);
+            }
+
+            if (needsShadowRefresh) renderer.shadowMap.needsUpdate = true;
+
+            controls.update();
+            camera.position.x = THREE.MathUtils.clamp(camera.position.x, -1.85, 2.05);
+            camera.position.y = THREE.MathUtils.clamp(camera.position.y,  0.45, 2.48);
+            camera.position.z = THREE.MathUtils.clamp(camera.position.z, -1.75, 2.05);
+            controls.target.x  = THREE.MathUtils.clamp(controls.target.x,  -2.35, 2.35);
+            controls.target.y  = THREE.MathUtils.clamp(controls.target.y,   0.25, 2.35);
+            controls.target.z  = THREE.MathUtils.clamp(controls.target.z,  -2.25, 2.15);
+
+            renderer.render(scene, camera);
+        }
+
+        // Boot: Load Handle Studio photos & reveal luxury two-tone kitchen
+        (async () => {
+            rebuildKitchenHandles();
+            await loadSharedStudioHandles();
+            animate();
+
+            const fade = document.getElementById('room-fade');
+            if (fade) {
+                setTimeout(() => {
+                    fade.classList.remove('opacity-100');
+                    fade.classList.add('opacity-0');
+                }, 120);
+            }
+        })();
+    </script>
+</body>
+</html>
