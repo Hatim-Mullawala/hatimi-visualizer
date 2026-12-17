@@ -276,6 +276,14 @@
                 <span>+ Profile Handle</span>
                 <input type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden" onchange="uploadKitchenProfileHandle(event)">
             </label>
+            <button id="mica-scan-top-btn" onclick="openMicaScanner('lower')"
+                class="flex items-center justify-center bg-[#071120]/85 hover:bg-[#0B192C] backdrop-blur-md text-[#f3d06b] border border-hatimi-gold/70 rounded-xl p-2.5 shadow-xl transition active:scale-95"
+                title="Scan Real Mica Color with Camera">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8.5A2.5 2.5 0 015.5 6h2l1.2-1.6A1.5 1.5 0 019.9 3.8h4.2a1.5 1.5 0 011.2.6L16.5 6h2A2.5 2.5 0 0121 8.5v9A2.5 2.5 0 0118.5 20h-13A2.5 2.5 0 013 17.5v-9z"></path>
+                    <circle cx="12" cy="13" r="3.5"></circle>
+                </svg>
+            </button>
             <button id="fullscreen-btn" onclick="toggleFullscreenLandscape()"
                 class="flex items-center justify-center bg-[#071120]/80 hover:bg-[#0B192C] backdrop-blur-md text-hatimi-gold border border-white/15 hover:border-hatimi-gold/70 rounded-xl p-2.5 shadow-xl transition active:scale-95"
                 title="Fullscreen View">
@@ -352,7 +360,9 @@
                 <div class="studio-card space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="studio-label">Upload Profile Handle Design</span>
-                        <span class="text-[9.5px] font-bold text-emerald-400">Auto-Fits Every Drawer</span>
+                        <button id="k-cloud-sync-btn" onclick="syncKitchenHandlesFromCloud(true)" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-white/15 text-[9.5px] font-bold text-sky-300 transition" title="Sync handles across laptop & phone">
+                            &#8635; Cloud Sync
+                        </button>
                     </div>
                     <label class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-95 transition">
                         <span>+ Upload Profile Handle Photo</span>
@@ -475,6 +485,13 @@
 
                 <div class="studio-card space-y-2">
                     <div class="studio-label">Custom Laminate &amp; Wall Shades</div>
+                    <button onclick="openMicaScanner('lower')" class="w-full py-2 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] font-extrabold text-xs flex items-center justify-center gap-2 shadow active:scale-95 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8.5A2.5 2.5 0 015.5 6h2l1.2-1.6A1.5 1.5 0 019.9 3.8h4.2a1.5 1.5 0 011.2.6L16.5 6h2A2.5 2.5 0 0121 8.5v9A2.5 2.5 0 0118.5 20h-13A2.5 2.5 0 013 17.5v-9z"></path>
+                            <circle cx="12" cy="13" r="3.5"></circle>
+                        </svg>
+                        <span>Scan Mica Sheet with Camera</span>
+                    </button>
                     <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-xl border border-white/10">
                         <span class="text-xs font-semibold text-white">Base &amp; Island Laminate</span>
                         <input id="lower-mica-picker" type="color" value="#7c8b82" oninput="setLowerMica(this.value)" class="w-8 h-7 cursor-pointer rounded bg-transparent border-0">
@@ -554,6 +571,62 @@
             </button>
         </footer>
     </aside>
+    <!-- LIVE LAMINATE / MICA COLOR SCANNER MODAL -->
+    <div id="mica-scanner-modal" class="fixed inset-0 bg-black/90 z-[65] hidden flex items-center justify-center backdrop-blur-md p-3">
+        <div class="bg-[#081322] border border-amber-400/40 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl text-white flex flex-col">
+            <div class="px-4 py-3 bg-[#0B192C] border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-hatimi-gold">Live Mica Color Scanner</div>
+                    <div class="text-[10px] text-slate-300">Point crosshair at any laminate sample or upload a photo</div>
+                </div>
+                <button onclick="closeMicaScanner()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-lg leading-none flex items-center justify-center">&times;</button>
+            </div>
+
+            <!-- Live Camera Viewfinder -->
+            <div class="relative w-full aspect-[4/3] bg-black overflow-hidden flex items-center justify-center">
+                <video id="mica-scan-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                <div id="mica-scan-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-[#050b14]">
+                    <p class="text-xs text-slate-300 mb-3">Camera unavailable on this device. Pick or take a mica photo instead.</p>
+                </div>
+                <!-- Sampling Crosshair -->
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div id="mica-scan-ring" class="w-16 h-16 rounded-full border-2 border-hatimi-gold shadow-[0_0_0_9999px_rgba(0,0,0,0.28)] flex items-center justify-center">
+                        <div class="w-2 h-2 rounded-full bg-hatimi-gold"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sampled Swatch + Kitchen Target Selector -->
+            <div class="p-4 bg-[#0B192C] space-y-3">
+                <div class="flex items-center justify-between gap-3 bg-black/40 p-2.5 rounded-xl border border-white/10">
+                    <div class="flex items-center gap-2.5">
+                        <div id="mica-scan-swatch" class="w-10 h-10 rounded-lg border-2 border-white/30 shadow-inner" style="background:#7c8b82"></div>
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Detected Mica Shade</div>
+                            <div id="mica-scan-hex" class="text-sm font-mono font-extrabold text-white">#7C8B82</div>
+                        </div>
+                    </div>
+                    <label class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-amber-200 cursor-pointer transition">
+                        Photo Scan
+                        <input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanMicaFromFile(event)">
+                    </label>
+                </div>
+
+                <div>
+                    <div class="studio-label mb-1.5">Apply Scanned Color To</div>
+                    <div class="seg-track">
+                        <button id="mtarget-lower" onclick="setMicaScanTarget('lower')" class="pro-pill-btn is-active flex-1 py-1.5 text-[10.5px]">Base &amp; Island</button>
+                        <button id="mtarget-upper" onclick="setMicaScanTarget('upper')" class="pro-pill-btn flex-1 py-1.5 text-[10.5px]">Upper Cabinets</button>
+                        <button id="mtarget-both" onclick="setMicaScanTarget('both')" class="pro-pill-btn flex-1 py-1.5 text-[10.5px]">Full Kitchen</button>
+                    </div>
+                </div>
+
+                <button onclick="applyScannedMica()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] font-extrabold text-xs shadow-lg active:scale-95 transition">
+                    Apply Scanned Mica to Kitchen
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- THREE.JS 3D MODULAR KITCHEN ENGINE -->
     <script type="module">
@@ -2363,6 +2436,7 @@ const magicFrontRack = new THREE.Group();
                         tx.objectStore('handles').put(rec);
                         tx.oncomplete = res;
                     });
+                    await cloudPushHandle(rec);
                     lastRec = rec;
                 }
                 await loadSharedStudioHandles();
@@ -2477,6 +2551,274 @@ const magicFrontRack = new THREE.Group();
             window.setKitchenHandleFinish(p.fin);
             showBanner(`Applied "${p.label}" designer kitchen palette!`);
         };
+        // =========================================================================
+        // CLOUD SYNC ENGINE (SHARED WITH BEDROOM — GOOGLE APPS SCRIPT + DRIVE)
+        // =========================================================================
+        const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwXYX_Z-dinozgvg0MOduZU6RHZzTgVAPij7TYBsbu9vsSKWWLWrW2DGjdUBls9MLo/exec';
+        const CLOUD_PIN_KEY  = 'hatimi_cloud_sync_pin';
+
+        function isCloudSyncEnabled() {
+            return CLOUD_SYNC_URL && CLOUD_SYNC_URL.startsWith('https://script.google.com/');
+        }
+
+        function setKitchenCloudBadge(text, colorClass = 'text-sky-300') {
+            const btn = document.getElementById('k-cloud-sync-btn');
+            if (!btn) return;
+            btn.className = `px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-white/15 text-[9.5px] font-bold transition ${colorClass}`;
+            btn.textContent = text;
+        }
+
+        function getKitchenSyncPin(forcePrompt = false) {
+            let pin = '';
+            try { pin = localStorage.getItem(CLOUD_PIN_KEY) || ''; } catch {}
+            if (!pin || forcePrompt) {
+                const entered = prompt(
+                    forcePrompt
+                        ? 'Wrong Shop Sync PIN. Enter your Hatimi Showroom Sync PIN:'
+                        : 'Enter your Shop Sync PIN once to sync handles from this device:'
+                );
+                if (!entered) return '';
+                pin = entered.trim();
+                try { localStorage.setItem(CLOUD_PIN_KEY, pin); } catch {}
+            }
+            return pin;
+        }
+
+        async function kitchenCloudPost(payload, retryOnPin = true) {
+            if (!isCloudSyncEnabled()) return { ok: false, skipped: true };
+            const pin = getKitchenSyncPin(false);
+            if (!pin) return { ok: false, error: 'NO_PIN' };
+            try {
+                const res = await fetch(CLOUD_SYNC_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ ...payload, pin })
+                });
+                const data = await res.json();
+                if (!data.ok && data.error === 'INVALID_PIN' && retryOnPin) {
+                    const nextPin = getKitchenSyncPin(true);
+                    if (nextPin) return kitchenCloudPost(payload, false);
+                }
+                return data;
+            } catch (err) {
+                console.warn('Kitchen cloud POST failed:', err);
+                return { ok: false, error: String(err) };
+            }
+        }
+
+        async function cloudPushHandle(rec) {
+            if (!isCloudSyncEnabled() || !rec) return false;
+            setKitchenCloudBadge('Syncing...', 'text-amber-300');
+            const cleanRec = { ...rec };
+            delete cleanRec._loadedImg;
+            delete cleanRec._tightPrep;
+            delete cleanRec._tightPrepKey;
+            const res = await kitchenCloudPost({ action: 'upsert', handle: cleanRec });
+            if (res && res.ok) {
+                rec.cloudSynced = true;
+                try {
+                    const db = await openHandlesDB();
+                    await new Promise(r => {
+                        const tx = db.transaction('handles', 'readwrite');
+                        tx.objectStore('handles').put(cleanRec.cloudSynced ? cleanRec : { ...cleanRec, cloudSynced: true });
+                        tx.oncomplete = r;
+                    });
+                } catch {}
+                setKitchenCloudBadge('Synced', 'text-emerald-300');
+                return true;
+            }
+            setKitchenCloudBadge(res?.error === 'NO_PIN' ? 'Local Only' : 'Retry Sync', 'text-rose-300');
+            return false;
+        }
+
+        async function cloudDeleteHandle(id) {
+            if (!isCloudSyncEnabled() || !id) return;
+            setKitchenCloudBadge('Syncing...', 'text-amber-300');
+            const res = await kitchenCloudPost({ action: 'delete', id });
+            setKitchenCloudBadge(res && res.ok ? 'Synced' : 'Retry Sync', res && res.ok ? 'text-emerald-300' : 'text-rose-300');
+        }
+
+        window.syncKitchenHandlesFromCloud = async function(manualTrigger = false) {
+            if (!isCloudSyncEnabled()) {
+                if (manualTrigger) alert('Paste your Google Apps Script Web App URL into CLOUD_SYNC_URL in kitchen.html first.');
+                return 0;
+            }
+            setKitchenCloudBadge('Syncing...', 'text-amber-300');
+            try {
+                const db = await openHandlesDB();
+                const readAll = () => new Promise(r => {
+                    const q = db.transaction('handles', 'readonly').objectStore('handles').getAll();
+                    q.onsuccess = () => r(q.result || []);
+                    q.onerror = () => r([]);
+                });
+
+                // 1. Push any local unsynced handles (e.g., uploaded on laptop earlier) when PIN is present or user clicked Sync
+                const hasSavedPin = Boolean(localStorage.getItem(CLOUD_PIN_KEY));
+                if (manualTrigger || hasSavedPin) {
+                    const localAll = await readAll();
+                    const unsynced = localAll.filter(h => h && (h.editedDataUrl || h.photoDataUrl) && !h.cloudSynced);
+                    for (const item of unsynced) {
+                        await cloudPushHandle(item);
+                    }
+                }
+
+                // 2. Pull latest cloud handles onto this device (laptop or mobile)
+                const res = await fetch(`${CLOUD_SYNC_URL}?action=list&v=${Date.now()}`, { cache: 'no-store' });
+                const data = await res.json();
+                if (!data || !data.ok || !Array.isArray(data.handles)) {
+                    setKitchenCloudBadge('Cloud Err', 'text-rose-300');
+                    return 0;
+                }
+
+                const cloudList = data.handles;
+                const cloudIds = new Set(cloudList.map(h => h.id));
+                const localAll = await readAll();
+                const localById = new Map(localAll.map(h => [h.id, h]));
+
+                // Remove handles deleted on another device
+                for (const loc of localAll) {
+                    if (loc && loc.cloudSynced && !cloudIds.has(loc.id)) {
+                        await new Promise(r => {
+                            const tx = db.transaction('handles', 'readwrite');
+                            tx.objectStore('handles').delete(loc.id);
+                            tx.oncomplete = r;
+                        });
+                    }
+                }
+
+                // Merge newer cloud handles into local IndexedDB
+                for (const cItem of cloudList) {
+                    const loc = localById.get(cItem.id);
+                    if (!loc || (cItem.editedAt || 0) > (loc.editedAt || 0)) {
+                        const merged = { ...(loc || {}), ...cItem, cloudSynced: true };
+                        await new Promise(r => {
+                            const tx = db.transaction('handles', 'readwrite');
+                            tx.objectStore('handles').put(merged);
+                            tx.oncomplete = r;
+                        });
+                    }
+                }
+
+                await loadSharedStudioHandles();
+                setKitchenCloudBadge(`Cloud (${cloudList.length})`, 'text-emerald-300');
+                if (manualTrigger) showBanner(`Synced ${cloudList.length} handle(s) across devices!`);
+                return cloudList.length;
+            } catch (err) {
+                console.warn('Kitchen cloud sync failed:', err);
+                setKitchenCloudBadge('Offline', 'text-slate-400');
+                return 0;
+            }
+        };
+
+        // =========================================================================
+        // LIVE MICA COLOR SCANNER CONTROLLER (REAR CAMERA + PHOTO FALLBACK)
+        // =========================================================================
+        const micaScan = {
+            stream: null,
+            timer: null,
+            hex: '#7c8b82',
+            target: 'lower',
+            canvas: document.createElement('canvas')
+        };
+        micaScan.canvas.width = 40;
+        micaScan.canvas.height = 40;
+
+        function updateMicaScanUI(hex) {
+            micaScan.hex = hex;
+            const sw = document.getElementById('mica-scan-swatch');
+            const tx = document.getElementById('mica-scan-hex');
+            const rg = document.getElementById('mica-scan-ring');
+            if (sw) sw.style.background = hex;
+            if (tx) tx.textContent = hex.toUpperCase();
+            if (rg) rg.style.borderColor = hex;
+        }
+
+        function sampleCenterPixels(sourceEl, srcW, srcH) {
+            if (!srcW || !srcH) return;
+            const ctx = micaScan.canvas.getContext('2d', { willReadFrequently: true });
+            const patch = Math.max(12, Math.min(srcW, srcH) * 0.14);
+            const sx = (srcW - patch) / 2;
+            const sy = (srcH - patch) / 2;
+            ctx.drawImage(sourceEl, sx, sy, patch, patch, 0, 0, 40, 40);
+            const d = ctx.getImageData(0, 0, 40, 40).data;
+            let r = 0, g = 0, b = 0, cnt = 0;
+            for (let i = 0; i < d.length; i += 4) {
+                r += d[i]; g += d[i + 1]; b += d[i + 2]; cnt++;
+            }
+            if (!cnt) return;
+            const toHex = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+            updateMicaScanUI('#' + toHex(r / cnt) + toHex(g / cnt) + toHex(b / cnt));
+        }
+
+        window.setMicaScanTarget = function(target) {
+            micaScan.target = target;
+            ['lower', 'upper', 'both'].forEach(k => {
+                document.getElementById('mtarget-' + k)?.classList.toggle('is-active', k === target);
+            });
+        };
+
+        window.openMicaScanner = async function(defaultTarget = 'lower') {
+            window.setMicaScanTarget(defaultTarget);
+            const modal = document.getElementById('mica-scanner-modal');
+            const video = document.getElementById('mica-scan-video');
+            const fallback = document.getElementById('mica-scan-fallback');
+            modal?.classList.remove('hidden');
+            fallback?.classList.add('hidden');
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('No camera API');
+                micaScan.stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: false
+                });
+                video.srcObject = micaScan.stream;
+                await video.play();
+                clearInterval(micaScan.timer);
+                micaScan.timer = setInterval(() => {
+                    if (video.readyState >= 2) sampleCenterPixels(video, video.videoWidth, video.videoHeight);
+                }, 140);
+            } catch {
+                fallback?.classList.remove('hidden');
+            }
+        };
+
+        window.closeMicaScanner = function() {
+            clearInterval(micaScan.timer);
+            micaScan.timer = null;
+            if (micaScan.stream) {
+                micaScan.stream.getTracks().forEach(t => t.stop());
+                micaScan.stream = null;
+            }
+            const video = document.getElementById('mica-scan-video');
+            if (video) video.srcObject = null;
+            document.getElementById('mica-scanner-modal')?.classList.add('hidden');
+        };
+
+        window.scanMicaFromFile = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                sampleCenterPixels(img, img.naturalWidth, img.naturalHeight);
+                showBanner(`Detected mica shade ${micaScan.hex.toUpperCase()} — tap Apply!`);
+            };
+            img.src = url;
+            event.target.value = '';
+        };
+
+        window.applyScannedMica = function() {
+            const hex = micaScan.hex;
+            if (micaScan.target === 'lower' || micaScan.target === 'both') window.setLowerMica(hex);
+            if (micaScan.target === 'upper' || micaScan.target === 'both') window.setUpperMica(hex);
+            try {
+                localStorage.setItem('hatimi_shared_mica', JSON.stringify({ mode: 'solid', hex }));
+            } catch {}
+            window.closeMicaScanner();
+            const label = micaScan.target === 'both' ? 'entire kitchen' : (micaScan.target === 'upper' ? 'upper cabinets' : 'base cabinets & island');
+            showBanner(`Applied scanned mica (${hex.toUpperCase()}) to ${label}!`);
+        };
 
         function openHandlesDB() {
             return new Promise((resolve, reject) => {
@@ -2510,14 +2852,15 @@ const magicFrontRack = new THREE.Group();
                     return;
                 }
                 photos.forEach(item => {
-                    const card = document.createElement('button');
-                    card.className = 'rounded-lg p-1.5 bg-black/40 hover:border-hatimi-gold border border-white/10 flex flex-col items-center gap-1 transition';
+                    const card = document.createElement('div');
+                    card.className = 'relative group rounded-lg p-1.5 bg-black/40 hover:border-hatimi-gold border border-white/10 flex flex-col items-center gap-1 cursor-pointer transition';
                     card.innerHTML = `
                         <img src="${item.editedThumb || item.thumb || item.editedDataUrl || item.photoDataUrl}" class="w-10 h-10 object-contain bg-white rounded p-0.5">
                         <span class="text-[8.5px] font-semibold text-slate-200 truncate w-full text-center">${item.name}</span>
                     `;
                     card.onclick = () => {
                         const img = new Image();
+                        img.crossOrigin = 'anonymous';
                         img.onload = () => {
                             item._loadedImg = img;
                             kitchenHandleState.customPhotoItem = item;
@@ -2526,6 +2869,24 @@ const magicFrontRack = new THREE.Group();
                         };
                         img.src = item.editedDataUrl || item.photoDataUrl;
                     };
+
+                    const del = document.createElement('button');
+                    del.innerHTML = '&times;';
+                    del.title = 'Remove handle';
+                    del.className = 'absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600/90 hover:bg-red-500 text-white text-[10px] leading-none flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition';
+                    del.onclick = async (e) => {
+                        e.stopPropagation();
+                        if (!confirm(`Delete "${item.name}" from all devices?`)) return;
+                        const dbDel = await openHandlesDB();
+                        await new Promise(r => {
+                            const tx = dbDel.transaction('handles', 'readwrite');
+                            tx.objectStore('handles').delete(item.id);
+                            tx.oncomplete = r;
+                        });
+                        await cloudDeleteHandle(item.id);
+                        await loadSharedStudioHandles();
+                    };
+                    card.appendChild(del);
                     grid.appendChild(card);
                 });
             } catch {}
@@ -2765,6 +3126,7 @@ const magicFrontRack = new THREE.Group();
         (async () => {
             rebuildKitchenHandles();
             await loadSharedStudioHandles();
+            await syncKitchenHandlesFromCloud(false);
             animate();
 
             const fade = document.getElementById('room-fade');
