@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Hatimi Hardware - Luxury 3D Main Door &amp; Mortise Showroom</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0B192C">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <style>
+        :root { --gold: #D4AF37; }
+        html, body { width: 100%; height: var(--app-h, 100dvh); overflow: hidden; touch-action: none; background: #050a14; overscroll-behavior-y: none; }
+        #viewport { position: fixed; inset: 0; width: 100vw; height: var(--app-h, 100dvh); touch-action: none; }
+        #viewport canvas { display: block; touch-action: none; }
+        .text-gold { color: var(--gold); }
+        .border-gold { border-color: var(--gold); }
+        .glass { background: linear-gradient(180deg, rgba(8, 17, 32, 0.92), rgba(5, 11, 22, 0.96)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+        .card { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 13px; padding: 11px; }
+        .lbl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #94a3b8; }
+        .orb-btn { width: 26px; height: 26px; border-radius: 9999px; border: 2px solid rgba(255,255,255,0.28); box-shadow: 0 2px 8px rgba(0,0,0,0.5); transition: transform 0.15s, border-color 0.15s; cursor: pointer; flex-shrink: 0; }
+        .orb-btn:hover { transform: scale(1.1); }
+        .orb-btn.is-active { border-color: #f3d06b; box-shadow: 0 0 0 2px rgba(212,175,55,0.55); transform: scale(1.12); }
+        .wood-dot { width: 26px; height: 22px; border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.28); transition: transform 0.15s; cursor: pointer; flex-shrink: 0; }
+        .wood-dot.is-active { border-color: #f3d06b; box-shadow: 0 0 0 2px rgba(212,175,55,0.55); transform: scale(1.08); }
+        .pill { padding: 5px 11px; border-radius: 9999px; font-size: 10.5px; font-weight: 700; color: #e2e8f0; border: 1px solid transparent; transition: all 0.16s; white-space: nowrap; }
+        .pill:hover { background: rgba(255,255,255,0.1); color: #f3d06b; }
+        .pill.is-active { background: linear-gradient(180deg, #ebd070, #c49a22); color: #071120; font-weight: 800; box-shadow: 0 3px 10px rgba(212,175,55,0.35); }
+        .chip { padding: 7px 6px; border-radius: 10px; background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.08); text-align: center; transition: all 0.15s; cursor: pointer; }
+        .chip.is-active { border-color: #D4AF37; background: rgba(212,175,55,0.16); color: #f3d06b; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        #studio-scroll { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
+        input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 15px; width: 15px; border-radius: 50%; background: #e8c658; cursor: pointer; margin-top: -5px; border: 1.5px solid #071120; }
+        input[type=range]::-webkit-slider-runnable-track { height: 5px; background: rgba(15,23,42,0.95); border-radius: 999px; }
+    </style>
+</head>
+<body class="w-screen overflow-hidden relative font-sans select-none">
+
+    <!-- TRANSITION OVERLAY -->
+    <div id="room-fade" class="fixed inset-0 z-[90] bg-[#071120] pointer-events-none transition-opacity duration-300 opacity-100 flex flex-col items-center justify-center gap-1.5 text-white">
+        <div class="text-[11px] font-extrabold tracking-[0.22em] uppercase text-gold">Hatimi Hardware</div>
+        <div class="text-sm font-bold text-slate-200">Preparing 3D Main Door Experience...</div>
+    </div>
+
+    <!-- 3D VIEWPORT -->
+    <div id="viewport">
+        <!-- Brand Badge -->
+        <div class="absolute top-3 left-3 z-20 flex items-center gap-2 glass border border-white/15 rounded-xl px-2.5 py-1.5 shadow-xl pointer-events-none">
+            <div class="w-7 h-7 bg-white rounded-lg p-1 flex items-center justify-center shrink-0">
+                <img src="logo.png" alt="Hatimi Hardware" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                <span style="display:none;" class="font-extrabold text-[#0B192C] text-[11px]">HH</span>
+            </div>
+            <div class="leading-tight">
+                <div class="text-xs font-extrabold text-white tracking-wide">Hatimi Hardware</div>
+                <div class="text-[8.5px] font-bold text-gold tracking-[0.14em] uppercase hidden sm:block">Main Door &amp; Mortise Studio</div>
+            </div>
+        </div>
+
+        <!-- Top-Right Navigation & Instant Actions -->
+        <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+            <button onclick="navigateTo('./index.html','Returning to Bedroom Showroom...')" class="glass hover:border-gold/70 text-slate-100 border border-white/15 rounded-xl px-2.5 py-2 text-[11px] font-bold shadow-xl active:scale-95 transition">&larr; Room</button>
+            <button onclick="navigateTo('./kitchen.html','Entering 3D Modular Kitchen...')" class="hidden sm:flex glass hover:border-gold/70 text-slate-100 border border-white/15 rounded-xl px-2.5 py-2 text-[11px] font-bold shadow-xl active:scale-95 transition">Kitchen</button>
+            <label class="flex items-center gap-1 glass hover:border-gold text-[#f3d06b] border border-gold/75 rounded-xl px-2.5 py-2 text-[11px] font-extrabold shadow-xl cursor-pointer active:scale-95 transition" title="Upload Your Shop Mortise Lock Photo">
+                <span>+ Mortise Photo</span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden" onchange="uploadMortisePhoto(event)">
+            </label>
+            <button onclick="openWoodScanner()" class="glass hover:border-gold text-[#f3d06b] border border-gold/60 rounded-xl p-2 shadow-xl active:scale-95 transition" title="Scan Real Door Polish Color">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8.5A2.5 2.5 0 015.5 6h2l1.2-1.6A1.5 1.5 0 019.9 3.8h4.2a1.5 1.5 0 011.2.6L16.5 6h2A2.5 2.5 0 0121 8.5v9A2.5 2.5 0 0118.5 20h-13A2.5 2.5 0 013 17.5v-9z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+            </button>
+            <button id="open-panel-btn" onclick="toggleDrawer(true)" class="bg-gradient-to-b from-[#ebd070] to-[#c49a22] text-[#071120] font-extrabold text-[11px] px-3 py-2 rounded-xl shadow-lg border border-[#fae29c]/80 active:scale-95 transition">Catalog</button>
+        </div>
+
+        <!-- Status Banner -->
+        <div id="banner" class="absolute top-14 sm:top-3.5 left-1/2 -translate-x-1/2 w-[86vw] max-w-md bg-[#D4AF37] text-[#071120] font-bold px-4 py-1.5 rounded-full shadow-xl text-center hidden z-30 text-[11px]"></div>
+
+        <!-- ONE-SIGHT CUSTOMER SELECTOR DOCK (Finish + Wood Polish + Mortise Style + 3D Tour in One View!) -->
+        <div id="one-sight-dock" class="absolute bottom-2.5 left-0 right-0 z-20 flex flex-col items-center gap-1.5 px-2.5 pointer-events-none transition-opacity duration-200">
+            <!-- Row 1: Instant Swatches (Hardware Finish | Wood Polish | Cinematic Demo) -->
+            <div class="pointer-events-auto max-w-full overflow-x-auto no-scrollbar glass border border-amber-400/35 rounded-2xl px-2.5 py-1.5 shadow-[0_10px_32px_rgba(0,0,0,0.75)] flex items-center gap-2.5">
+                <button id="demo-tour-btn" onclick="toggleShowcaseTour()" class="shrink-0 flex items-center gap-1.5 bg-gradient-to-b from-[#ebd070] to-[#c49a22] text-[#071120] font-extrabold text-[10.5px] px-3 py-1.5 rounded-full shadow active:scale-95 transition">
+                    <span>&#9654; 3D Demo</span>
+                </button>
+                <div class="w-px h-5 bg-white/15 shrink-0"></div>
+                <!-- Mortise Finish Orbs -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-[8.5px] uppercase tracking-wider font-bold text-slate-400 hidden md:inline">Finish</span>
+                    <button id="qf-antique"  onclick="setMortiseFinish('antique')"  title="Antique Brass" class="orb-btn is-active" style="background:linear-gradient(135deg,#d6af5e,#5e4318)"></button>
+                    <button id="qf-gold"     onclick="setMortiseFinish('gold')"     title="PVD Gold"      class="orb-btn" style="background:linear-gradient(135deg,#fff0a8,#b8892a)"></button>
+                    <button id="qf-black"    onclick="setMortiseFinish('black')"    title="Matte Black"   class="orb-btn" style="background:linear-gradient(135deg,#3e424b,#0f1014)"></button>
+                    <button id="qf-chrome"   onclick="setMortiseFinish('chrome')"   title="Satin SS"      class="orb-btn" style="background:linear-gradient(135deg,#ffffff,#9fb0c4)"></button>
+                    <button id="qf-rosegold" onclick="setMortiseFinish('rosegold')" title="Rose Gold"     class="orb-btn" style="background:linear-gradient(135deg,#f0b89e,#9e6147)"></button>
+                </div>
+                <div class="w-px h-5 bg-white/15 shrink-0"></div>
+                <!-- Wood Polish Quick Swatches -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-[8.5px] uppercase tracking-wider font-bold text-slate-400 hidden md:inline">Polish</span>
+                    <button id="qw-teak"     onclick="setWoodPolish('teak')"     title="Burma Teak"    class="wood-dot is-active" style="background:linear-gradient(135deg,#9e5f29,#5a300e)"></button>
+                    <button id="qw-walnut"   onclick="setWoodPolish('walnut')"   title="Smoked Walnut" class="wood-dot" style="background:linear-gradient(135deg,#613c24,#2b170a)"></button>
+                    <button id="qw-mahogany" onclick="setWoodPolish('mahogany')" title="Mahogany"      class="wood-dot" style="background:linear-gradient(135deg,#7c2a1c,#3c1008)"></button>
+                    <button id="qw-wenge"    onclick="setWoodPolish('wenge')"    title="Dark Wenge"    class="wood-dot" style="background:linear-gradient(135deg,#382922,#140e0b)"></button>
+                    <button id="qw-oak"      onclick="setWoodPolish('oak')"      title="Honey Oak"     class="wood-dot" style="background:linear-gradient(135deg,#cba06b,#8a6235)"></button>
+                </div>
+            </div>
+
+            <!-- Row 2: Mortise Model & Camera View Pills -->
+            <div class="pointer-events-auto max-w-full overflow-x-auto no-scrollbar glass border border-white/15 rounded-full p-1 shadow-xl flex items-center gap-0.5">
+                <button id="ms-wavePlate"  onclick="setMortiseStyle('wavePlate')"  class="pill is-active">Wave Plate</button>
+                <button id="ms-antique"    onclick="setMortiseStyle('antique')"    class="pill">Royal Antique</button>
+                <button id="ms-roundRose"  onclick="setMortiseStyle('roundRose')"  class="pill">Round Rose</button>
+                <button id="ms-squareRose" onclick="setMortiseStyle('squareRose')" class="pill">Square Rose</button>
+                <div class="w-px h-4 bg-white/15 mx-1 shrink-0"></div>
+                <button id="cam-hero"     onclick="setCamera('hero')"     class="pill text-amber-200">Full Door</button>
+                <button id="cam-mortise"  onclick="setCamera('mortise')"  class="pill text-amber-200">Zoom Handle</button>
+                <button id="cam-lockbody" onclick="setCamera('lockbody')" class="pill text-amber-200">Lock Bolt</button>
+                <button id="cam-back"     onclick="setCamera('back')"     class="pill text-amber-200">Back Side</button>
+                <button id="pan-mode-btn" onclick="togglePanMode()"       class="pill text-sky-300">Move: Off</button>
+                <button onclick="toggleDeadbolt()" class="pill text-emerald-300">Key Lock</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CATALOG & CUSTOMIZATION DRAWER -->
+    <aside id="drawer" class="fixed top-0 right-0 w-[88vw] sm:w-[360px] max-w-full glass text-white flex flex-col h-[var(--app-h,100dvh)] border-l border-amber-400/25 z-40 shadow-[-20px_0_50px_rgba(0,0,0,0.75)] transition-transform duration-300 translate-x-full">
+        <div class="shrink-0 flex items-center justify-between px-4 py-3 border-b border-white/10">
+            <div>
+                <div class="text-sm font-extrabold text-white">Mortise &amp; Door Studio</div>
+                <div class="text-[9.5px] uppercase tracking-wider font-bold text-gold">Upload Shop Stock &amp; Customize</div>
+            </div>
+            <button onclick="toggleDrawer(false)" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-[#D4AF37] hover:text-[#071120] text-lg flex items-center justify-center">&times;</button>
+        </div>
+
+        <div id="studio-scroll" class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+            <!-- Uploaded Brand Mortise Handles -->
+            <div class="card space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="lbl">Your Shop Mortise Photos</span>
+                    <button id="d-cloud-btn" onclick="syncDoorHandlesFromCloud(true)" class="px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[9.5px] font-bold text-sky-300">&#8635; Cloud Sync</button>
+                </div>
+                <label class="w-full py-2 px-3 rounded-xl bg-gradient-to-b from-[#ebd070] to-[#c49a22] text-[#071120] font-extrabold text-xs flex items-center justify-center cursor-pointer shadow active:scale-95">
+                    <span>+ Upload Brand Mortise Photo</span>
+                    <input type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden" onchange="uploadMortisePhoto(event)">
+                </label>
+                <div id="mortise-photo-grid" class="grid grid-cols-3 gap-1.5 max-h-[145px] overflow-y-auto"></div>
+                <div class="flex items-center gap-2 pt-1">
+                    <span class="lbl w-10">Size</span>
+                    <input id="mortise-size-slider" type="range" min="180" max="320" step="5" value="255" class="flex-1" oninput="setMortiseHeightMm(this.value)">
+                    <span id="mortise-size-val" class="text-[10px] font-mono font-bold text-gold w-12 text-right">255mm</span>
+                </div>
+                <button id="m-flip-btn" onclick="toggleMortiseFlip()" class="w-full py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[10.5px] font-bold text-amber-200">&#8596; Flip Lever Left / Right</button>
+            </div>
+
+            <!-- Door Architecture -->
+            <div class="card space-y-2">
+                <span class="lbl">Main Door Architecture</span>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="dd-grooved" onclick="setDoorDesign('grooved')" class="chip is-active text-[11px] font-bold">CNC Brass Inlay</button>
+                    <button id="dd-fluted"  onclick="setDoorDesign('fluted')"  class="chip text-[11px] font-bold">Fluted Teak</button>
+                    <button id="dd-panel"   onclick="setDoorDesign('panel')"   class="chip text-[11px] font-bold">Classic Panel</button>
+                    <button id="dd-double"  onclick="setDoorDesign('double')"  class="chip text-[11px] font-bold">Royal Double Door</button>
+                </div>
+            </div>
+
+            <!-- Wood Polish Gloss & Custom Tint -->
+            <div class="card space-y-2">
+                <span class="lbl">PU Polish Gloss &amp; Custom Shade</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button id="sh-matte" onclick="setPolishSheen('matte')" class="chip text-[10.5px] font-bold">Matte PU</button>
+                    <button id="sh-satin" onclick="setPolishSheen('satin')" class="chip is-active text-[10.5px] font-bold">Satin</button>
+                    <button id="sh-gloss" onclick="setPolishSheen('gloss')" class="chip text-[10.5px] font-bold">Mirror Gloss</button>
+                </div>
+                <div class="flex items-center justify-between bg-slate-950/60 px-3 py-1.5 rounded-xl border border-white/10">
+                    <span class="text-xs font-semibold">Custom Polish Shade</span>
+                    <input id="wood-tint-picker" type="color" value="#945826" oninput="setCustomWoodTint(this.value)" class="w-8 h-7 cursor-pointer bg-transparent border-0">
+                </div>
+                <button onclick="openWoodScanner()" class="w-full py-2 rounded-xl bg-white/10 hover:bg-amber-400/20 border border-gold/40 text-xs font-bold text-amber-200">Scan Real Door Color with Camera</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- CAMERA WOOD POLISH SCANNER MODAL -->
+    <div id="wood-scanner-modal" class="fixed inset-0 bg-black/90 z-[65] hidden flex items-center justify-center backdrop-blur-md p-3">
+        <div class="bg-[#081322] border border-amber-400/40 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl text-white flex flex-col">
+            <div class="px-4 py-3 bg-[#0B192C] border-b border-white/10 flex items-center justify-between">
+                <div><div class="text-xs font-extrabold uppercase text-gold">Door Wood Polish Scanner</div><div class="text-[10px] text-slate-300">Point at customer's door veneer or sample</div></div>
+                <button onclick="closeWoodScanner()" class="w-8 h-8 rounded-lg bg-white/10 text-lg flex items-center justify-center">&times;</button>
+            </div>
+            <div class="relative w-full aspect-[4/3] bg-black overflow-hidden flex items-center justify-center">
+                <video id="wood-scan-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                <div id="wood-scan-fallback" class="hidden absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-slate-300">Camera unavailable. Tap Photo Scan below.</div>
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center"><div id="wood-scan-ring" class="w-16 h-16 rounded-full border-2 border-gold shadow-[0_0_0_9999px_rgba(0,0,0,0.3)] flex items-center justify-center"><div class="w-2 h-2 rounded-full bg-[#D4AF37]"></div></div></div>
+            </div>
+            <div class="p-4 bg-[#0B192C] space-y-3">
+                <div class="flex items-center justify-between bg-black/40 p-2.5 rounded-xl border border-white/10">
+                    <div class="flex items-center gap-2.5">
+                        <div id="wood-scan-swatch" class="w-10 h-10 rounded-lg border-2 border-white/30" style="background:#945826"></div>
+                        <div><div class="text-[10px] uppercase text-slate-400 font-bold">Detected Shade</div><div id="wood-scan-hex" class="text-sm font-mono font-extrabold">#945826</div></div>
+                    </div>
+                    <label class="px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/15 text-[10px] font-bold text-amber-200 cursor-pointer">Photo Scan<input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanWoodFromFile(event)"></label>
+                </div>
+                <button onclick="applyScannedWood()" class="w-full py-2.5 rounded-xl bg-gradient-to-b from-[#ebd070] to-[#c49a22] text-[#071120] font-extrabold text-xs">Apply Scanned Polish to Door</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 1. UI HELPERS
+        const showBanner = (t) => { const b = document.getElementById('banner'); b.innerText = t; b.classList.remove('hidden'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.add('hidden'), 3600); };
+        let drawerOpen = false;
+        window.toggleDrawer = (f) => {
+            drawerOpen = typeof f === 'boolean' ? f : !drawerOpen;
+            document.getElementById('drawer').classList.toggle('translate-x-full', !drawerOpen);
+            document.getElementById('one-sight-dock').classList.toggle('opacity-0', drawerOpen);
+            document.getElementById('one-sight-dock').classList.toggle('pointer-events-none', drawerOpen);
+        };
+        window.navigateTo = (href, msg) => {
+            const f = document.getElementById('room-fade');
+            f.querySelector('div:last-child').textContent = msg; f.classList.remove('opacity-0'); f.classList.add('opacity-100');
+            setTimeout(() => { window.location.href = href; }, 300);
+        };
+
+        // 2. THREE.JS LUXURY ARCHITECTURAL FOYER SCENE & STUDIO LIGHTING
+        const viewport = document.getElementById('viewport');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b111b);
+        scene.fog = new THREE.Fog(0x0b111b, 6.5, 14);
+
+        const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.04, 30);
+        camera.position.set(-1.35, 1.38, 2.75); // Opening sweep start
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+        renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        viewport.appendChild(renderer.domElement);
+
+        // Rich Studio Softbox Environment (creates sharp metallic specular bands on brass, gold, chrome & matte black)
+        (function buildStudioEnv() {
+            const es = new THREE.Scene(); es.background = new THREE.Color(0x282624);
+            const panel = (w, h, col, p, r) => {
+                const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
+                m.position.set(...p); if (r) m.rotation.set(...r); es.add(m);
+            };
+            panel(10, 10, 0xfff4df, [0, 6, 1], [Math.PI / 2, 0, 0]);
+            panel(4, 9,  0xffffff, [5.5, 2, 4.5], [0, -Math.PI / 3.5, 0]);
+            panel(3.5, 8, 0xffdfad, [-5.5, 2, 4.0], [0, Math.PI / 3, 0]);
+            panel(8, 2.5, 0xfff8eb, [0, 3.8, 6.5], [0, 0, 0]);
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            scene.environment = pmrem.fromScene(es, 0.03).texture;
+            scene.environmentIntensity = 1.15;
+            pmrem.dispose();
+        })();
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.enableRotate = true;
+        controls.enableZoom = true;
+        controls.enablePan = true;
+        controls.screenSpacePanning = true; // Lets you move freely up, down, left & right
+        controls.rotateSpeed = 0.95;
+        controls.zoomSpeed = 1.20;
+        controls.panSpeed = 1.0;
+        controls.target.set(0.06, 1.12, 0.0);
+        controls.minDistance = 0.18;        // Ultra close-up handle inspection
+        controls.maxDistance = 5.8;         // Full foyer pull-back
+        controls.minPolarAngle = 0.08;      // Look almost straight down
+        controls.maxPolarAngle = Math.PI - 0.12; // Free vertical tilt
+        controls.minAzimuthAngle = -Infinity;    // Full 360° orbit front & back
+        controls.maxAzimuthAngle = Infinity;
+        controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+        scene.add(new THREE.HemisphereLight(0xfff1dc, 0x261f19, 0.52));
+
+        // Architectural Grazing Overhead Spotlight (highlights wood grain relief & metallic bevels)
+        const keySpot = new THREE.SpotLight(0xfff0d4, 6.5, 8.0, Math.PI / 4.2, 0.55, 1.4);
+        keySpot.position.set(0.75, 2.95, 1.85);
+        keySpot.target.position.set(0.0, 1.05, 0.0);
+        keySpot.castShadow = true; keySpot.shadow.mapSize.set(2048, 2048); keySpot.shadow.bias = -0.0003;
+        scene.add(keySpot); scene.add(keySpot.target);
+
+        const rimSpot = new THREE.SpotLight(0xffd79a, 3.8, 7.0, Math.PI / 3.8, 0.65, 1.5);
+        rimSpot.position.set(-1.35, 2.55, 1.65);
+        rimSpot.target.position.set(0.25, 1.05, 0.0);
+        scene.add(rimSpot); scene.add(rimSpot.target);
+
+        const hallLight = new THREE.PointLight(0xffce82, 2.2, 4.5); hallLight.position.set(0, 2.1, -1.1); scene.add(hallLight);
+
+        // 3. SYNCHRONIZED WOOD POLISH MAPS (COLOR + BUMP + ROUGHNESS) & MARBLE FOYER
+        const WOOD_PRESETS = {
+            teak:     { base: '#945826', grain: '#3f1e07', hi: '#ba773c', label: 'Burma Teak (Sagwan)' },
+            walnut:   { base: '#5a3822', grain: '#211106', hi: '#7a4f33', label: 'Smoked Walnut' },
+            mahogany: { base: '#722719', grain: '#2e0b04', hi: '#963d2a', label: 'Royal Mahogany' },
+            wenge:    { base: '#342620', grain: '#120b09', hi: '#4c382f', label: 'Dark Wenge' },
+            oak:      { base: '#c49760', grain: '#7b542b', hi: '#dcb684', label: 'Honey Oak' }
+        };
+
+        function createWoodMapPack(baseHex, grainHex, hiHex) {
+            const w = 512, h = 1024;
+            const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h;
+            const cBmp = document.createElement('canvas'); cBmp.width = w; cBmp.height = h;
+            const ctx = cCol.getContext('2d'), bCtx = cBmp.getContext('2d');
+
+            ctx.fillStyle = baseHex; ctx.fillRect(0, 0, w, h);
+            bCtx.fillStyle = '#888888'; bCtx.fillRect(0, 0, w, h);
+
+            // Fine longitudinal wood pores & highlights
+            for (let i = 0; i < 650; i++) {
+                const x = Math.random() * w, lw = 0.8 + Math.random() * 3.2;
+                ctx.fillStyle = i % 3 === 0 ? hiHex : grainHex;
+                ctx.globalAlpha = 0.04 + Math.random() * 0.11;
+                ctx.fillRect(x, 0, lw, h);
+                bCtx.fillStyle = i % 3 === 0 ? '#aaaaaa' : '#555555';
+                bCtx.globalAlpha = 0.16;
+                bCtx.fillRect(x, 0, lw, h);
+            }
+            // Cathedral grain waves
+            for (let g = 0; g < 26; g++) {
+                const cx = Math.random() * w, amp = 10 + (g % 5) * 6, lw = 1.4 + Math.random() * 2.8;
+                ctx.strokeStyle = grainHex; ctx.globalAlpha = 0.09 + Math.random() * 0.09; ctx.lineWidth = lw;
+                bCtx.strokeStyle = '#3a3a3a'; bCtx.globalAlpha = 0.22; bCtx.lineWidth = lw;
+                ctx.beginPath(); bCtx.beginPath();
+                for (let y = 0; y <= h; y += 28) {
+                    const x = cx + Math.sin(y * 0.0075 + g) * amp;
+                    if (y === 0) { ctx.moveTo(x, y); bCtx.moveTo(x, y); } else { ctx.lineTo(x, y); bCtx.lineTo(x, y); }
+                }
+                ctx.stroke(); bCtx.stroke();
+            }
+            const map = new THREE.CanvasTexture(cCol); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace;
+            const bumpMap = new THREE.CanvasTexture(cBmp); bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+            return { map, bumpMap };
+        }
+
+        function createMarbleFloorTex() {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d'); ctx.fillStyle = '#e7e2d8'; ctx.fillRect(0, 0, 512, 512);
+            [['#968e82', 0.18, 16, 4.2], ['#c29d53', 0.20, 9, 2.2]].forEach(([col, a, cnt, lw]) => {
+                ctx.strokeStyle = col; ctx.globalAlpha = a;
+                for (let i = 0; i < cnt; i++) {
+                    ctx.lineWidth = 1 + Math.random() * lw; ctx.beginPath();
+                    let x = Math.random() * 512, y = 0; ctx.moveTo(x, y);
+                    for (let s = 0; s < 7; s++) { x += (Math.random() - 0.3) * 110; y += 80; ctx.lineTo(x, y); }
+                    ctx.stroke();
+                }
+            });
+            ctx.globalAlpha = 1; ctx.strokeStyle = '#bfb8ac'; ctx.lineWidth = 2;
+            ctx.strokeRect(0, 0, 256, 256); ctx.strokeRect(256, 0, 256, 256);
+            ctx.strokeRect(0, 256, 256, 256); ctx.strokeRect(256, 256, 256, 256);
+            const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3.5, 3.5); tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createContactShadowTex() {
+            const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+            const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(64, 128, 10, 64, 128, 62);
+            g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 256);
+            return new THREE.CanvasTexture(c);
+        }
+
+        function createNameplateTex() {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 220;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0e1624'; ctx.fillRect(0, 0, 512, 220);
+            ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 8; ctx.strokeRect(12, 12, 488, 196);
+            ctx.fillStyle = '#f3d06b'; ctx.font = '900 44px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('101', 256, 98);
+            ctx.fillStyle = '#ffffff'; ctx.font = '700 22px "Segoe UI", sans-serif'; ctx.fillText('HATIMI RESIDENCE', 256, 152);
+            const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+        }
+
+        const initPack = createWoodMapPack('#945826', '#3f1e07', '#ba773c');
+        const doorWoodMat = new THREE.MeshPhysicalMaterial({
+            map: initPack.map, bumpMap: initPack.bumpMap, bumpScale: 0.0045,
+            roughness: 0.26, metalness: 0.02, clearcoat: 0.62, clearcoatRoughness: 0.18, envMapIntensity: 1.05
+        });
+        const framePack = createWoodMapPack('#4a2810', '#1e0d03', '#6b3e1b');
+        const frameWoodMat = new THREE.MeshPhysicalMaterial({ map: framePack.map, bumpMap: framePack.bumpMap, bumpScale: 0.003, roughness: 0.34, clearcoat: 0.42 });
+        const brassMat     = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.94, roughness: 0.18, envMapIntensity: 1.45 });
+        const steelMat     = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.96, roughness: 0.14, envMapIntensity: 1.4 });
+        const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x16181d, metalness: 0.55, roughness: 0.34 });
+        const warmLedMat   = new THREE.MeshStandardMaterial({ color: 0xfff4d4, emissive: 0xffc96b, emissiveIntensity: 1.7 });
+        const shadowPlaneMat = new THREE.MeshBasicMaterial({ map: createContactShadowTex(), transparent: true, depthWrite: false });
+
+        function addBox(p, w, h, d, x, y, z, mat) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; p.add(m); return m;
+        }
+
+        // Luxury Foyer Architecture (Marble Floor, Fluted Accent Cladding, Canopy Downlights, Planter & Brass Nameplate)
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 7), new THREE.MeshPhysicalMaterial({ map: createMarbleFloorTex(), roughness: 0.16, clearcoat: 0.45, clearcoatRoughness: 0.14 }));
+        floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+        // Dark granite threshold + woven welcome mat
+        addBox(scene, 1.95, 0.014, 0.36, 0, 0.007, 0, new THREE.MeshPhysicalMaterial({ color: 0x1a1c20, roughness: 0.14, clearcoat: 0.55 }));
+        addBox(scene, 0.88, 0.012, 0.52, 0, 0.006, 0.54, new THREE.MeshStandardMaterial({ color: 0x3b352f, roughness: 0.95 }));
+        addBox(scene, 0.90, 0.008, 0.54, 0, 0.004, 0.54, brassMat);
+
+        const foyerWallMat = new THREE.MeshStandardMaterial({ color: 0xdfd8ce, roughness: 0.86 });
+        const foyerWall = new THREE.Group(); scene.add(foyerWall);
+        addBox(foyerWall, 2.8, 3.1, 0.22, -2.16, 1.55, -0.11, foyerWallMat);
+        addBox(foyerWall, 2.8, 3.1, 0.22,  2.16, 1.55, -0.11, foyerWallMat);
+        addBox(foyerWall, 2.2, 0.90, 0.22, 0, 2.65, -0.11, foyerWallMat);
+
+        // Overhead Architectural Canopy Soffit with 3 Warm Grazing Downlights
+        addBox(scene, 3.2, 0.12, 0.62, 0, 2.52, 0.26, new THREE.MeshStandardMaterial({ color: 0x22262d, roughness: 0.65 }));
+        [-0.85, 0, 0.85].forEach(lx => {
+            const spotRim = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.01, 16), brassMat);
+            spotRim.position.set(lx, 2.456, 0.34); scene.add(spotRim);
+            const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 16), warmLedMat);
+            bulb.position.set(lx, 2.454, 0.34); scene.add(bulb);
+        });
+
+        // Fluted Decorative Architectural Slats on Flanking Foyer Walls
+        const slatWallMat = new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.52 });
+        const decorGroup = new THREE.Group(); scene.add(decorGroup);
+        function buildFoyerDecor(doorW) {
+            while (decorGroup.children.length) decorGroup.remove(decorGroup.children[0]);
+            const edge = doorW / 2 + 0.12;
+            [-1, 1].forEach(side => {
+                // Vertical fluted wood/charcoal accent slats beside frame
+                for (let i = 0; i < 7; i++) {
+                    addBox(decorGroup, 0.032, 2.46, 0.026, side * (edge + 0.08 + i * 0.056), 1.23, 0.012, slatWallMat);
+                }
+                // Warm vertical LED grazing light strip next to chaukhat
+                addBox(decorGroup, 0.010, 2.22, 0.010, side * (edge + 0.035), 1.12, 0.008, warmLedMat);
+            });
+            // Illuminated Brass Nameplate on Right Wall
+            addBox(decorGroup, 0.34, 0.15, 0.016, edge + 0.26, 1.56, 0.034, brassMat);
+            const np = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.135), new THREE.MeshBasicMaterial({ map: createNameplateTex(), toneMapped: false }));
+            np.position.set(edge + 0.26, 1.56, 0.044); decorGroup.add(np);
+
+            // Luxury Matte Ceramic Planter + Lush Foliage on Left Side
+            const px = -(edge + 0.36);
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.36, 20), new THREE.MeshStandardMaterial({ color: 0x20242b, roughness: 0.55 }));
+            pot.position.set(px, 0.18, 0.28); pot.castShadow = true; decorGroup.add(pot);
+            const potBand = new THREE.Mesh(new THREE.CylinderGeometry(0.164, 0.162, 0.025, 20), brassMat);
+            potBand.position.set(px, 0.32, 0.28); decorGroup.add(potBand);
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x274c30, roughness: 0.52 });
+            for (let l = 0; l < 8; l++) {
+                const ang = (l / 8) * Math.PI * 2;
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.38 + (l % 3) * 0.12, 8), leafMat);
+                stem.position.set(px + Math.cos(ang) * 0.06, 0.52, 0.28 + Math.sin(ang) * 0.06);
+                stem.rotation.z = Math.cos(ang) * 0.25; stem.rotation.x = Math.sin(ang) * 0.25; decorGroup.add(stem);
+                const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), leafMat);
+                leaf.scale.set(1.2, 0.28, 0.85);
+                leaf.position.set(px + Math.cos(ang) * 0.14, 0.68 + (l % 3) * 0.10, 0.28 + Math.sin(ang) * 0.14);
+                leaf.rotation.set(Math.sin(ang) * 0.4, ang, Math.cos(ang) * 0.4); decorGroup.add(leaf);
+            }
+        }
+        // Cozy warm hallway behind door (one-sided so orbiting 360° behind the door stays clear)
+        const hallBackdrop = new THREE.Mesh(
+            new THREE.PlaneGeometry(5.2, 3.1),
+            new THREE.MeshStandardMaterial({ color: 0xbfa98e, roughness: 0.88, side: THREE.FrontSide })
+        );
+        hallBackdrop.position.set(0, 1.55, -2.4);
+        scene.add(hallBackdrop);
+
+        // 4. SCULPTED DOOR & MORTISE LOCK HARDWARE
+        const doorRoot = new THREE.Group(); scene.add(doorRoot);
+        let doorPivots = [], mortiseMounts = [], leverPivots = [], keyPivots = [], latchBolts = [], deadBolts = [], interactables = [];
+
+        const doorState = { design: 'grooved', isOpen: false, isLocked: false, leverPress: 0, leverTarget: 0, keyRot: 0 };
+        const mortiseState = { style: 'wavePlate', finish: 'antique', heightMm: 255, flipX: false, customPhoto: null };
+        const FINISH_PRESETS = {
+            antique:  { color: 0xa27e3d, metalness: 0.88, roughness: 0.30 },
+            gold:     { color: 0xe2bc4e, metalness: 0.96, roughness: 0.15 },
+            black:    { color: 0x1a1c20, metalness: 0.42, roughness: 0.38 },
+            chrome:   { color: 0xedf3fa, metalness: 0.98, roughness: 0.09 },
+            rosegold: { color: 0xd08e70, metalness: 0.94, roughness: 0.20 }
+        };
+        const makeHwMat = (k) => { const p = FINISH_PRESETS[k] || FINISH_PRESETS.antique; return new THREE.MeshStandardMaterial({ color: p.color, metalness: p.metalness, roughness: p.roughness, envMapIntensity: 1.5 }); };
+
+        function buildDoorLeaf(parent, w, h, d, design) {
+            const leaf = addBox(parent, w, h, d, 0, 0, 0, doorWoodMat);
+            if (design === 'grooved') {
+                [-0.62, -0.22, 0.18, 0.58].forEach(gy => {
+                    addBox(parent, w - 0.08, 0.010, 0.005, 0, gy,  d / 2 + 0.001, brassMat);
+                    addBox(parent, w - 0.08, 0.010, 0.005, 0, gy, -d / 2 - 0.001, brassMat);
+                });
+                addBox(parent, 0.014, h - 0.16, 0.005, -w * 0.26, 0, d / 2 + 0.001, darkMetalMat);
+            } else if (design === 'fluted') {
+                const cnt = Math.max(6, Math.floor(w / 0.082));
+                for (let i = 0; i < cnt; i++) {
+                    const sx = -w / 2 + 0.055 + (i * (w - 0.11)) / Math.max(1, cnt - 1);
+                    addBox(parent, 0.032, h - 0.12, 0.012, sx, 0, d / 2 + 0.005, doorWoodMat);
+                }
+                addBox(parent, 0.014, h - 0.12, 0.014, -w * 0.12, 0, d / 2 + 0.006, brassMat);
+            } else if (design === 'panel') {
+                [0.48, -0.48].forEach(py => {
+                    addBox(parent, w - 0.22, 0.74, 0.006, 0, py, d / 2 + 0.002, frameWoodMat);
+                    addBox(parent, w - 0.26, 0.70, 0.014, 0, py, d / 2 + 0.005, doorWoodMat);
+                });
+            } else {
+                addBox(parent, w - 0.14, h - 0.20, 0.006, 0, 0, d / 2 + 0.002, brassMat);
+                addBox(parent, w - 0.17, h - 0.23, 0.009, 0, 0, d / 2 + 0.003, doorWoodMat);
+            }
+            return leaf;
+        }
+
+        function buildDoorAssembly(design) {
+            while (doorRoot.children.length) doorRoot.remove(doorRoot.children[0]);
+            doorPivots = []; mortiseMounts = []; leverPivots = []; keyPivots = []; latchBolts = []; deadBolts = []; interactables = [];
+
+            const isDouble = design === 'double';
+            const totalW = isDouble ? 1.50 : 1.02;
+            const doorH = 2.18, doorT = 0.046;
+
+            foyerWall.children[0].position.x = -(totalW / 2 + 1.48);
+            foyerWall.children[1].position.x =  (totalW / 2 + 1.48);
+            buildFoyerDecor(totalW);
+
+            // Heavy Solid Teak Chaukhat Frame + Stepped Molding
+            addBox(doorRoot, totalW + 0.18, 0.095, 0.17, 0, doorH + 0.048, 0, frameWoodMat);
+            addBox(doorRoot, 0.095, doorH, 0.17, -totalW / 2 - 0.048, doorH / 2, 0, frameWoodMat);
+            addBox(doorRoot, 0.095, doorH, 0.17,  totalW / 2 + 0.048, doorH / 2, 0, frameWoodMat);
+
+            const makeLeaf = (pivotX, leafW, side) => {
+                const pivot = new THREE.Group();
+                pivot.position.set(pivotX, doorH / 2 + 0.014, 0);
+                pivot.userData = { side, targetRotY: 0 };
+                doorRoot.add(pivot); doorPivots.push(pivot);
+
+                const leafGrp = new THREE.Group();
+                leafGrp.position.x = side === 'left' ? leafW / 2 : -leafW / 2;
+                pivot.add(leafGrp);
+
+                const mesh = buildDoorLeaf(leafGrp, leafW - 0.006, doorH - 0.014, doorT, design);
+                mesh.userData.action = 'toggleDoor'; interactables.push(mesh);
+
+                // Heavy Brushed-SS Mortise Lock Body Forend + Spring Latch + 3-Pin Solid Brass Deadbolt
+                const edgeX = side === 'left' ? (leafW / 2 - 0.002) : (-leafW / 2 + 0.002);
+                const lockY = -0.06;
+                addBox(leafGrp, 0.005, 0.25, 0.025, edgeX, lockY, 0, steelMat);
+                const latch = addBox(leafGrp, 0.020, 0.030, 0.014, edgeX + (side === 'left' ? 0.009 : -0.009), lockY + 0.044, 0, brassMat);
+                latch.userData = { baseX: latch.position.x, dir: side === 'left' ? -1 : 1 }; latchBolts.push(latch);
+
+                // 3 heavy solid brass deadbolt pins (authentic Indian mortise lock detail!)
+                const boltGrp = new THREE.Group();
+                boltGrp.position.set(edgeX + (side === 'left' ? -0.008 : 0.008), lockY - 0.042, 0);
+                boltGrp.userData = { baseX: boltGrp.position.x, dir: side === 'left' ? 1 : -1 };
+                [-0.016, 0, 0.016].forEach(py => {
+                    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.030, 14), brassMat);
+                    pin.rotation.z = Math.PI / 2; pin.position.y = py; boltGrp.add(pin);
+                });
+                leafGrp.add(boltGrp); deadBolts.push(boltGrp);
+
+                const hX = side === 'left' ? (leafW / 2 - 0.075) : (-leafW / 2 + 0.075);
+                const frontMount = new THREE.Group(); frontMount.position.set(hX, lockY,  doorT / 2 + 0.001); leafGrp.add(frontMount);
+                const backMount  = new THREE.Group(); backMount.position.set(hX, lockY, -doorT / 2 - 0.001); backMount.rotation.y = Math.PI; leafGrp.add(backMount);
+                mortiseMounts.push({ frontMount, backMount, hingeSide: side });
+            };
+
+            if (isDouble) { makeLeaf(-totalW / 2, totalW / 2, 'left'); makeLeaf(totalW / 2, totalW / 2, 'right'); }
+            else makeLeaf(-totalW / 2, totalW, 'left');
+            rebuildMortiseHandles();
+        }
+
+        // Sculpted Showroom-Grade 3D Mortise Handle + Euro Cylinder + Turning Brass Key
+        function createSculptedMortiseSet(style, finishKey, hingeSide, isFront) {
+            const g = new THREE.Group();
+            const mat = makeHwMat(finishKey);
+            const dir = hingeSide === 'left' ? -1 : 1;
+
+            // Soft contact ambient occlusion shadow on the wood behind handle
+            const ao = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.30), shadowPlaneMat);
+            ao.position.set(0, 0, 0.001); g.add(ao);
+
+            if (style === 'wavePlate' || style === 'antique') {
+                const ph = style === 'antique' ? 0.275 : 0.248, pw = style === 'antique' ? 0.056 : 0.048, r = pw / 2;
+                const sh = new THREE.Shape();
+                sh.absarc(0,  ph / 2 - r, r, 0, Math.PI, false);
+                sh.absarc(0, -ph / 2 + r, r, Math.PI, Math.PI * 2, false);
+                const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.007, bevelEnabled: true, bevelThickness: 0.0022, bevelSize: 0.0022, bevelSegments: 3 });
+                const plate = new THREE.Mesh(geo, mat); plate.position.z = 0.001; plate.castShadow = true; g.add(plate);
+
+                if (style === 'antique') {
+                    // Inner carved recess border + decorative screw caps
+                    const inner = addBox(g, pw - 0.015, ph - 0.045, 0.003, 0, 0, 0.0095, darkMetalMat);
+                    addBox(g, pw - 0.019, ph - 0.049, 0.004, 0, 0, 0.0098, mat);
+                }
+                // Countersunk top & bottom brass screw heads
+                [ph / 2 - 0.018, -ph / 2 + 0.018].forEach(sy => {
+                    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, 0.003, 12), steelMat);
+                    sc.rotation.x = Math.PI / 2; sc.position.set(0, sy, 0.010); g.add(sc);
+                });
+            } else if (style === 'roundRose') {
+                const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.029, 0.011, 32), mat);
+                rose.rotation.x = Math.PI / 2; rose.position.set(0, 0.038, 0.0055); rose.castShadow = true; g.add(rose);
+                const esc = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.010, 32), mat);
+                esc.rotation.x = Math.PI / 2; esc.position.set(0, -0.056, 0.005); g.add(esc);
+            } else {
+                const sqShape = new THREE.Shape();
+                sqShape.moveTo(-0.025,-0.025); sqShape.lineTo(0.025,-0.025); sqShape.lineTo(0.025,0.025); sqShape.lineTo(-0.025,0.025); sqShape.closePath();
+                const sqGeo = new THREE.ExtrudeGeometry(sqShape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+                const r1 = new THREE.Mesh(sqGeo, mat); r1.position.set(0, 0.038, 0.002); r1.castShadow = true; g.add(r1);
+                const r2 = new THREE.Mesh(sqGeo, mat); r2.position.set(0, -0.056, 0.002); r2.scale.set(0.92, 0.92, 1); g.add(r2);
+            }
+
+            // Euro-Profile Cylinder + Interactive Rotating Brass Key (front side)
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.014, 18), steelMat);
+            cyl.rotation.x = Math.PI / 2; cyl.position.set(0, -0.056, 0.008); g.add(cyl);
+            addBox(g, 0.003, 0.016, 0.016, 0, -0.062, 0.008, darkMetalMat);
+            if (isFront) {
+                const kPivot = new THREE.Group(); kPivot.position.set(0, -0.056, 0.015); g.add(kPivot); keyPivots.push(kPivot);
+                const kBlade = addBox(kPivot, 0.003, 0.008, 0.014, 0, 0, 0.006, brassMat);
+                const kBow = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.0035, 18), brassMat);
+                kBow.rotation.z = Math.PI / 2; kBow.position.set(0, 0, 0.024); kPivot.add(kBow);
+            }
+
+            // Sculpted Ergonomic Curved Lever Handle (TubeGeometry + Tapered Collar)
+            const lPivot = new THREE.Group();
+            lPivot.position.set(0, 0.038, 0.010); lPivot.userData = { leverDir: dir };
+            g.add(lPivot); leverPivots.push(lPivot);
+
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.014, 0.014, 22), mat);
+            collar.rotation.x = Math.PI / 2; collar.position.z = 0.007; lPivot.add(collar);
+
+            const curve = style === 'antique'
+                ? new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0.008), new THREE.Vector3(0,0,0.044), new THREE.Vector3(dir*0.032,0.006,0.052), new THREE.Vector3(dir*0.088,-0.004,0.048), new THREE.Vector3(dir*0.132,-0.014,0.040)])
+                : new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0.008), new THREE.Vector3(0,0,0.042), new THREE.Vector3(dir*0.022,0.002,0.050), new THREE.Vector3(dir*0.082,0.004,0.050), new THREE.Vector3(dir*0.130,0.000,0.046)]);
+            const lever = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, style === 'roundRose' ? 0.0082 : 0.0095, 16, false), mat);
+            lever.castShadow = true; lever.userData.action = 'pressLever'; lPivot.add(lever);
+
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(style === 'roundRose' ? 0.0082 : 0.0095, 14, 14), mat);
+            cap.position.copy(curve.getPoint(1)); lPivot.add(cap);
+
+            const hit = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.30, 0.08), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+            hit.position.set(dir * 0.05, 0, 0.035); hit.userData.action = 'pressLever'; interactables.push(hit); g.add(hit);
+            return g;
+        }
+
+        // Analyzes an uploaded mortise photo: detects left/right lever side, finds exact spindle pivot,
+        // and separates the static backplate from the moving lever so the photo works mechanically in 3D!
+        // Splits an uploaded mortise photo into a seamless brushed backplate + one continuous rigid lever (arm + neck + hub)
+        // Prepares an uncut high-res rest canvas + a tightly cropped moving lever/backplate pair for zero-seam 3D inspection & motion
+        function analyzeMortisePhoto(img, item) {
+            const cacheKey = (img.src || item?.id || 'm') + '_v4';
+            if (item && item._rig && item._rigKey === cacheKey) return item._rig;
+
+            const cw = img.naturalWidth || img.width || 120;
+            const ch = img.naturalHeight || img.height || 240;
+            const src = document.createElement('canvas'); src.width = cw; src.height = ch;
+            const sCtx = src.getContext('2d', { willReadFrequently: true });
+            sCtx.drawImage(img, 0, 0, cw, ch);
+            const d = sCtx.getImageData(0, 0, cw, ch).data;
+
+            // 1. Locate vertical backplate / rosette spine
+            const colTop = new Int32Array(cw).fill(-1);
+            const colBot = new Int32Array(cw).fill(-1);
+            const colSpan = new Int32Array(cw);
+            let maxSpan = 0;
+            for (let x = 0; x < cw; x++) {
+                for (let y = 0; y < ch; y++) {
+                    if (d[(y * cw + x) * 4 + 3] > 80) {
+                        if (colTop[x] === -1) colTop[x] = y;
+                        colBot[x] = y;
+                    }
+                }
+                if (colTop[x] !== -1) {
+                    colSpan[x] = colBot[x] - colTop[x] + 1;
+                    if (colSpan[x] > maxSpan) maxSpan = colSpan[x];
+                }
+            }
+
+            let plateL = cw, plateR = 0;
+            const spanThresh = maxSpan * 0.72;
+            for (let x = 0; x < cw; x++) {
+                if (colSpan[x] >= spanThresh) {
+                    if (x < plateL) plateL = x;
+                    if (x > plateR) plateR = x;
+                }
+            }
+            if (plateR <= plateL) { plateL = Math.floor(cw * 0.35); plateR = Math.ceil(cw * 0.65); }
+            const plateCenterX = Math.round((plateL + plateR) / 2);
+            const plateHalfW = Math.max(4, Math.round((plateR - plateL) / 2));
+
+            // 2. Detect lever direction (-1 = Left, +1 = Right)
+            const leftReach = plateCenterX;
+            const rightReach = (cw - 1) - plateCenterX;
+            const detectedDir = rightReach > leftReach ? 1 : -1;
+
+            // 3. Measure exact lever bar height right where it exits the backplate
+            const rootSpan = Math.max(6, Math.min(24, Math.floor((detectedDir === 1 ? rightReach : leftReach) * 0.30)));
+            const rx0 = detectedDir === 1 ? Math.min(cw - 1, plateR + 3) : Math.max(0, plateL - 3 - rootSpan);
+            const rx1 = detectedDir === 1 ? Math.min(cw - 1, plateR + 3 + rootSpan) : Math.max(0, plateL - 3);
+            let leverTopY = ch, leverBotY = 0, sumY = 0, lCnt = 0;
+            for (let x = rx0; x <= rx1; x++) {
+                for (let y = 0; y < ch; y++) {
+                    if (d[(y * cw + x) * 4 + 3] > 90) {
+                        if (y < leverTopY) leverTopY = y;
+                        if (y > leverBotY) leverBotY = y;
+                        sumY += y; lCnt++;
+                    }
+                }
+            }
+            const rawSpindleY = lCnt > 10 ? Math.round(sumY / lCnt) : Math.round(ch * 0.36);
+            const spindleY = Math.max(Math.floor(ch * 0.14), Math.min(Math.floor(ch * 0.66), rawSpindleY));
+            if (leverBotY <= leverTopY) {
+                leverTopY = Math.max(0, spindleY - Math.round(plateHalfW * 0.38));
+                leverBotY = Math.min(ch - 1, spindleY + Math.round(plateHalfW * 0.38));
+            }
+            const leverHalfH = Math.max(5, Math.round((leverBotY - leverTopY) / 2));
+
+            // Full outer arm vertical span (handles curved levers cleanly without touching the backplate border)
+            let armMinY = ch, armMaxY = 0;
+            const armX0 = detectedDir === 1 ? Math.min(cw - 1, plateR + 4) : 0;
+            const armX1 = detectedDir === 1 ? cw - 1 : Math.max(0, plateL - 4);
+            for (let x = armX0; x <= armX1; x++) {
+                for (let y = 0; y < ch; y++) {
+                    if (d[(y * cw + x) * 4 + 3] > 80) {
+                        if (y < armMinY) armMinY = y;
+                        if (y > armMaxY) armMaxY = y;
+                    }
+                }
+            }
+            if (armMaxY <= armMinY) { armMinY = leverTopY; armMaxY = leverBotY; }
+
+            // Sample metal tones for side extrusion & screw-hole cleanup
+            let pR = 0, pG = 0, pB = 0, pCnt = 0, lR = 0, lG = 0, lB = 0, levCnt = 0;
+            for (let y = 0; y < ch; y++) {
+                for (let x = 0; x < cw; x++) {
+                    const i = (y * cw + x) * 4;
+                    if (d[i + 3] < 120) continue;
+                    const lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+                    if (x >= plateL + 2 && x <= plateR - 2 && lum > 35 && lum < 230) {
+                        pR += d[i]; pG += d[i + 1]; pB += d[i + 2]; pCnt++;
+                    } else if ((detectedDir === -1 && x < plateL - 2) || (detectedDir === 1 && x > plateR + 2)) {
+                        lR += d[i]; lG += d[i + 1]; lB += d[i + 2]; levCnt++;
+                    }
+                }
+            }
+            const avgPR = pCnt ? pR / pCnt : 175, avgPG = pCnt ? pG / pCnt : 145, avgPB = pCnt ? pB / pCnt : 85;
+            const plateSat = Math.max(avgPR, avgPG, avgPB) - Math.min(avgPR, avgPG, avgPB);
+            const plateLum = 0.3 * avgPR + 0.59 * avgPG + 0.11 * avgPB;
+            const toHex = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+            const leverHex = levCnt ? '#' + toHex(lR / levCnt) + toHex(lG / levCnt) + toHex(lB / levCnt) : '#' + toHex(avgPR) + toHex(avgPG) + toHex(avgPB);
+
+            // 4. Build 3 canvases: cleanFullC (100% uncut for rest view), plateC & tight leverC (for press animation)
+            const cleanFullC = document.createElement('canvas'); cleanFullC.width = cw; cleanFullC.height = ch;
+            const plateC = document.createElement('canvas'); plateC.width = cw; plateC.height = ch;
+            const leverC = document.createElement('canvas'); leverC.width = cw; leverC.height = ch;
+            const fCtx = cleanFullC.getContext('2d'), pCtx = plateC.getContext('2d'), lCtx = leverC.getContext('2d');
+            const fImg = fCtx.createImageData(cw, ch), pImg = pCtx.createImageData(cw, ch), lImg = lCtx.createImageData(cw, ch);
+            const fd = fImg.data, pd = pImg.data, ld = lImg.data;
+
+            const hubRadius = Math.min(Math.round(plateHalfW * 0.72), Math.round(leverHalfH * 1.04));
+            const topRefY = Math.max(2, leverTopY - 8);
+            const botRefY = Math.min(ch - 3, leverBotY + 8);
+
+            for (let y = 0; y < ch; y++) {
+                for (let x = 0; x < cw; x++) {
+                    const i = (y * cw + x) * 4;
+                    if (d[i + 3] < 40) continue;
+
+                    // Clean enclosed white paper dots in top/bottom screw holes
+                    let cr = d[i], cg = d[i + 1], cb = d[i + 2], ca = d[i + 3];
+                    const sat = Math.max(cr, cg, cb) - Math.min(cr, cg, cb);
+                    const inScrewBand = (y < ch * 0.22 || y > ch * 0.78) && x > plateL + 3 && x < plateR - 3;
+                    if (inScrewBand && cr > 195 && cg > 195 && cb > 195 && sat < 30 && (plateSat > 20 || plateLum < 170)) {
+                        cr = Math.round(avgPR * 0.76); cg = Math.round(avgPG * 0.76); cb = Math.round(avgPB * 0.76); ca = 255;
+                    }
+
+                    // Uncut rest photo (zero seams!)
+                    fd[i] = cr; fd[i + 1] = cg; fd[i + 2] = cb; fd[i + 3] = ca;
+
+                    // Tight stadium-shaped moving lever mask (no oversized circle, no flat-plate overhang)
+                    const isOuterArm = (y >= armMinY - 2 && y <= armMaxY + 2)
+                        && (detectedDir === 1 ? (x > plateR + 1) : (x < plateL - 1));
+                    const inBarX = detectedDir === 1
+                        ? (x >= plateCenterX && x <= plateR + 2)
+                        : (x >= plateL - 2 && x <= plateCenterX);
+                    const isInnerBar = inBarX && y >= leverTopY && y <= leverBotY;
+                    const isSpindleCap = Math.hypot(x - plateCenterX, y - spindleY) <= hubRadius;
+
+                    if (isOuterArm || isInnerBar || isSpindleCap) {
+                        ld[i] = cr; ld[i + 1] = cg; ld[i + 2] = cb; ld[i + 3] = ca;
+                    }
+
+                    // Clean inpainted backplate behind the rotating lever
+                    if (!isOuterArm) {
+                        if (isInnerBar || isSpindleCap) {
+                            const tIdx = (topRefY * cw + x) * 4;
+                            const bIdx = (botRefY * cw + x) * 4;
+                            const hasT = d[tIdx + 3] > 120, hasB = d[bIdx + 3] > 120;
+                            if (hasT && hasB) {
+                                const f = Math.max(0, Math.min(1, (y - topRefY) / Math.max(1, botRefY - topRefY)));
+                                pd[i]     = Math.round(d[tIdx]     * (1 - f) + d[bIdx]     * f);
+                                pd[i + 1] = Math.round(d[tIdx + 1] * (1 - f) + d[bIdx + 1] * f);
+                                pd[i + 2] = Math.round(d[tIdx + 2] * (1 - f) + d[bIdx + 2] * f);
+                                pd[i + 3] = 255;
+                            } else if (hasT || hasB) {
+                                const sIdx = hasT ? tIdx : bIdx;
+                                pd[i] = d[sIdx]; pd[i + 1] = d[sIdx + 1]; pd[i + 2] = d[sIdx + 2]; pd[i + 3] = 255;
+                            } else {
+                                pd[i] = cr; pd[i + 1] = cg; pd[i + 2] = cb; pd[i + 3] = ca;
+                            }
+                        } else {
+                            pd[i] = cr; pd[i + 1] = cg; pd[i + 2] = cb; pd[i + 3] = ca;
+                        }
+                    }
+                }
+            }
+            fCtx.putImageData(fImg, 0, 0);
+            pCtx.putImageData(pImg, 0, 0);
+            lCtx.putImageData(lImg, 0, 0);
+
+            const rig = {
+                cw, ch,
+                cleanFullC, plateC, leverC,
+                detectedDir,
+                hubRFrac: hubRadius / ch,
+                leverHex,
+                pivotXFrac: plateCenterX / cw,
+                pivotYFrac: spindleY / ch
+            };
+            if (item) { item._rig = rig; item._rigKey = cacheKey; }
+            return rig;
+        }
+
+        function flipCanvasHorizontal(srcCanvas) {
+            const out = document.createElement('canvas');
+            out.width = srcCanvas.width; out.height = srcCanvas.height;
+            const ctx = out.getContext('2d');
+            ctx.translate(out.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(srcCanvas, 0, 0);
+            return out;
+        }
+
+        // Builds a seamless rest mesh (zero seams when inspecting) + clean split motion rig (engages during lever press)
+        function createCustomMortisePhoto(img, item, heightMm, effectiveHingeSide, manualFlip) {
+            const g = new THREE.Group();
+            const rig = analyzeMortisePhoto(img, item);
+
+            let targetDir = (effectiveHingeSide === 'left') ? -1 : 1;
+            if (manualFlip) targetDir = -targetDir;
+            const needMirror = (rig.detectedDir !== targetDir);
+
+            const finalFullC  = needMirror ? flipCanvasHorizontal(rig.cleanFullC) : rig.cleanFullC;
+            const finalPlateC = needMirror ? flipCanvasHorizontal(rig.plateC)     : rig.plateC;
+            const finalLeverC = needMirror ? flipCanvasHorizontal(rig.leverC)     : rig.leverC;
+            const pxFrac = needMirror ? (1 - rig.pivotXFrac) : rig.pivotXFrac;
+            const pyFrac = rig.pivotYFrac;
+
+            const h = Math.max(0.16, Math.min(0.36, heightMm / 1000));
+            const w = h * (rig.cw / Math.max(1, rig.ch));
+            const offX = (0.5 - pxFrac) * w;
+            const offY = (pyFrac - 0.5) * h;
+
+            const ao = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.65, h * 1.08), shadowPlaneMat);
+            ao.position.set(0, offY + 0.038, 0.001);
+            g.add(ao);
+
+            const baseMetalCol = new THREE.Color(rig.leverHex || item.avgHex || '#b08e48');
+            const sideMetalCol = baseMetalCol.clone().multiplyScalar(0.86);
+            const geo = new THREE.PlaneGeometry(w, h);
+
+            // A. SEAMLESS REST GROUP (shown whenever handle is at rest — 100% original high-res photo, zero cut lines!)
+            const restGroup = new THREE.Group();
+            g.add(restGroup);
+
+            const fullTex = new THREE.CanvasTexture(finalFullC);
+            fullTex.colorSpace = THREE.SRGBColorSpace;
+            fullTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            const fullFrontMat = new THREE.MeshStandardMaterial({ map: fullTex, alphaTest: 0.45, roughness: 0.23, metalness: 0.56, envMapIntensity: 1.38 });
+            const fullRimMat   = new THREE.MeshStandardMaterial({ map: fullTex, color: sideMetalCol, alphaTest: 0.45, roughness: 0.28, metalness: 0.78 });
+
+            const restFront = new THREE.Mesh(geo, fullFrontMat);
+            restFront.position.set(offX, offY + 0.038, 0.010);
+            restFront.castShadow = true;
+            restFront.userData.action = 'pressLever';
+            interactables.push(restFront);
+            restGroup.add(restFront);
+
+            for (let i = 1; i <= 11; i++) {
+                const s = new THREE.Mesh(geo, fullRimMat);
+                s.position.set(offX, offY + 0.038, 0.010 - i * 0.00065);
+                restGroup.add(s);
+            }
+
+            // B. MOTION GROUP (engages smoothly when the lever is pressed down)
+            const motionGroup = new THREE.Group();
+            motionGroup.visible = false;
+            g.add(motionGroup);
+
+            const pTex = new THREE.CanvasTexture(finalPlateC);
+            pTex.colorSpace = THREE.SRGBColorSpace;
+            pTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            const pFrontMat = new THREE.MeshStandardMaterial({ map: pTex, alphaTest: 0.45, roughness: 0.24, metalness: 0.56, envMapIntensity: 1.35 });
+            const pRimMat   = new THREE.MeshStandardMaterial({ map: pTex, color: sideMetalCol, alphaTest: 0.45, roughness: 0.30, metalness: 0.78 });
+
+            const pFront = new THREE.Mesh(geo, pFrontMat);
+            pFront.position.set(offX, offY + 0.038, 0.0072);
+            pFront.castShadow = true;
+            motionGroup.add(pFront);
+
+            for (let i = 1; i <= 8; i++) {
+                const s = new THREE.Mesh(geo, pRimMat);
+                s.position.set(offX, offY + 0.038, 0.0072 - i * 0.00062);
+                motionGroup.add(s);
+            }
+
+            const lPivot = new THREE.Group();
+            lPivot.position.set(0, 0.038, 0.0085);
+            lPivot.userData = { leverDir: targetDir, restGroup, motionGroup };
+            motionGroup.add(lPivot);
+            leverPivots.push(lPivot);
+
+            const lTex = new THREE.CanvasTexture(finalLeverC);
+            lTex.colorSpace = THREE.SRGBColorSpace;
+            lTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            const lFrontMat = new THREE.MeshStandardMaterial({ map: lTex, alphaTest: 0.45, roughness: 0.22, metalness: 0.58, envMapIntensity: 1.4 });
+            const lRimMat   = new THREE.MeshStandardMaterial({ map: lTex, color: sideMetalCol, alphaTest: 0.45, roughness: 0.28, metalness: 0.80 });
+
+            const lFront = new THREE.Mesh(geo, lFrontMat);
+            lFront.position.set(offX, offY, 0.0055);
+            lFront.castShadow = true;
+            lPivot.add(lFront);
+
+            for (let i = 1; i <= 9; i++) {
+                const s = new THREE.Mesh(geo, lRimMat);
+                s.position.set(offX, offY, 0.0055 - i * 0.00055);
+                lPivot.add(s);
+            }
+            return g;
+        }
+
+        function rebuildMortiseHandles() {
+            leverPivots = []; keyPivots = [];
+            interactables = interactables.filter(m => m.userData.action === 'toggleDoor');
+            mortiseMounts.forEach(({ frontMount, backMount, hingeSide }) => {
+                while (frontMount.children.length) frontMount.remove(frontMount.children[0]);
+                while (backMount.children.length)  backMount.remove(backMount.children[0]);
+                const oppositeSide = hingeSide === 'left' ? 'right' : 'left';
+                if (mortiseState.customPhoto?._loadedImg) {
+                    frontMount.add(createCustomMortisePhoto(mortiseState.customPhoto._loadedImg, mortiseState.customPhoto, mortiseState.heightMm, hingeSide, mortiseState.flipX));
+                    backMount.add(createCustomMortisePhoto(mortiseState.customPhoto._loadedImg, mortiseState.customPhoto, mortiseState.heightMm, oppositeSide, mortiseState.flipX));
+                } else {
+                    frontMount.add(createSculptedMortiseSet(mortiseState.style, mortiseState.finish, hingeSide, true));
+                    backMount.add(createSculptedMortiseSet(mortiseState.style, mortiseState.finish, oppositeSide, false));
+                }
+            });
+        }
+
+        // 5. CONTROLS, CLOUD SYNC & PHOTO UPLOAD
+        window.setWoodPolish = (k) => {
+            const w = WOOD_PRESETS[k]; if (!w) return;
+            const pack = createWoodMapPack(w.base, w.grain, w.hi);
+            doorWoodMat.map = pack.map; doorWoodMat.bumpMap = pack.bumpMap; doorWoodMat.needsUpdate = true;
+            document.getElementById('wood-tint-picker').value = w.base;
+            Object.keys(WOOD_PRESETS).forEach(id => document.getElementById('qw-' + id)?.classList.toggle('is-active', id === k));
+            showBanner(`Door Polish: ${w.label}`);
+        };
+        window.setCustomWoodTint = (hex) => {
+            const c = new THREE.Color(hex), dk = '#' + c.clone().multiplyScalar(0.45).getHexString(), hi = '#' + c.clone().lerp(new THREE.Color(0xffffff), 0.24).getHexString();
+            const pack = createWoodMapPack(hex, dk, hi);
+            doorWoodMat.map = pack.map; doorWoodMat.bumpMap = pack.bumpMap; doorWoodMat.needsUpdate = true;
+        };
+        window.setPolishSheen = (m) => {
+            if (m === 'matte') { doorWoodMat.roughness = 0.56; doorWoodMat.clearcoat = 0.14; doorWoodMat.clearcoatRoughness = 0.45; }
+            else if (m === 'gloss') { doorWoodMat.roughness = 0.10; doorWoodMat.clearcoat = 1.0; doorWoodMat.clearcoatRoughness = 0.05; }
+            else { doorWoodMat.roughness = 0.26; doorWoodMat.clearcoat = 0.62; doorWoodMat.clearcoatRoughness = 0.18; }
+            doorWoodMat.needsUpdate = true;
+            ['matte','satin','gloss'].forEach(k => document.getElementById('sh-' + k)?.classList.toggle('is-active', k === m));
+        };
+        window.setDoorDesign = (d) => {
+            doorState.design = d; doorState.isOpen = false;
+            ['grooved','fluted','panel','double'].forEach(k => document.getElementById('dd-' + k)?.classList.toggle('is-active', k === d));
+            buildDoorAssembly(d);
+        };
+        window.setMortiseStyle = (s) => {
+            mortiseState.style = s; mortiseState.customPhoto = null;
+            ['wavePlate','antique','roundRose','squareRose'].forEach(k => document.getElementById('ms-' + k)?.classList.toggle('is-active', k === s));
+            rebuildMortiseHandles();
+        };
+        window.setMortiseFinish = (f) => {
+            mortiseState.finish = f; mortiseState.customPhoto = null;
+            ['antique','gold','black','chrome','rosegold'].forEach(k => document.getElementById('qf-' + k)?.classList.toggle('is-active', k === f));
+            rebuildMortiseHandles();
+        };
+        window.setMortiseHeightMm = (v) => { mortiseState.heightMm = parseInt(v, 10) || 255; document.getElementById('mortise-size-val').textContent = mortiseState.heightMm + 'mm'; rebuildMortiseHandles(); };
+        window.toggleMortiseFlip = () => { mortiseState.flipX = !mortiseState.flipX; document.getElementById('m-flip-btn').classList.toggle('border-gold', mortiseState.flipX); rebuildMortiseHandles(); };
+       let leverTimer = null;
+        window.triggerLeverDemo = (holdMs = 900) => {
+            clearTimeout(leverTimer);
+            doorState.leverTarget = 1;
+            leverTimer = setTimeout(() => { doorState.leverTarget = 0; }, holdMs);
+        };
+        window.toggleDeadbolt = () => {
+            doorState.isLocked = !doorState.isLocked;
+            if (doorState.isLocked && doorState.isOpen) window.toggleMainDoorOpen(false);
+            showBanner(doorState.isLocked ? '3-Pin Heavy Brass Deadbolt LOCKED' : 'Mortise Deadbolt UNLOCKED');
+        };
+        window.toggleMainDoorOpen = (force) => {
+            doorState.isOpen = typeof force === 'boolean' ? force : !doorState.isOpen;
+            if (doorState.isOpen) { doorState.isLocked = false; window.triggerLeverDemo(); }
+            doorPivots.forEach(p => { p.userData.targetRotY = doorState.isOpen ? (p.userData.side === 'left' ? -1.12 : 1.12) : 0; });
+        };
+
+        // Shared IndexedDB + Google Apps Script Cloud Sync (paste your Web App URL below)
+        const CLOUD_SYNC_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+        const CLOUD_PIN_KEY  = 'hatimi_cloud_sync_pin';
+        const isCloudOn = () => CLOUD_SYNC_URL && CLOUD_SYNC_URL.startsWith('https://script.google.com/');
+        const openDB = () => new Promise((res, rej) => { const r = indexedDB.open('Hatimi3DHandlesDB', 1); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('handles')) r.result.createObjectStore('handles', { keyPath: 'id' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+
+        async function cloudPost(payload, retry = true) {
+            if (!isCloudOn()) return { ok: false };
+            let pin = localStorage.getItem(CLOUD_PIN_KEY) || '';
+            if (!pin) { pin = (prompt('Enter Shop Sync PIN once to sync mortise photos:') || '').trim(); if (pin) localStorage.setItem(CLOUD_PIN_KEY, pin); }
+            if (!pin) return { ok: false };
+            try {
+                const r = await fetch(CLOUD_SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, pin }) });
+                const d = await r.json();
+                if (!d.ok && d.error === 'INVALID_PIN' && retry) { localStorage.removeItem(CLOUD_PIN_KEY); return cloudPost(payload, false); }
+                return d;
+            } catch { return { ok: false }; }
+        }
+
+        window.syncDoorHandlesFromCloud = async (manual = false) => {
+            if (!isCloudOn()) { if (manual) alert('Paste your Apps Script URL into CLOUD_SYNC_URL in door.html first.'); return; }
+            const btn = document.getElementById('d-cloud-btn'); if (btn) btn.textContent = 'Syncing...';
+            try {
+                const db = await openDB();
+                const allLoc = await new Promise(r => { const q = db.transaction('handles','readonly').objectStore('handles').getAll(); q.onsuccess = () => r(q.result||[]); q.onerror = () => r([]); });
+                if (manual || localStorage.getItem(CLOUD_PIN_KEY)) {
+                    for (const h of allLoc.filter(x => x && x.editedMode === 'mortise' && !x.cloudSynced)) {
+                        const clean = { ...h }; delete clean._loadedImg;
+                        const resp = await cloudPost({ action: 'upsert', handle: clean });
+                        if (resp.ok) { clean.cloudSynced = true; db.transaction('handles','readwrite').objectStore('handles').put(clean); }
+                    }
+                }
+                const data = await (await fetch(`${CLOUD_SYNC_URL}?action=list&v=${Date.now()}`, { cache: 'no-store' })).json();
+                if (data?.ok && Array.isArray(data.handles)) {
+                    for (const h of data.handles) db.transaction('handles','readwrite').objectStore('handles').put({ ...h, cloudSynced: true });
+                    await loadMortisePhotoGrid();
+                    if (btn) btn.textContent = `Cloud (${data.handles.length})`;
+                    if (manual) showBanner('Mortise catalog synced across all devices!');
+                }
+            } catch { if (btn) btn.textContent = 'Offline'; }
+        };
+
+        function processMortiseUpload(file) {
+            return new Promise((res, rej) => {
+                const url = URL.createObjectURL(file), img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    const sc = Math.min(1, 740 / Math.max(img.naturalWidth, img.naturalHeight));
+                    const w = Math.max(20, Math.round(img.naturalWidth * sc)), h = Math.max(20, Math.round(img.naturalHeight * sc));
+                    const c = document.createElement('canvas'); c.width = w; c.height = h;
+                    const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, w, h);
+                    const imgData = ctx.getImageData(0, 0, w, h), d = imgData.data;
+                    let trans = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 30) trans++;
+                    if (trans <= w * h * 0.08) {
+                        let bgR = 0, bgG = 0, bgB = 0;
+                        [[2,2],[w-3,2],[2,h-3],[w-3,h-3]].forEach(([x,y]) => { const i=(y*w+x)*4; bgR+=d[i]; bgG+=d[i+1]; bgB+=d[i+2]; });
+                        bgR/=4; bgG/=4; bgB/=4;
+                        const vis = new Uint8Array(w*h), q = new Int32Array(w*h); let hd=0, tl=0;
+                        const dist = (i,r,g,b) => Math.hypot(d[i]-r, d[i+1]-g, d[i+2]-b);
+                        const seed = (x,y) => { const p=y*w+x; if(!vis[p] && dist(p*4,bgR,bgG,bgB)<60){vis[p]=1;q[tl++]=p;} };
+                        for (let x=0;x<w;x++){seed(x,0);seed(x,h-1);} for (let y=0;y<h;y++){seed(0,y);seed(w-1,y);}
+                        while (hd < tl) {
+                            const p=q[hd++], pi=p*4, pr=d[pi], pg=d[pi+1], pb=d[pi+2]; d[pi+3]=0;
+                            const x=p%w, y=(p-x)/w;
+                            [x>0?p-1:-1,x<w-1?p+1:-1,y>0?p-w:-1,y<h-1?p+w:-1].forEach(np => {
+                                if(np<0||vis[np]) return; const ni=np*4, db=dist(ni,bgR,bgG,bgB), dp=dist(ni,pr,pg,pb);
+                                if(db<52||(db<90&&dp<18)){vis[np]=1;q[tl++]=np;}
+                            });
+                        }
+                        for (let i=0;i<d.length;i+=4) if(d[i+3]===0){d[i]=0;d[i+1]=0;d[i+2]=0;}
+                        ctx.putImageData(imgData, 0, 0);
+                    }
+                    // Detect if the photo contains 2 mortise handles side-by-side and isolate the cleanest single handle
+                    const colCnt = new Int32Array(w);
+                    for (let x = 0; x < w; x++) {
+                        let cSum = 0;
+                        for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 75) cSum++;
+                        colCnt[x] = cSum;
+                    }
+                    const segs = [];
+                    let inSeg = false, sStart = 0, gapRun = 0;
+                    for (let x = 0; x < w; x++) {
+                        if (colCnt[x] > 2) {
+                            if (!inSeg) { inSeg = true; sStart = x; }
+                            gapRun = 0;
+                        } else if (inSeg) {
+                            gapRun++;
+                            if (gapRun > Math.max(4, Math.floor(w * 0.025))) {
+                                segs.push({ x0: sStart, x1: x - gapRun });
+                                inSeg = false;
+                            }
+                        }
+                    }
+                    if (inSeg) segs.push({ x0: sStart, x1: w - 1 });
+                    const majorSegs = segs.filter(s => (s.x1 - s.x0) > w * 0.14);
+
+                    let scanX0 = 0, scanX1 = w - 1;
+                    if (majorSegs.length >= 2) {
+                        // Score each handle by pixel area and pick the clearest front-facing single handle
+                        let best = majorSegs[0], bestScore = -1;
+                        majorSegs.forEach(s => {
+                            let area = 0;
+                            for (let x = s.x0; x <= s.x1; x++) area += colCnt[x];
+                            if (area > bestScore) { bestScore = area; best = s; }
+                        });
+                        scanX0 = best.x0;
+                        scanX1 = best.x1;
+                    }
+
+                    let minX = w, minY = h, maxX = 0, maxY = 0, rS = 0, gS = 0, bS = 0, cnt = 0;
+                    for (let y = 0; y < h; y++) {
+                        for (let x = scanX0; x <= scanX1; x++) {
+                            const i = (y * w + x) * 4;
+                            if (d[i + 3] > 75) {
+                                if (x < minX) minX = x; if (x > maxX) maxX = x;
+                                if (y < minY) minY = y; if (y > maxY) maxY = y;
+                                rS += d[i]; gS += d[i + 1]; bS += d[i + 2]; cnt++;
+                            }
+                        }
+                    }
+                    if (cnt < 20) { minX = 0; minY = 0; maxX = w - 1; maxY = h - 1; }
+                    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+                    const out = document.createElement('canvas'); out.width = cw; out.height = ch;
+                    out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+                    const toH = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+                    const avgHex = cnt ? '#' + toH(rS / cnt) + toH(gS / cnt) + toH(bS / cnt) : '#8a6c3a';
+                    const editedDataUrl = out.toDataURL('image/png');
+                    const th = document.createElement('canvas'); th.width = 200; th.height = 200;
+                    const tc = th.getContext('2d'); tc.fillStyle = '#ffffff'; tc.fillRect(0, 0, 200, 200);
+                    const ts = Math.min(176 / cw, 176 / ch);
+                    tc.drawImage(out, (200 - cw * ts) / 2, (200 - ch * ts) / 2, cw * ts, ch * ts);
+                    res({ editedDataUrl, photoDataUrl: editedDataUrl, editedThumb: th.toDataURL('image/jpeg', 0.9), thumb: th.toDataURL('image/jpeg', 0.9), avgHex });
+                };
+                img.onerror = rej; img.src = url;
+            });
+        }
+
+        window.uploadMortisePhoto = async (e) => {
+            const files = Array.from(e.target.files || []).filter(f => /\.(png|jpe?g|webp)$/i.test(f.name) || f.type.startsWith('image/'));
+            if (!files.length) { e.target.value = ''; return; }
+            const db = await openDB(); let last = null;
+            for (let i = 0; i < files.length; i++) {
+                const f = files[i];
+                const name = files.length === 1 ? (prompt('Mortise Brand / Model Name:', f.name.replace(/\.(png|jpe?g|webp)$/i,'')) || f.name.replace(/\.(png|jpe?g|webp)$/i,'')).trim() : f.name.replace(/\.(png|jpe?g|webp)$/i,'');
+                const proc = await processMortiseUpload(f);
+                const rec = { id: 'mortise-' + Date.now() + '-' + i, name, fileName: f.name, type: 'photo', studioEdited: true, editedMode: 'mortise', editedAt: Date.now(), ...proc };
+                await new Promise(r => { const tx = db.transaction('handles','readwrite'); tx.objectStore('handles').put(rec); tx.oncomplete = r; });
+                if (isCloudOn()) { const resp = await cloudPost({ action: 'upsert', handle: rec }); if (resp.ok) { rec.cloudSynced = true; db.transaction('handles','readwrite').objectStore('handles').put(rec); } }
+                last = rec;
+            }
+            await loadMortisePhotoGrid();
+            if (last) {
+                const img = new Image(); img.crossOrigin = 'anonymous';
+                img.onload = () => { last._loadedImg = img; mortiseState.customPhoto = last; rebuildMortiseHandles(); window.setCamera('mortise'); showBanner(`Fitted "${last.name}" onto wooden door!`); };
+                img.src = last.editedDataUrl;
+            }
+            e.target.value = '';
+        };
+
+        async function loadMortisePhotoGrid() {
+            const grid = document.getElementById('mortise-photo-grid'); if (!grid) return;
+            const db = await openDB();
+            const all = await new Promise(r => { const q = db.transaction('handles','readonly').objectStore('handles').getAll(); q.onsuccess = () => r(q.result||[]); q.onerror = () => r([]); });
+            const list = all.filter(h => h && h.editedMode === 'mortise' && (h.editedDataUrl || h.photoDataUrl)).sort((a,b) => (b.editedAt||0)-(a.editedAt||0));
+            grid.innerHTML = '';
+            if (!list.length) { grid.innerHTML = `<div class="col-span-3 text-[10px] text-slate-400 text-center py-2.5">Upload your shop mortise lock photos to preview them on wood polish.</div>`; return; }
+            list.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'relative group rounded-lg p-1.5 bg-black/40 hover:border-gold border border-white/10 flex flex-col items-center gap-1 cursor-pointer';
+                card.innerHTML = `<img src="${item.editedThumb||item.thumb||item.editedDataUrl}" class="w-10 h-10 object-contain bg-white rounded p-0.5"><span class="text-[8.5px] font-semibold text-slate-200 truncate w-full text-center">${item.name}</span>`;
+                card.onclick = () => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { item._loadedImg = img; mortiseState.customPhoto = item; rebuildMortiseHandles(); window.toggleDrawer(false); window.setCamera('mortise'); showBanner(`Fitted "${item.name}"!`); }; img.src = item.editedDataUrl || item.photoDataUrl; };
+                const del = document.createElement('button'); del.innerHTML = '&times;';
+                del.className = 'absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600/90 text-white text-[10px] flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100';
+                del.onclick = async (ev) => { ev.stopPropagation(); if (!confirm(`Delete "${item.name}"?`)) return; const dbD = await openDB(); await new Promise(r => { const tx = dbD.transaction('handles','readwrite'); tx.objectStore('handles').delete(item.id); tx.oncomplete = r; }); if (isCloudOn()) cloudPost({ action: 'delete', id: item.id }); await loadMortisePhotoGrid(); };
+                card.appendChild(del); grid.appendChild(card);
+            });
+        }
+
+        // 6. WOOD CAMERA SCANNER
+        const wScan = { stream: null, timer: null, hex: '#945826', canvas: document.createElement('canvas') };
+        wScan.canvas.width = 40; wScan.canvas.height = 40;
+        const setScanHex = (h) => { wScan.hex = h; document.getElementById('wood-scan-swatch').style.background = h; document.getElementById('wood-scan-hex').textContent = h.toUpperCase(); document.getElementById('wood-scan-ring').style.borderColor = h; };
+        const sampleCenter = (el, sw, sh) => {
+            if (!sw || !sh) return;
+            const ctx = wScan.canvas.getContext('2d', { willReadFrequently: true }), p = Math.max(12, Math.min(sw, sh) * 0.14);
+            ctx.drawImage(el, (sw-p)/2, (sh-p)/2, p, p, 0, 0, 40, 40);
+            const d = ctx.getImageData(0,0,40,40).data; let r=0, g=0, b=0, c=0;
+            for (let i=0;i<d.length;i+=4) { r+=d[i]; g+=d[i+1]; b+=d[i+2]; c++; }
+            const th = v => Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0');
+            if (c) setScanHex('#' + th(r/c) + th(g/c) + th(b/c));
+        };
+        window.openWoodScanner = async () => {
+            document.getElementById('wood-scanner-modal').classList.remove('hidden'); document.getElementById('wood-scan-fallback').classList.add('hidden');
+            const v = document.getElementById('wood-scan-video');
+            try { wScan.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); v.srcObject = wScan.stream; await v.play(); wScan.timer = setInterval(() => { if (v.readyState >= 2) sampleCenter(v, v.videoWidth, v.videoHeight); }, 150); }
+            catch { document.getElementById('wood-scan-fallback').classList.remove('hidden'); }
+        };
+        window.closeWoodScanner = () => { clearInterval(wScan.timer); if (wScan.stream) wScan.stream.getTracks().forEach(t => t.stop()); document.getElementById('wood-scan-video').srcObject = null; document.getElementById('wood-scanner-modal').classList.add('hidden'); };
+        window.scanWoodFromFile = (e) => { const f = e.target.files?.[0]; if (!f) return; const u = URL.createObjectURL(f), img = new Image(); img.onload = () => { URL.revokeObjectURL(u); sampleCenter(img, img.naturalWidth, img.naturalHeight); }; img.src = u; e.target.value = ''; };
+        window.applyScannedWood = () => { window.setCustomWoodTint(wScan.hex); window.closeWoodScanner(); showBanner(`Applied scanned door polish (${wScan.hex.toUpperCase()})!`); };
+
+        // 7. CINEMATIC 3D DEMO TOUR, CAMERAS & RENDER LOOP
+        let camAnim = null, tourActive = false, tourTimers = [];
+        function stopTour() {
+            tourActive = false; tourTimers.forEach(clearTimeout); tourTimers = [];
+            const btn = document.getElementById('demo-tour-btn');
+            if (btn) btn.innerHTML = '<span>&#9654; 3D Demo</span>';
+        }
+       window.toggleShowcaseTour = () => {
+            if (tourActive) { stopTour(); showBanner('3D Demo stopped'); return; }
+            tourActive = true;
+            document.getElementById('demo-tour-btn').innerHTML = '<span>&#9632; Stop Demo</span>';
+            window.toggleMainDoorOpen(false);
+            doorState.isLocked = false;
+            showBanner('Zooming in to demonstrate mortise lever action...');
+            window.setCamera('mortise', true);
+
+            // 1. Press the uploaded/built-in mortise lever clearly in close-up
+            tourTimers.push(setTimeout(() => {
+                showBanner('Testing smooth lever press & spring return...');
+                window.triggerLeverDemo(950);
+            }, 1300));
+
+            // 2. Press lever again and swing the main door open
+            tourTimers.push(setTimeout(() => {
+                window.triggerLeverDemo(900);
+                doorState.isOpen = true;
+                doorPivots.forEach(p => { p.userData.targetRotY = p.userData.side === 'left' ? -1.12 : 1.12; });
+                window.setCamera('lockbody', true);
+            }, 3100));
+
+            // 3. Demonstrate the 3-pin solid brass deadbolt extending on the open door edge
+            tourTimers.push(setTimeout(() => {
+                doorState.isLocked = true;
+                showBanner('Heavy 3-pin brass deadbolt locked');
+            }, 4900));
+
+            // 4. Retract bolt, close door, and return to full entrance view
+            tourTimers.push(setTimeout(() => {
+                doorState.isLocked = false;
+                window.toggleMainDoorOpen(false);
+                window.setCamera('hero', true);
+            }, 6700));
+
+            tourTimers.push(setTimeout(() => { stopTour(); }, 8600));
+        };
+
+        window.setCamera = (preset, keepTour = false) => {
+            if (!keepTour) stopTour();
+            const isDouble = doorState.design === 'double', hx = isDouble ? -0.06 : 0.43;
+            const views = {
+                hero:     { p: new THREE.Vector3(0.42, 1.24, 2.58), t: new THREE.Vector3(0.02, 1.12, 0.0) },
+                mortise:  { p: new THREE.Vector3(hx + 0.14, 1.08, 0.56), t: new THREE.Vector3(hx - 0.03, 1.03, 0.02) },
+                lockbody: { p: new THREE.Vector3(0.82, 1.08, 0.52), t: new THREE.Vector3(0.45, 1.02, -0.20) },
+                back:     { p: new THREE.Vector3(-0.35, 1.15, -1.65), t: new THREE.Vector3(0.08, 1.05, -0.02) }
+            };
+            const v = views[preset]; if (!v) return;
+            if (preset === 'lockbody' && !doorState.isOpen && !keepTour) window.toggleMainDoorOpen(true);
+            camAnim = { p: v.p, t: v.t };
+        };
+        let panOnlyMode = false;
+        window.togglePanMode = () => {
+            panOnlyMode = !panOnlyMode;
+            controls.mouseButtons.LEFT = panOnlyMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            controls.touches.ONE = panOnlyMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+            const b = document.getElementById('pan-mode-btn');
+            if (b) {
+                b.textContent = panOnlyMode ? 'Move: On' : 'Move: Off';
+                b.classList.toggle('is-active', panOnlyMode);
+            }
+            showBanner(panOnlyMode ? '1-Finger / Left-Drag now MOVES camera freely' : '1-Finger / Left-Drag back to 360° ROTATE');
+        };
+
+        controls.addEventListener('start', () => { camAnim = null; stopTour(); });
+        const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+        let down = { x: 0, y: 0 };
+        renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+        renderer.domElement.addEventListener('pointerup', e => {
+            if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) return;
+            const r = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+            pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactables, false);
+            if (!hits.length) return;
+            if (hits[0].object.userData.action === 'pressLever') window.triggerLeverDemo();
+            else window.toggleMainDoorOpen();
+        });
+
+        function resize() {
+            const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            document.documentElement.style.setProperty('--app-h', `${Math.round(vh)}px`);
+            const w = viewport.clientWidth, h = viewport.clientHeight; if (!w || !h) return;
+            camera.aspect = w / h; camera.fov = (w / h < 0.85) ? 56 : 42;
+            camera.updateProjectionMatrix(); renderer.setSize(w, h);
+        }
+        window.addEventListener('resize', resize); resize();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (camAnim) {
+                camera.position.lerp(camAnim.p, 0.065);
+                controls.target.lerp(camAnim.t, 0.065);
+                if (camera.position.distanceTo(camAnim.p) < 0.01) camAnim = null;
+            }
+            doorPivots.forEach(p => { p.rotation.y += (p.userData.targetRotY - p.rotation.y) * 0.09; });
+            doorState.leverPress += (doorState.leverTarget - doorState.leverPress) * 0.22;
+const leverMoving = doorState.leverPress > 0.008 || doorState.leverTarget > 0;
+            leverPivots.forEach(lp => {
+                lp.rotation.z = lp.userData.leverDir * (-0.42 * doorState.leverPress);
+                if (lp.userData.restGroup && lp.userData.motionGroup) {
+                    lp.userData.restGroup.visible = !leverMoving;
+                    lp.userData.motionGroup.visible = leverMoving;
+                }
+            });
+            latchBolts.forEach(lb => { lb.position.x = lb.userData.baseX + lb.userData.dir * (0.013 * doorState.leverPress); });
+            const keyTarget = doorState.isLocked ? Math.PI * 2 : 0;
+            doorState.keyRot += (keyTarget - doorState.keyRot) * 0.14;
+            keyPivots.forEach(kp => { kp.rotation.z = doorState.keyRot; });
+            deadBolts.forEach(db => {
+                const tx = db.userData.baseX + (doorState.isLocked ? db.userData.dir * 0.024 : 0);
+                db.position.x += (tx - db.position.x) * 0.15;
+            });
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Boot with luxury architectural opening swoop
+        (async () => {
+            buildDoorAssembly('grooved');
+            await loadMortisePhotoGrid();
+            await syncDoorHandlesFromCloud(false);
+            animate();
+            const f = document.getElementById('room-fade');
+            setTimeout(() => {
+                f.classList.remove('opacity-100'); f.classList.add('opacity-0');
+                window.setCamera('hero', true); // Smooth architectural entry reveal
+            }, 140);
+        })();
+    </script>
+</body>
+</html>
