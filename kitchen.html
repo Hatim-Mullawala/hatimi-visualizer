@@ -2432,7 +2432,8 @@ const magicFrontRack = new THREE.Group();
                         type: 'photo',
                         finish: 'original',
                         studioEdited: true,
-                        editedMode: 'hinged',
+                        category: 'profile',
+                        editedMode: 'profile',
                         editedAt: Date.now(),
                         ...processed
                     };
@@ -2642,7 +2643,15 @@ const magicFrontRack = new THREE.Group();
             const res = await kitchenCloudPost({ action: 'delete', id });
             setKitchenCloudBadge(res && res.ok ? 'Synced' : 'Retry Sync', res && res.ok ? 'text-emerald-300' : 'text-rose-300');
         }
-
+        function isProfileHandle(h) {
+            return Boolean(
+                h && (h.editedDataUrl || h.photoDataUrl) && (
+                    h.category === 'profile' ||
+                    h.editedMode === 'profile' ||
+                    String(h.id || '').startsWith('kprof-')
+                )
+            );
+        }
         window.syncKitchenHandlesFromCloud = async function(manualTrigger = false) {
             if (!isCloudSyncEnabled()) {
                 if (manualTrigger) alert('Paste your Google Apps Script Web App URL into CLOUD_SYNC_URL in kitchen.html first.');
@@ -2661,7 +2670,7 @@ const magicFrontRack = new THREE.Group();
                 const hasSavedPin = Boolean(localStorage.getItem(CLOUD_PIN_KEY));
                 if (manualTrigger || hasSavedPin) {
                     const localAll = await readAll();
-                    const unsynced = localAll.filter(h => h && (h.editedDataUrl || h.photoDataUrl) && !h.cloudSynced);
+                    const unsynced = localAll.filter(h => isProfileHandle(h) && !h.cloudSynced);
                     for (const item of unsynced) {
                         await cloudPushHandle(item);
                     }
@@ -2705,9 +2714,10 @@ const magicFrontRack = new THREE.Group();
                 }
 
                 await loadSharedStudioHandles();
-                setKitchenCloudBadge(`Cloud (${cloudList.length})`, 'text-emerald-300');
-                if (manualTrigger) showBanner(`Synced ${cloudList.length} handle(s) across devices!`);
-                return cloudList.length;
+                const profileCount = cloudList.filter(isProfileHandle).length;
+                setKitchenCloudBadge(`Cloud (${profileCount})`, 'text-emerald-300');
+                if (manualTrigger) showBanner(`Synced ${profileCount} profile handle(s) across devices!`);
+                return profileCount;
             } catch (err) {
                 console.warn('Kitchen cloud sync failed:', err);
                 setKitchenCloudBadge('Offline', 'text-slate-400');
@@ -2849,7 +2859,14 @@ const magicFrontRack = new THREE.Group();
                     req.onsuccess = () => resolve(req.result || []);
                     req.onerror = () => resolve([]);
                 });
-                const photos = all.filter(h => h && (h.editedDataUrl || h.photoDataUrl));
+                const isProfileHandle = (h) => Boolean(
+                    h && (h.editedDataUrl || h.photoDataUrl) && (
+                        h.category === 'profile' ||
+                        h.editedMode === 'profile' ||
+                        String(h.id || '').startsWith('kprof-')
+                    )
+                );
+                const photos = all.filter(isProfileHandle);
                 photos.sort((a, b) => (b.editedAt || 0) - (a.editedAt || 0));
                 grid.innerHTML = '';
                 if (!photos.length) {

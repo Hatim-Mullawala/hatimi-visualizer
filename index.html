@@ -1090,6 +1090,16 @@ if (target === 'hdstudio') {
         // =========================================================================
         const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwXYX_Z-dinozgvg0MOduZU6RHZzTgVAPij7TYBsbu9vsSKWWLWrW2DGjdUBls9MLo/exec';
         const CLOUD_PIN_KEY  = 'hatimi_cloud_sync_pin';
+        function getHandleCategory(h) {
+            if (!h) return 'cabinet';
+            const id = String(h.id || '');
+            if (h.category === 'profile' || h.editedMode === 'profile' || id.startsWith('kprof-')) return 'profile';
+            if (h.category === 'mortise' || h.editedMode === 'mortise' || id.startsWith('mortise-')) return 'mortise';
+            return 'cabinet';
+        }
+        function isCabinetHandle(h) {
+            return Boolean(h && getHandleCategory(h) === 'cabinet');
+        }
 
         function isCloudSyncEnabled() {
             return CLOUD_SYNC_URL && CLOUD_SYNC_URL.startsWith('https://script.google.com/');
@@ -1237,9 +1247,10 @@ if (target === 'hdstudio') {
                     window.renderHdStudio();
                 }
 
-                setCloudBadge(`Cloud (${cloudList.length})`, 'text-emerald-300');
+                const cabinetCount = cloudList.filter(isCabinetHandle).length;
+                setCloudBadge(`Cloud (${cabinetCount})`, 'text-emerald-300');
                 if (showToast && typeof showBanner === 'function') {
-                    showBanner(`Synced ${cloudList.length} handle(s) from cloud!`);
+                    showBanner(`Synced ${cabinetCount} cabinet handle(s) from cloud!`);
                 }
                 return cloudList.length;
             } catch (err) {
@@ -3211,7 +3222,7 @@ const baseMm = st.item.editedSizeMm || (isKnob ? 48 : 235);
                 const seen = new Set();
                 const unique = [];
                 for (const rec of valid) {
-                    const key = normalizeHandleKey(rec.fileName || rec.name);
+                    const key = getHandleCategory(rec) + ':' + normalizeHandleKey(rec.fileName || rec.name);
                     if (key && seen.has(key)) {
                         deleteGlbHandle(rec.id).catch(() => {});
                         continue;
@@ -4146,7 +4157,7 @@ function getAllPhotoHandles() {
             const seen = new Set();
             const merged = [];
             const pushUnique = (item) => {
-                if (!item || (!item.photoUrl && !item.photoDataUrl && !item.editedDataUrl)) return;
+                if (!isCabinetHandle(item) || (!item.photoUrl && !item.photoDataUrl && !item.editedDataUrl)) return;
                 const key = normalizeHandleKey(item.fileName || item.name || item.id);
                 if (key && seen.has(key)) return;
                 if (key) seen.add(key);
@@ -5281,7 +5292,7 @@ window.uploadHdHandlePhotos = async function(event) {
             // Remove any old unedited or previous copy of this same handle from IndexedDB & memory
             const key = normalizeHandleKey(item.fileName || item.name || item.id);
             const matches = customGlbHandles.filter(
-                h => h.id === item.id || (key && normalizeHandleKey(h.fileName || h.name || h.id) === key)
+                h => isCabinetHandle(h) && (h.id === item.id || (key && normalizeHandleKey(h.fileName || h.name || h.id) === key))
             );
             for (const oldRec of matches) {
                 if (oldRec.id !== item.id) {
@@ -5290,13 +5301,14 @@ window.uploadHdHandlePhotos = async function(event) {
                 loadedGlbCache.delete(oldRec.id);
             }
             customGlbHandles = customGlbHandles.filter(
-                h => h.id !== item.id && (!key || normalizeHandleKey(h.fileName || h.name || h.id) !== key)
+                h => !isCabinetHandle(h) || (h.id !== item.id && (!key || normalizeHandleKey(h.fileName || h.name || h.id) !== key))
             );
 
             const record = {
                 ...item,
                 id: item.id && item.id.startsWith('photo-') ? item.id : ('edited-' + (key || Date.now())),
                 type: 'photo',
+                category: 'cabinet',
                 studioEdited: true,
                 editedDataUrl,
                 editedThumb,
@@ -6308,7 +6320,7 @@ window.uploadHdHandlePhotos = async function(event) {
                 await loadHostedCatalogJson();
                 customGlbHandles = await loadSavedGlbHandles();
                 await syncHandlesFromCloud(false);
-                const firstEditedHinged = customGlbHandles.find(h => h.studioEdited && h.editedMode !== 'sliding');
+               const firstEditedHinged = customGlbHandles.find(h => isCabinetHandle(h) && h.studioEdited && h.editedMode !== 'sliding');
              if (firstEditedHinged) {
                  zoneState.door.item = firstEditedHinged;
                  zoneState.drawer.item = firstEditedHinged;
