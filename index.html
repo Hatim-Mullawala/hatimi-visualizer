@@ -1091,6 +1091,7 @@ if (target === 'hdstudio') {
         const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwXYX_Z-dinozgvg0MOduZU6RHZzTgVAPij7TYBsbu9vsSKWWLWrW2DGjdUBls9MLo/exec';
         const CLOUD_PIN_KEY  = 'hatimi_cloud_sync_pin';
         function getHandleCategory(h) {
+            if (h.category === 'pull' || h.editedMode === 'pull' || id.startsWith('pull-')) return 'pull';
             if (!h) return 'cabinet';
             const id = String(h.id || '');
             if (h.category === 'profile' || h.editedMode === 'profile' || id.startsWith('kprof-')) return 'profile';

@@ -116,6 +116,9 @@
 
             <!-- Row 2: Mortise Model & Camera View Pills -->
             <div class="pointer-events-auto max-w-full overflow-x-auto no-scrollbar glass border border-white/15 rounded-full p-1 shadow-xl flex items-center gap-0.5">
+                <button id="mode-mortise" onclick="setHardwareMode('mortise')" class="pill is-active">Mortise</button>
+                <button id="mode-pullRim" onclick="setHardwareMode('pullRim')" class="pill">Pull + Godrej Rim</button>
+                <div class="w-px h-4 bg-white/15 mx-1 shrink-0"></div>
                 <button id="ms-wavePlate"  onclick="setMortiseStyle('wavePlate')"  class="pill is-active">Wave Plate</button>
                 <button id="ms-antique"    onclick="setMortiseStyle('antique')"    class="pill">Royal Antique</button>
                 <button id="ms-roundRose"  onclick="setMortiseStyle('roundRose')"  class="pill">Round Rose</button>
@@ -160,7 +163,41 @@
                 </div>
                 <button id="m-flip-btn" onclick="toggleMortiseFlip()" class="w-full py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[10.5px] font-bold text-amber-200">&#8596; Flip Lever Left / Right</button>
             </div>
-
+                <!-- Pull Handle + Godrej Rim Lock Controls (Active in Pull + Rim Mode) -->
+            <div id="pull-rim-card" class="card space-y-2.5 hidden">
+                <div class="flex items-center justify-between">
+                    <span class="lbl">Main Door Pull + Godrej Rim Lock</span>
+                    <span class="text-[9px] font-bold text-emerald-300">Simultaneous Fit</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button id="ps-hbar"  onclick="setPullStyle('hbar')"  class="chip is-active text-[10.5px] font-bold">H-Bar Pull</button>
+                    <button id="ps-arch"  onclick="setPullStyle('arch')"  class="chip text-[10.5px] font-bold">Curved Arch</button>
+                    <button id="ps-royal" onclick="setPullStyle('royal')" class="chip text-[10.5px] font-bold">Royal Bar</button>
+                </div>
+                <div class="grid grid-cols-4 gap-1">
+                    <button id="psz-300" onclick="setPullSizeMm(300)" class="chip text-[10px] font-bold">12"</button>
+                    <button id="psz-450" onclick="setPullSizeMm(450)" class="chip is-active text-[10px] font-bold">18"</button>
+                    <button id="psz-600" onclick="setPullSizeMm(600)" class="chip text-[10px] font-bold">24"</button>
+                    <button id="psz-750" onclick="setPullSizeMm(750)" class="chip text-[10px] font-bold">30"</button>
+                </div>
+                <label class="w-full py-2 px-3 rounded-xl bg-gradient-to-b from-[#ebd070] to-[#c49a22] text-[#071120] font-extrabold text-[11px] flex items-center justify-center cursor-pointer shadow active:scale-95">
+                    <span>+ Upload Main Door Pull Handle Photo</span>
+                    <input type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden" onchange="uploadPullHandlePhoto(event)">
+                </label>
+                <div id="pull-photo-grid" class="grid grid-cols-3 gap-1.5 max-h-[110px] overflow-y-auto"></div>
+                <div class="border-t border-white/10 pt-2 space-y-1.5">
+                    <span class="lbl">Godrej Rim Lock Model &amp; Finish</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="rm-tribolt"  onclick="setRimModel('tribolt')"  class="chip is-active text-[10.5px] font-bold">Tribolt (3-Bolt)</button>
+                        <button id="rm-twinbolt" onclick="setRimModel('twinbolt')" class="chip text-[10.5px] font-bold">Twinbolt (2-Bolt)</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button id="rf-antique" onclick="setRimFinish('antique')" class="chip is-active text-[10px] font-bold">Antique Brass</button>
+                        <button id="rf-chrome"  onclick="setRimFinish('chrome')"  class="chip text-[10px] font-bold">Satin Nickel</button>
+                        <button id="rf-black"   onclick="setRimFinish('black')"   class="chip text-[10px] font-bold">Textured Black</button>
+                    </div>
+                </div>
+            </div>
             <!-- Door Architecture -->
             <div class="card space-y-2">
                 <span class="lbl">Main Door Architecture</span>
@@ -474,10 +511,24 @@
 
         // 4. SCULPTED DOOR & MORTISE LOCK HARDWARE
         const doorRoot = new THREE.Group(); scene.add(doorRoot);
-        let doorPivots = [], mortiseMounts = [], leverPivots = [], keyPivots = [], latchBolts = [], deadBolts = [], interactables = [];
+       let doorPivots = [], mortiseMounts = [], pullMounts = [], rimMounts = [], mortiseEdgeParts = [], mortiseDeadBolts = [], rimDeadBolts = [];
+        let leverPivots = [], keyPivots = [], latchBolts = [], deadBolts = [], interactables = [];
+        let rimReceptacleGroup = null;
 
         const doorState = { design: 'grooved', isOpen: false, isLocked: false, leverPress: 0, leverTarget: 0, keyRot: 0 };
-        const mortiseState = { style: 'wavePlate', finish: 'antique', heightMm: 255, flipX: false, customPhoto: null };
+        const mortiseState = {
+            hardwareMode: 'mortise', // 'mortise' | 'pullRim'
+            style: 'wavePlate',
+            finish: 'antique',
+            heightMm: 255,
+            flipX: false,
+            customPhoto: null,
+            pullStyle: 'hbar',       // 'hbar' | 'arch' | 'royal'
+            pullSizeMm: 450,         // 18 inch default
+            pullPhoto: null,
+            rimModel: 'tribolt',     // 'tribolt' (3 bolts) | 'twinbolt' (2 bolts)
+            rimFinish: 'antique'     // 'antique' | 'chrome' | 'black'
+        };
         const FINISH_PRESETS = {
             antique:  { color: 0xa27e3d, metalness: 0.88, roughness: 0.30 },
             gold:     { color: 0xe2bc4e, metalness: 0.96, roughness: 0.15 },
@@ -516,8 +567,10 @@
 
         function buildDoorAssembly(design) {
             while (doorRoot.children.length) doorRoot.remove(doorRoot.children[0]);
-            doorPivots = []; mortiseMounts = []; leverPivots = []; keyPivots = []; latchBolts = []; deadBolts = []; interactables = [];
-
+            doorPivots = []; mortiseMounts = []; pullMounts = []; rimMounts = []; mortiseEdgeParts = []; mortiseDeadBolts = []; rimDeadBolts = [];
+            leverPivots = []; keyPivots = []; latchBolts = []; deadBolts = []; interactables = [];
+            rimReceptacleGroup = new THREE.Group();
+            doorRoot.add(rimReceptacleGroup);
             const isDouble = design === 'double';
             const totalW = isDouble ? 1.50 : 1.02;
             const doorH = 2.18, doorT = 0.046;
@@ -544,27 +597,52 @@
                 const mesh = buildDoorLeaf(leafGrp, leafW - 0.006, doorH - 0.014, doorT, design);
                 mesh.userData.action = 'toggleDoor'; interactables.push(mesh);
 
-                // Heavy Brushed-SS Mortise Lock Body Forend + Spring Latch + 3-Pin Solid Brass Deadbolt
+               // Heavy Brushed-SS Mortise Lock Body Forend + Spring Latch + 3-Pin Solid Brass Deadbolt (shown in Mortise mode)
                 const edgeX = side === 'left' ? (leafW / 2 - 0.002) : (-leafW / 2 + 0.002);
                 const lockY = -0.06;
-                addBox(leafGrp, 0.005, 0.25, 0.025, edgeX, lockY, 0, steelMat);
-                const latch = addBox(leafGrp, 0.020, 0.030, 0.014, edgeX + (side === 'left' ? 0.009 : -0.009), lockY + 0.044, 0, brassMat);
+                const edgeGroup = new THREE.Group();
+                leafGrp.add(edgeGroup);
+                mortiseEdgeParts.push(edgeGroup);
+
+                addBox(edgeGroup, 0.005, 0.25, 0.025, edgeX, lockY, 0, steelMat);
+                const latch = addBox(edgeGroup, 0.020, 0.030, 0.014, edgeX + (side === 'left' ? 0.009 : -0.009), lockY + 0.044, 0, brassMat);
                 latch.userData = { baseX: latch.position.x, dir: side === 'left' ? -1 : 1 }; latchBolts.push(latch);
 
-                // 3 heavy solid brass deadbolt pins (authentic Indian mortise lock detail!)
                 const boltGrp = new THREE.Group();
                 boltGrp.position.set(edgeX + (side === 'left' ? -0.008 : 0.008), lockY - 0.042, 0);
-                boltGrp.userData = { baseX: boltGrp.position.x, dir: side === 'left' ? 1 : -1 };
+                boltGrp.userData = { baseX: boltGrp.position.x, dir: side === 'left' ? 1 : -1, throwDist: 0.025 };
                 [-0.016, 0, 0.016].forEach(py => {
                     const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.030, 14), brassMat);
                     pin.rotation.z = Math.PI / 2; pin.position.y = py; boltGrp.add(pin);
                 });
-                leafGrp.add(boltGrp); deadBolts.push(boltGrp);
+                edgeGroup.add(boltGrp);
+                mortiseDeadBolts.push(boltGrp);
 
+                // Mortise Handle Mounts (75mm backset)
                 const hX = side === 'left' ? (leafW / 2 - 0.075) : (-leafW / 2 + 0.075);
                 const frontMount = new THREE.Group(); frontMount.position.set(hX, lockY,  doorT / 2 + 0.001); leafGrp.add(frontMount);
                 const backMount  = new THREE.Group(); backMount.position.set(hX, lockY, -doorT / 2 - 0.001); backMount.rotation.y = Math.PI; leafGrp.add(backMount);
                 mortiseMounts.push({ frontMount, backMount, hingeSide: side });
+
+                // Main Door Pull Handle Mounts (170mm from opening edge — clears the 120mm inside Godrej Rim Lock body cleanly!)
+                const pullX = side === 'left' ? (leafW / 2 - 0.170) : (-leafW / 2 + 0.170);
+                const pFront = new THREE.Group(); pFront.position.set(pullX, -0.02,  doorT / 2 + 0.001); leafGrp.add(pFront);
+                const pBack  = new THREE.Group(); pBack.position.set(pullX, -0.02, -doorT / 2 - 0.001); pBack.rotation.y = Math.PI; leafGrp.add(pBack);
+                pullMounts.push({ frontMount: pFront, backMount: pBack, hingeSide: side });
+
+                // Godrej Surface-Mounted Rim Lock Mount (active left-hinged leaf, 69mm backset, ~1.26m height)
+                if (side === 'left') {
+                    const rimY = -0.02;
+                    const rimFront = new THREE.Group();
+                    rimFront.position.set(edgeX - 0.069, rimY, doorT / 2 + 0.001);
+                    leafGrp.add(rimFront);
+
+                    const rimBack = new THREE.Group();
+                    rimBack.position.set(edgeX - 0.060, rimY, -doorT / 2 - 0.001);
+                    leafGrp.add(rimBack);
+
+                    rimMounts.push({ frontMount: rimFront, backMount: rimBack, rimWorldY: doorH / 2 + 0.014 + rimY, totalW, doorT, isDouble });
+                }
             };
 
             if (isDouble) { makeLeaf(-totalW / 2, totalW / 2, 'left'); makeLeaf(totalW / 2, totalW / 2, 'right'); }
@@ -1198,21 +1276,232 @@
             return g;
         }
 
+        // Builds a sculpted 3D Main Door Pull Handle (H-Bar, Curved Arch, Royal Bar) or uploaded pull photo
+        function createMainDoorPullHandle(style, finishKey, sizeMm, customPhoto) {
+            const g = new THREE.Group();
+            const len = Math.max(0.28, Math.min(0.82, sizeMm / 1000));
+
+            if (customPhoto?._loadedImg) {
+                const img = customPhoto._loadedImg;
+                const tex = new THREE.Texture(img);
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                tex.needsUpdate = true;
+                const w = Math.max(0.032, Math.min(0.11, len * ((img.naturalWidth || 80) / Math.max(1, img.naturalHeight || 400))));
+                const geo = new THREE.PlaneGeometry(w, len);
+                const col = new THREE.Color(customPhoto.avgHex || '#a27e3d').multiplyScalar(0.75);
+                const front = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.25, roughness: 0.24, metalness: 0.54, envMapIntensity: 1.35 }));
+                front.position.z = 0.044; front.castShadow = true; front.userData.action = 'toggleDoor'; interactables.push(front); g.add(front);
+
+                const rimMat = new THREE.MeshStandardMaterial({ map: tex, color: col, alphaTest: 0.45, roughness: 0.30, metalness: 0.78 });
+                for (let i = 1; i <= 9; i++) {
+                    const s = new THREE.Mesh(geo, rimMat); s.position.z = 0.044 - i * 0.0012; g.add(s);
+                }
+                const legMat = new THREE.MeshStandardMaterial({ color: col, metalness: 0.85, roughness: 0.25 });
+                [-len * 0.34, len * 0.34].forEach(sy => {
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.036, 16), legMat);
+                    post.rotation.x = Math.PI / 2; post.position.set(0, sy, 0.018); post.castShadow = true; g.add(post);
+                });
+                return g;
+            }
+
+            const mat = makeHwMat(finishKey);
+            const accentMat = finishKey === 'black' ? brassMat : darkMetalMat;
+            const ctc = len * 0.68; // Standard hole-to-hole spacing (e.g. 12" CTC on 18" pull)
+
+            if (style === 'hbar') {
+                const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 22), mat);
+                bar.position.z = 0.056; bar.castShadow = true; bar.userData.action = 'toggleDoor'; interactables.push(bar); g.add(bar);
+                [-len / 2, len / 2].forEach(ey => {
+                    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.010, 22), accentMat);
+                    cap.position.set(0, ey, 0.056); g.add(cap);
+                });
+                [-ctc / 2, ctc / 2].forEach(sy => {
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.056, 18), mat);
+                    post.rotation.x = Math.PI / 2; post.position.set(0, sy, 0.028); post.castShadow = true; g.add(post);
+                    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.018, 0.006, 20), mat);
+                    base.rotation.x = Math.PI / 2; base.position.set(0, sy, 0.003); g.add(base);
+                });
+            } else if (style === 'arch') {
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, -len / 2, 0.004),
+                    new THREE.Vector3(0, -len * 0.42, 0.044),
+                    new THREE.Vector3(0, 0, 0.062),
+                    new THREE.Vector3(0,  len * 0.42, 0.044),
+                    new THREE.Vector3(0,  len / 2, 0.004)
+                ]);
+                const arch = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.013, 18, false), mat);
+                arch.castShadow = true; arch.userData.action = 'toggleDoor'; interactables.push(arch); g.add(arch);
+                [-len / 2, len / 2].forEach(ey => {
+                    const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.021, 0.009, 22), mat);
+                    rose.rotation.x = Math.PI / 2; rose.position.set(0, ey, 0.0045); g.add(rose);
+                });
+            } else {
+                // Royal Faceted Rectangular Architectural Bar Pull
+                const bar = addBox(g, 0.032, len, 0.020, 0, 0, 0.052, mat);
+                bar.userData.action = 'toggleDoor'; interactables.push(bar);
+                addBox(g, 0.014, len - 0.05, 0.005, 0, 0, 0.063, accentMat);
+                [-ctc / 2, ctc / 2].forEach(sy => {
+                    addBox(g, 0.026, 0.026, 0.046, 0, sy, 0.023, mat);
+                    addBox(g, 0.038, 0.038, 0.007, 0, sy, 0.0035, mat);
+                });
+            }
+            return g;
+        }
+
+        // Crisp embossed Godrej-style emblem texture for the inside surface-mounted rim lock body
+        function createRimBrandBadgeTex(finishKey) {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = finishKey === 'black' ? '#1c1f24' : (finishKey === 'chrome' ? '#cfd7e0' : '#8b6a30');
+            ctx.fillRect(0, 0, 256, 96);
+            ctx.strokeStyle = finishKey === 'black' ? '#d4af37' : 'rgba(255,255,255,0.45)';
+            ctx.lineWidth = 4; ctx.strokeRect(6, 6, 244, 84);
+            ctx.fillStyle = finishKey === 'chrome' ? '#1e293b' : '#fff8e1';
+            ctx.font = 'italic 900 34px Georgia, serif'; ctx.textAlign = 'center';
+            ctx.fillText('Godrej', 128, 52);
+            ctx.font = '700 13px "Segoe UI", sans-serif';
+            ctx.fillText(mortiseState.rimModel === 'twinbolt' ? 'ULTRA XL+ TWINBOLT' : 'ULTRA TRIBOLT 1CK', 128, 76);
+            const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+        }
+
+        // Builds authentic Godrej-style Rim Lock:
+        // Front (outside) = 69mm backset circular cylinder + dimple key | Back (inside) = 120x88x48mm box + rotating 1CK knob + 21mm deadbolts
+        function buildGodrejRimLock(rimSlot, rimModel, rimFinish) {
+            const { frontMount, backMount, rimWorldY, totalW, doorT, isDouble } = rimSlot;
+            const bodyMat = makeHwMat(rimFinish);
+            const boltMat = rimFinish === 'chrome' ? steelMat : brassMat;
+
+            // --- A. OUTSIDE (FRONT): Circular Rim Cylinder Collar + Rotating 14-Pin Dimple Key ---
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.009, 28), bodyMat);
+            collar.rotation.x = Math.PI / 2; collar.position.z = 0.0045; collar.castShadow = true;
+            frontMount.add(collar);
+
+            const ringEdge = new THREE.Mesh(new THREE.RingGeometry(0.0135, 0.0150, 24), darkMetalMat);
+            ringEdge.position.z = 0.0093; frontMount.add(ringEdge);
+
+            const frontKeyPivot = new THREE.Group();
+            frontKeyPivot.position.set(0, 0, 0.0096);
+            frontKeyPivot.userData = { spinDir: 1 };
+            frontMount.add(frontKeyPivot);
+            keyPivots.push(frontKeyPivot);
+
+            const fPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.0132, 0.0132, 0.003, 24), boltMat);
+            fPlug.rotation.x = Math.PI / 2; frontKeyPivot.add(fPlug);
+            addBox(frontKeyPivot, 0.0024, 0.012, 0.004, 0, 0, 0.001, darkMetalMat);
+            // Computerised dimple key inserted in outside rim cylinder
+            addBox(frontKeyPivot, 0.0024, 0.007, 0.012, 0, 0, 0.007, steelMat);
+            const keyHead = addBox(frontKeyPivot, 0.004, 0.024, 0.022, 0, 0, 0.022, darkMetalMat);
+            addBox(frontKeyPivot, 0.005, 0.010, 0.008, 0, 0, 0.024, brassMat); // Color-coded Godrej key dot
+
+            const fHit = new THREE.Mesh(new THREE.BoxGeometry(0.070, 0.070, 0.060), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+            fHit.position.z = 0.020; fHit.userData.action = 'toggleLock'; interactables.push(fHit); frontMount.add(fHit);
+
+            // --- B. INSIDE (BACK): Surface-Mounted 120 x 88 x 44 mm Rim Lock Body + 1CK Turn Knob + Privacy Catch ---
+            const bw = 0.120, bh = 0.088, bd = 0.044;
+            // Stepped metallic casing with chamfered look
+            addBox(backMount, bw, bh, bd, 0, 0, -bd / 2, bodyMat);
+            addBox(backMount, bw - 0.008, bh - 0.008, 0.005, 0, 0, -bd - 0.002, bodyMat);
+            // Embossed Godrej nameplate on top band of inside lock body
+            const badge = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.064, 0.024),
+                new THREE.MeshBasicMaterial({ map: createRimBrandBadgeTex(rimFinish), toneMapped: false })
+            );
+            badge.rotation.y = Math.PI;
+            badge.position.set(-0.022, 0.024, -bd - 0.0055);
+            backMount.add(badge);
+
+            // Privacy safety catch slider knob (prevents unlocking from outside)
+            addBox(backMount, 0.018, 0.010, 0.012, -0.036, -0.022, -bd - 0.006, darkMetalMat);
+
+            // Rotating 1CK Inside Turn Knob (aligned with outside cylinder at x = -0.009)
+            const backKnobPivot = new THREE.Group();
+            backKnobPivot.position.set(0.012, -0.004, -bd - 0.005);
+            backKnobPivot.userData = { spinDir: -1 };
+            backMount.add(backKnobPivot);
+            keyPivots.push(backKnobPivot);
+
+            const kBase = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.012, 24), bodyMat);
+            kBase.rotation.x = Math.PI / 2; kBase.position.z = -0.006; backKnobPivot.add(kBase);
+            // Classic Godrej ergonomic teardrop/bar turn knob
+            const kBar = addBox(backKnobPivot, 0.013, 0.044, 0.016, 0, 0, -0.018, bodyMat);
+            kBar.userData.action = 'toggleLock';
+
+            const bHit = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.10, 0.09), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+            bHit.position.set(0, 0, -bd / 2 - 0.015); bHit.userData.action = 'toggleLock'; interactables.push(bHit); backMount.add(bHit);
+
+            // --- C. WORKABLE 21mm DOUBLE-THROW RIM BOLTS (3 Heavy Bolts for Tribolt / 2 for Twinbolt) ---
+            const rBolts = new THREE.Group();
+            rBolts.position.set(bw / 2 - 0.010, 0, -bd / 2);
+            rBolts.userData = { baseX: bw / 2 - 0.010, dir: 1, throwDist: 0.022 };
+            const yOffsets = rimModel === 'twinbolt' ? [-0.016, 0.016] : [-0.024, 0, 0.024];
+            yOffsets.forEach(by => {
+                const bolt = addBox(rBolts, 0.032, 0.014, 0.018, 0, by, 0, boltMat);
+                bolt.castShadow = true;
+            });
+            backMount.add(rBolts);
+            rimDeadBolts.push(rBolts);
+
+            // --- D. REINFORCED STRIKER RECEPTACLE ON WOODEN CHAUKHAT FRAME (Single Door) ---
+            if (rimReceptacleGroup && !isDouble) {
+                while (rimReceptacleGroup.children.length) rimReceptacleGroup.remove(rimReceptacleGroup.children[0]);
+                const rx = totalW / 2 + 0.020;
+                const rz = -doorT / 2 - bd / 2 - 0.002;
+                addBox(rimReceptacleGroup, 0.038, bh + 0.008, bd + 0.004, rx, rimWorldY, rz, bodyMat);
+                // Dark bolt-receiving pockets facing the door edge
+                yOffsets.forEach(by => {
+                    addBox(rimReceptacleGroup, 0.006, 0.016, 0.020, rx - 0.018, rimWorldY + by, rz, darkMetalMat);
+                });
+            }
+        }
+
         function rebuildMortiseHandles() {
-            leverPivots = []; keyPivots = [];
+            leverPivots = []; keyPivots = []; rimDeadBolts = [];
             interactables = interactables.filter(m => m.userData.action === 'toggleDoor');
-            mortiseMounts.forEach(({ frontMount, backMount, hingeSide }) => {
+
+            const isPullRim = mortiseState.hardwareMode === 'pullRim';
+            mortiseEdgeParts.forEach(eg => { eg.visible = !isPullRim; });
+            if (rimReceptacleGroup) {
+                while (rimReceptacleGroup.children.length) rimReceptacleGroup.remove(rimReceptacleGroup.children[0]);
+                rimReceptacleGroup.visible = isPullRim;
+            }
+
+            // Clear all mounts cleanly
+            mortiseMounts.forEach(({ frontMount, backMount }) => {
                 while (frontMount.children.length) frontMount.remove(frontMount.children[0]);
                 while (backMount.children.length)  backMount.remove(backMount.children[0]);
-                const oppositeSide = hingeSide === 'left' ? 'right' : 'left';
-               if (mortiseState.customPhoto?._loadedImg) {
-                    frontMount.add(createCustomMortisePhoto(mortiseState.customPhoto._loadedImg, mortiseState.customPhoto, mortiseState.heightMm, hingeSide, mortiseState.flipX, true));
-                    backMount.add(createCustomMortisePhoto(mortiseState.customPhoto._loadedImg, mortiseState.customPhoto, mortiseState.heightMm, oppositeSide, mortiseState.flipX, false));
-                }else {
-                    frontMount.add(createSculptedMortiseSet(mortiseState.style, mortiseState.finish, hingeSide, true));
-                    backMount.add(createSculptedMortiseSet(mortiseState.style, mortiseState.finish, oppositeSide, false));
-                }
             });
+            pullMounts.forEach(({ frontMount, backMount }) => {
+                while (frontMount.children.length) frontMount.remove(frontMount.children[0]);
+                while (backMount.children.length)  backMount.remove(backMount.children[0]);
+            });
+            rimMounts.forEach(({ frontMount, backMount }) => {
+                while (frontMount.children.length) frontMount.remove(frontMount.children[0]);
+                while (backMount.children.length)  backMount.remove(backMount.children[0]);
+            });
+
+            if (isPullRim) {
+                // Install Main Door Pull Handles (front & back) + Godrej Rim Lock simultaneously
+                pullMounts.forEach(({ frontMount, backMount }) => {
+                    frontMount.add(createMainDoorPullHandle(mortiseState.pullStyle, mortiseState.finish, mortiseState.pullSizeMm, mortiseState.pullPhoto));
+                    backMount.add(createMainDoorPullHandle(mortiseState.pullStyle, mortiseState.finish, mortiseState.pullSizeMm, mortiseState.pullPhoto));
+                });
+                rimMounts.forEach(slot => buildGodrejRimLock(slot, mortiseState.rimModel, mortiseState.rimFinish));
+                deadBolts = rimDeadBolts;
+            } else {
+                // Classic Mortise Lock Mode
+                mortiseMounts.forEach(({ frontMount, backMount, hingeSide }) => {
+                    const oppositeSide = hingeSide === 'left' ? 'right' : 'left';
+                    if (mortiseState.customPhoto?._loadedImg) {
+                        frontMount.add(createCustomMortisePhoto(mortiseState.customPhoto._loadedImg, mortiseState.customPhoto, mortiseState.heightMm, hingeSide, mortiseState.flipX, true));
+                        backMount.add(createCustomMortisePhoto(mortiseState.customPhoto._loadedImg, mortiseState.customPhoto, mortiseState.heightMm, oppositeSide, mortiseState.flipX, false));
+                    } else {
+                        frontMount.add(createSculptedMortiseSet(mortiseState.style, mortiseState.finish, hingeSide, true));
+                        backMount.add(createSculptedMortiseSet(mortiseState.style, mortiseState.finish, oppositeSide, false));
+                    }
+                });
+                deadBolts = mortiseDeadBolts;
+            }
         }
 
         // 5. CONTROLS, CLOUD SYNC & PHOTO UPLOAD
@@ -1241,13 +1530,87 @@
             ['grooved','fluted','panel','double'].forEach(k => document.getElementById('dd-' + k)?.classList.toggle('is-active', k === d));
             buildDoorAssembly(d);
         };
+        window.setHardwareMode = (mode) => {
+            mortiseState.hardwareMode = mode;
+            const isPull = mode === 'pullRim';
+            document.getElementById('mode-mortise')?.classList.toggle('is-active', !isPull);
+            document.getElementById('mode-pullRim')?.classList.toggle('is-active', isPull);
+            document.getElementById('pull-rim-card')?.classList.toggle('hidden', !isPull);
+            ['wavePlate', 'antique', 'roundRose', 'squareRose'].forEach(k => {
+                document.getElementById('ms-' + k)?.classList.toggle('hidden', isPull);
+            });
+            rebuildMortiseHandles();
+            showBanner(isPull ? 'Main Door Pull Handle + Godrej Rim Lock installed!' : 'Switched to Mortise Lock showroom');
+        };
+        window.setPullStyle = (s) => {
+            mortiseState.pullStyle = s; mortiseState.pullPhoto = null;
+            ['hbar', 'arch', 'royal'].forEach(k => document.getElementById('ps-' + k)?.classList.toggle('is-active', k === s));
+            rebuildMortiseHandles();
+        };
+        window.setPullSizeMm = (mm) => {
+            mortiseState.pullSizeMm = mm;
+            [300, 450, 600, 750].forEach(v => document.getElementById('psz-' + v)?.classList.toggle('is-active', v === mm));
+            rebuildMortiseHandles();
+        };
+        window.setRimModel = (m) => {
+            mortiseState.rimModel = m;
+            ['tribolt', 'twinbolt'].forEach(k => document.getElementById('rm-' + k)?.classList.toggle('is-active', k === m));
+            rebuildMortiseHandles();
+            showBanner(m === 'twinbolt' ? 'Godrej Ultra XL+ Twinbolt Rim Lock fitted' : 'Godrej Ultra Tribolt 3-Bolt Rim Lock fitted');
+        };
+        window.setRimFinish = (f) => {
+            mortiseState.rimFinish = f;
+            ['antique', 'chrome', 'black'].forEach(k => document.getElementById('rf-' + k)?.classList.toggle('is-active', k === f));
+            rebuildMortiseHandles();
+        };
+
+        window.uploadPullHandlePhoto = async (e) => {
+            const files = Array.from(e.target.files || []).filter(f => /\.(png|jpe?g|webp)$/i.test(f.name) || f.type.startsWith('image/'));
+            if (!files.length) { e.target.value = ''; return; }
+            const db = await openDB(); let last = null;
+            for (let i = 0; i < files.length; i++) {
+                const f = files[i];
+                const name = files.length === 1 ? (prompt('Main Door Pull Handle Name:', f.name.replace(/\.(png|jpe?g|webp)$/i, '')) || f.name.replace(/\.(png|jpe?g|webp)$/i, '')).trim() : f.name.replace(/\.(png|jpe?g|webp)$/i, '');
+                const proc = await processMortiseUpload(f);
+                const rec = { id: 'pull-' + Date.now() + '-' + i, name, fileName: f.name, type: 'photo', category: 'pull', studioEdited: true, editedMode: 'pull', editedAt: Date.now(), ...proc };
+                await new Promise(r => { const tx = db.transaction('handles', 'readwrite'); tx.objectStore('handles').put(rec); tx.oncomplete = r; });
+                if (isCloudOn()) { const resp = await cloudPost({ action: 'upsert', handle: rec }); if (resp.ok) { rec.cloudSynced = true; db.transaction('handles', 'readwrite').objectStore('handles').put(rec); } }
+                last = rec;
+            }
+            await loadPullPhotoGrid();
+            if (last) {
+                const img = new Image(); img.crossOrigin = 'anonymous';
+                img.onload = () => { last._loadedImg = img; mortiseState.pullPhoto = last; window.setHardwareMode('pullRim'); showBanner(`Fitted "${last.name}" with Godrej Rim Lock!`); };
+                img.src = last.editedDataUrl;
+            }
+            e.target.value = '';
+        };
+
+        async function loadPullPhotoGrid() {
+            const grid = document.getElementById('pull-photo-grid'); if (!grid) return;
+            const db = await openDB();
+            const all = await new Promise(r => { const q = db.transaction('handles', 'readonly').objectStore('handles').getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); });
+            const list = all.filter(h => h && (h.editedDataUrl || h.photoDataUrl) && (h.category === 'pull' || h.editedMode === 'pull' || String(h.id || '').startsWith('pull-'))).sort((a, b) => (b.editedAt || 0) - (a.editedAt || 0));
+            grid.innerHTML = '';
+            if (!list.length) { grid.innerHTML = `<div class="col-span-3 text-[9.5px] text-slate-400 text-center py-2">Upload main door pull handle photos above.</div>`; return; }
+            list.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'relative group rounded-lg p-1 bg-black/40 hover:border-gold border border-white/10 flex flex-col items-center gap-0.5 cursor-pointer';
+                card.innerHTML = `<img src="${item.editedThumb || item.thumb || item.editedDataUrl}" class="w-9 h-9 object-contain bg-white rounded p-0.5"><span class="text-[8px] font-semibold text-slate-200 truncate w-full text-center">${item.name}</span>`;
+                card.onclick = () => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { item._loadedImg = img; mortiseState.pullPhoto = item; rebuildMortiseHandles(); showBanner(`Fitted "${item.name}"!`); }; img.src = item.editedDataUrl || item.photoDataUrl; };
+                const del = document.createElement('button'); del.innerHTML = '&times;';
+                del.className = 'absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600/90 text-white text-[10px] flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100';
+                del.onclick = async (ev) => { ev.stopPropagation(); if (!confirm(`Delete "${item.name}"?`)) return; const dbD = await openDB(); await new Promise(r => { const tx = dbD.transaction('handles', 'readwrite'); tx.objectStore('handles').delete(item.id); tx.oncomplete = r; }); if (isCloudOn()) cloudPost({ action: 'delete', id: item.id }); await loadPullPhotoGrid(); };
+                card.appendChild(del); grid.appendChild(card);
+            });
+        }
         window.setMortiseStyle = (s) => {
             mortiseState.style = s; mortiseState.customPhoto = null;
             ['wavePlate','antique','roundRose','squareRose'].forEach(k => document.getElementById('ms-' + k)?.classList.toggle('is-active', k === s));
             rebuildMortiseHandles();
         };
-        window.setMortiseFinish = (f) => {
-            mortiseState.finish = f; mortiseState.customPhoto = null;
+       window.setMortiseFinish = (f) => {
+            mortiseState.finish = f; mortiseState.customPhoto = null; mortiseState.pullPhoto = null;
             ['antique','gold','black','chrome','rosegold'].forEach(k => document.getElementById('qf-' + k)?.classList.toggle('is-active', k === f));
             rebuildMortiseHandles();
         };
@@ -1628,7 +1991,7 @@ const leverMoving = doorState.leverPress > 0.008 || doorState.leverTarget > 0;
                 kp.rotation.z = doorState.keyRot * (kp.userData.spinDir || 1);
             });
             deadBolts.forEach(db => {
-                db.position.x = db.userData.baseX + db.userData.dir * (0.025 * lockProgress);
+                db.position.x = db.userData.baseX + db.userData.dir * ((db.userData.throwDist || 0.025) * lockProgress);
             });
             controls.update();
             renderer.render(scene, camera);
@@ -1638,6 +2001,7 @@ const leverMoving = doorState.leverPress > 0.008 || doorState.leverTarget > 0;
         (async () => {
             buildDoorAssembly('grooved');
             await loadMortisePhotoGrid();
+            await loadPullPhotoGrid();
             await syncDoorHandlesFromCloud(false);
             animate();
             const f = document.getElementById('room-fade');
