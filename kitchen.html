@@ -577,58 +577,53 @@
         </footer>
     </aside>
     <!-- LIVE LAMINATE / MICA COLOR SCANNER MODAL -->
-    <div id="mica-scanner-modal" class="fixed inset-0 bg-black/90 z-[65] hidden flex items-center justify-center backdrop-blur-md p-3">
-        <div class="bg-[#081322] border border-amber-400/40 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl text-white flex flex-col">
-            <div class="px-4 py-3 bg-[#0B192C] border-b border-white/10 flex items-center justify-between">
+    <div id="mica-scanner-modal" style="height: var(--app-h, 100dvh);" class="fixed inset-0 bg-black/90 z-[65] hidden flex items-center justify-center backdrop-blur-md p-2 sm:p-3">
+        <div class="bg-[#081322] border border-amber-400/40 rounded-2xl w-full max-w-md sm:max-w-xl max-h-[92%] overflow-hidden shadow-2xl text-white flex flex-col">
+            <div class="shrink-0 px-3.5 py-2.5 bg-[#0B192C] border-b border-white/10 flex items-center justify-between">
                 <div>
                     <div class="text-xs font-extrabold uppercase tracking-wider text-hatimi-gold">Live Mica Color Scanner</div>
-                    <div class="text-[10px] text-slate-300">Point crosshair at any laminate sample or upload a photo</div>
+                    <div class="text-[10px] text-slate-300">Point crosshair at any laminate sample</div>
                 </div>
                 <button onclick="closeMicaScanner()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-lg leading-none flex items-center justify-center">&times;</button>
             </div>
-
-            <!-- Live Camera Viewfinder -->
-            <div class="relative w-full aspect-[4/3] bg-black overflow-hidden flex items-center justify-center">
-                <video id="mica-scan-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-                <div id="mica-scan-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-[#050b14]">
-                    <p class="text-xs text-slate-300 mb-3">Camera unavailable on this device. Pick or take a mica photo instead.</p>
-                </div>
-                <!-- Sampling Crosshair -->
-                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <div id="mica-scan-ring" class="w-16 h-16 rounded-full border-2 border-hatimi-gold shadow-[0_0_0_9999px_rgba(0,0,0,0.28)] flex items-center justify-center">
-                        <div class="w-2 h-2 rounded-full bg-hatimi-gold"></div>
+            <div class="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
+                <div class="relative flex-1 min-h-[145px] max-h-[38dvh] sm:max-h-none bg-black overflow-hidden flex items-center justify-center">
+                    <video id="mica-scan-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    <div id="mica-scan-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-[#050b14]">
+                        <p class="text-xs text-slate-300">Camera unavailable. Tap Photo Scan below.</p>
                     </div>
-                </div>
-            </div>
-
-            <!-- Sampled Swatch + Kitchen Target Selector -->
-            <div class="p-4 bg-[#0B192C] space-y-3">
-                <div class="flex items-center justify-between gap-3 bg-black/40 p-2.5 rounded-xl border border-white/10">
-                    <div class="flex items-center gap-2.5">
-                        <div id="mica-scan-swatch" class="w-10 h-10 rounded-lg border-2 border-white/30 shadow-inner" style="background:#7c8b82"></div>
-                        <div>
-                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Detected Mica Shade</div>
-                            <div id="mica-scan-hex" class="text-sm font-mono font-extrabold text-white">#7C8B82</div>
+                    <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <div id="mica-scan-ring" class="w-16 h-16 rounded-full border-2 border-hatimi-gold shadow-[0_0_0_9999px_rgba(0,0,0,0.28)] flex items-center justify-center">
+                            <div class="w-2 h-2 rounded-full bg-hatimi-gold"></div>
                         </div>
                     </div>
-                    <label class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-amber-200 cursor-pointer transition">
-                        Photo Scan
-                        <input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanMicaFromFile(event)">
-                    </label>
                 </div>
-
-                <div>
-                    <div class="studio-label mb-1.5">Apply Scanned Color To</div>
-                    <div class="seg-track">
-                        <button id="mtarget-lower" onclick="setMicaScanTarget('lower')" class="pro-pill-btn is-active flex-1 py-1.5 text-[10.5px]">Base &amp; Island</button>
-                        <button id="mtarget-upper" onclick="setMicaScanTarget('upper')" class="pro-pill-btn flex-1 py-1.5 text-[10.5px]">Upper Cabinets</button>
-                        <button id="mtarget-both" onclick="setMicaScanTarget('both')" class="pro-pill-btn flex-1 py-1.5 text-[10.5px]">Full Kitchen</button>
+                <div class="shrink-0 sm:w-[235px] p-3 bg-[#0B192C] border-t sm:border-t-0 sm:border-l border-white/10 flex flex-col justify-between gap-2.5 overflow-y-auto">
+                    <div class="flex items-center justify-between gap-2 bg-black/40 p-2 rounded-xl border border-white/10">
+                        <div class="flex items-center gap-2">
+                            <div id="mica-scan-swatch" class="w-9 h-9 rounded-lg border-2 border-white/30 shrink-0" style="background:#7c8b82"></div>
+                            <div>
+                                <div class="text-[9.5px] uppercase text-slate-400 font-bold">Detected</div>
+                                <div id="mica-scan-hex" class="text-xs font-mono font-extrabold text-white">#7C8B82</div>
+                            </div>
+                        </div>
+                        <label class="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-amber-200 cursor-pointer shrink-0">
+                            Photo Scan
+                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanMicaFromFile(event)">
+                        </label>
                     </div>
+                    <div>
+                        <div class="studio-label mb-1">Apply To</div>
+                        <div class="seg-track">
+                            <button id="mtarget-lower" onclick="setMicaScanTarget('lower')" class="pro-pill-btn is-active flex-1 py-1 text-[10px]">Base</button>
+                            <button id="mtarget-upper" onclick="setMicaScanTarget('upper')" class="pro-pill-btn flex-1 py-1 text-[10px]">Upper</button>
+                            <button id="mtarget-both" onclick="setMicaScanTarget('both')" class="pro-pill-btn flex-1 py-1 text-[10px]">Full</button>
+                        </div>
+                    </div>
+                    <button onclick="applyScannedMica()" class="shrink-0 w-full py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] font-extrabold text-xs shadow-lg active:scale-95 transition">
+                        Apply Scanned Mica
+                    </button>
                 </div>
-
-                <button onclick="applyScannedMica()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] font-extrabold text-xs shadow-lg active:scale-95 transition">
-                    Apply Scanned Mica to Kitchen
-                </button>
             </div>
         </div>
     </div>

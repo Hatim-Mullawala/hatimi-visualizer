@@ -44,6 +44,9 @@
         input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
         input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 15px; width: 15px; border-radius: 50%; background: #e8c658; cursor: pointer; margin-top: -5px; border: 1.5px solid #071120; }
         input[type=range]::-webkit-slider-runnable-track { height: 5px; background: rgba(15,23,42,0.95); border-radius: 999px; }
+        @media (max-width: 639px) {
+            #viewport > div:first-child > div:last-child { display: none; }
+        }
     </style>
 </head>
 <body class="w-screen overflow-hidden relative font-sans select-none">
@@ -226,27 +229,44 @@
         </div>
     </aside>
 
-    <!-- CAMERA WOOD POLISH SCANNER MODAL -->
-    <div id="wood-scanner-modal" class="fixed inset-0 bg-black/90 z-[65] hidden flex items-center justify-center backdrop-blur-md p-3">
-        <div class="bg-[#081322] border border-amber-400/40 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl text-white flex flex-col">
-            <div class="px-4 py-3 bg-[#0B192C] border-b border-white/10 flex items-center justify-between">
-                <div><div class="text-xs font-extrabold uppercase text-gold">Door Wood Polish Scanner</div><div class="text-[10px] text-slate-300">Point at customer's door veneer or sample</div></div>
-                <button onclick="closeWoodScanner()" class="w-8 h-8 rounded-lg bg-white/10 text-lg flex items-center justify-center">&times;</button>
-            </div>
-            <div class="relative w-full aspect-[4/3] bg-black overflow-hidden flex items-center justify-center">
-                <video id="wood-scan-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-                <div id="wood-scan-fallback" class="hidden absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-slate-300">Camera unavailable. Tap Photo Scan below.</div>
-                <div class="pointer-events-none absolute inset-0 flex items-center justify-center"><div id="wood-scan-ring" class="w-16 h-16 rounded-full border-2 border-gold shadow-[0_0_0_9999px_rgba(0,0,0,0.3)] flex items-center justify-center"><div class="w-2 h-2 rounded-full bg-[#D4AF37]"></div></div></div>
-            </div>
-            <div class="p-4 bg-[#0B192C] space-y-3">
-                <div class="flex items-center justify-between bg-black/40 p-2.5 rounded-xl border border-white/10">
-                    <div class="flex items-center gap-2.5">
-                        <div id="wood-scan-swatch" class="w-10 h-10 rounded-lg border-2 border-white/30" style="background:#945826"></div>
-                        <div><div class="text-[10px] uppercase text-slate-400 font-bold">Detected Shade</div><div id="wood-scan-hex" class="text-sm font-mono font-extrabold">#945826</div></div>
-                    </div>
-                    <label class="px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/15 text-[10px] font-bold text-amber-200 cursor-pointer">Photo Scan<input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanWoodFromFile(event)"></label>
+   <!-- CAMERA WOOD POLISH SCANNER MODAL -->
+    <div id="wood-scanner-modal" style="height: var(--app-h, 100dvh);" class="fixed inset-0 bg-black/90 z-[65] hidden flex items-center justify-center backdrop-blur-md p-2 sm:p-3">
+        <div class="bg-[#081322] border border-amber-400/40 rounded-2xl w-full max-w-md sm:max-w-xl max-h-[92%] overflow-hidden shadow-2xl text-white flex flex-col">
+            <div class="shrink-0 px-3.5 py-2.5 bg-[#0B192C] border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <div class="text-xs font-extrabold uppercase text-gold">Door Wood Polish Scanner</div>
+                    <div class="text-[10px] text-slate-300">Point crosshair at door veneer or sample</div>
                 </div>
-                <button onclick="applyScannedWood()" class="w-full py-2.5 rounded-xl bg-gradient-to-b from-[#ebd070] to-[#c49a22] text-[#071120] font-extrabold text-xs">Apply Scanned Polish to Door</button>
+                <button onclick="closeWoodScanner()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-lg flex items-center justify-center">&times;</button>
+            </div>
+            <div class="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
+                <div class="relative flex-1 min-h-[150px] max-h-[42dvh] sm:max-h-none bg-black overflow-hidden flex items-center justify-center">
+                    <video id="wood-scan-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    <div id="wood-scan-fallback" class="hidden absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-slate-300">Camera unavailable. Tap Photo Scan below.</div>
+                    <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <div id="wood-scan-ring" class="w-16 h-16 rounded-full border-2 border-gold shadow-[0_0_0_9999px_rgba(0,0,0,0.3)] flex items-center justify-center">
+                            <div class="w-2 h-2 rounded-full bg-[#D4AF37]"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="shrink-0 sm:w-[225px] p-3 bg-[#0B192C] border-t sm:border-t-0 sm:border-l border-white/10 flex flex-col justify-between gap-2.5 overflow-y-auto">
+                    <div class="flex items-center justify-between bg-black/40 p-2 rounded-xl border border-white/10">
+                        <div class="flex items-center gap-2">
+                            <div id="wood-scan-swatch" class="w-9 h-9 rounded-lg border-2 border-white/30 shrink-0" style="background:#945826"></div>
+                            <div>
+                                <div class="text-[9.5px] uppercase text-slate-400 font-bold">Detected</div>
+                                <div id="wood-scan-hex" class="text-xs font-mono font-extrabold">#945826</div>
+                            </div>
+                        </div>
+                        <label class="px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/15 text-[10px] font-bold text-amber-200 cursor-pointer shrink-0">
+                            Photo Scan
+                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanWoodFromFile(event)">
+                        </label>
+                    </div>
+                    <button onclick="applyScannedWood()" class="shrink-0 w-full py-2.5 rounded-xl bg-gradient-to-b from-[#ebd070] to-[#c49a22] text-[#071120] font-extrabold text-xs shadow-lg active:scale-95 transition">
+                        Apply Scanned Polish to Door
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -276,14 +296,17 @@
         scene.background = new THREE.Color(0x0b111b);
         scene.fog = new THREE.Fog(0x0b111b, 6.5, 14);
 
-        const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.04, 30);
-        camera.position.set(-1.35, 1.38, 2.75); // Opening sweep start
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 820;
+        const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.08, 30);
+        camera.position.set(-1.35, 1.38, 2.75);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+        const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75));
         renderer.setSize(viewport.clientWidth, viewport.clientHeight);
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+        renderer.shadowMap.autoUpdate = false;
+        renderer.shadowMap.needsUpdate = true;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.12;
         viewport.appendChild(renderer.domElement);
@@ -319,7 +342,7 @@
         controls.minDistance = 0.18;        // Ultra close-up handle inspection
         controls.maxDistance = 5.8;         // Full foyer pull-back
         controls.minPolarAngle = 0.08;      // Look almost straight down
-        controls.maxPolarAngle = Math.PI - 0.12; // Free vertical tilt
+        controls.maxPolarAngle = Math.PI / 2 - 0.03; // Stays cleanly above the marble floor
         controls.minAzimuthAngle = -Infinity;    // Full 360° orbit front & back
         controls.maxAzimuthAngle = Infinity;
         controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -330,7 +353,9 @@
         const keySpot = new THREE.SpotLight(0xfff0d4, 6.5, 8.0, Math.PI / 4.2, 0.55, 1.4);
         keySpot.position.set(0.75, 2.95, 1.85);
         keySpot.target.position.set(0.0, 1.05, 0.0);
-        keySpot.castShadow = true; keySpot.shadow.mapSize.set(2048, 2048); keySpot.shadow.bias = -0.0003;
+        keySpot.castShadow = true;
+        keySpot.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+        keySpot.shadow.bias = -0.0005;
         scene.add(keySpot); scene.add(keySpot.target);
 
         const rimSpot = new THREE.SpotLight(0xffd79a, 3.8, 7.0, Math.PI / 3.8, 0.65, 1.5);
@@ -1502,6 +1527,7 @@
                 });
                 deadBolts = mortiseDeadBolts;
             }
+            renderer.shadowMap.needsUpdate = true;
         }
 
         // 5. CONTROLS, CLOUD SYNC & PHOTO UPLOAD
@@ -1926,8 +1952,24 @@
         controls.addEventListener('start', () => { camAnim = null; stopTour(); });
         const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
         let down = { x: 0, y: 0 };
-        renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+        const activePointers = new Set();
+        let hadMultiTouch = false;
+
+        renderer.domElement.addEventListener('pointerdown', e => {
+            activePointers.add(e.pointerId);
+            if (activePointers.size > 1) hadMultiTouch = true;
+            else down = { x: e.clientX, y: e.clientY };
+        });
+        renderer.domElement.addEventListener('pointercancel', e => {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size === 0) hadMultiTouch = false;
+        });
         renderer.domElement.addEventListener('pointerup', e => {
+            activePointers.delete(e.pointerId);
+            if (hadMultiTouch) {
+                if (activePointers.size === 0) hadMultiTouch = false;
+                return; // Ignore taps caused by finishing a 2-finger pinch-zoom
+            }
             if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) return;
             const r = renderer.domElement.getBoundingClientRect();
             pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
@@ -1935,7 +1977,7 @@
             raycaster.setFromCamera(pointer, camera);
             const hits = raycaster.intersectObjects(interactables, false);
             if (!hits.length) return;
-           const act = hits[0].object.userData.action;
+            const act = hits[0].object.userData.action;
             if (act === 'toggleLock') window.toggleDeadbolt();
             else if (act === 'pressLever') window.triggerLeverDemo();
             else window.toggleMainDoorOpen();
@@ -1945,10 +1987,14 @@
             const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
             document.documentElement.style.setProperty('--app-h', `${Math.round(vh)}px`);
             const w = viewport.clientWidth, h = viewport.clientHeight; if (!w || !h) return;
-            camera.aspect = w / h; camera.fov = (w / h < 0.85) ? 56 : 42;
+            camera.aspect = w / h; camera.fov = (w / h < 0.85) ? 58 : 42;
             camera.updateProjectionMatrix(); renderer.setSize(w, h);
+            renderer.shadowMap.needsUpdate = true;
         }
-        window.addEventListener('resize', resize); resize();
+        window.addEventListener('resize', resize);
+        window.addEventListener('orientationchange', () => setTimeout(resize, 220));
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+        resize();
 
         const _lockAnchor = new THREE.Vector3();
         const _lockCamPos = new THREE.Vector3();
@@ -1971,9 +2017,17 @@
                     }
                 }
             }
-            doorPivots.forEach(p => { p.rotation.y += (p.userData.targetRotY - p.rotation.y) * 0.09; });
-            doorState.leverPress += (doorState.leverTarget - doorState.leverPress) * 0.22;
-const leverMoving = doorState.leverPress > 0.008 || doorState.leverTarget > 0;
+            let moving = false;
+            doorPivots.forEach(p => {
+                const d = p.userData.targetRotY - p.rotation.y;
+                if (Math.abs(d) > 0.0008) { p.rotation.y += d * 0.09; moving = true; }
+                else p.rotation.y = p.userData.targetRotY;
+            });
+            const lDiff = doorState.leverTarget - doorState.leverPress;
+            if (Math.abs(lDiff) > 0.001) { doorState.leverPress += lDiff * 0.22; moving = true; }
+            else doorState.leverPress = doorState.leverTarget;
+
+            const leverMoving = doorState.leverPress > 0.008 || doorState.leverTarget > 0;
             leverPivots.forEach(lp => {
                 lp.rotation.z = lp.userData.leverDir * (-0.42 * doorState.leverPress);
                 if (lp.userData.restGroup && lp.userData.motionGroup) {
@@ -1982,17 +2036,18 @@ const leverMoving = doorState.leverPress > 0.008 || doorState.leverTarget > 0;
                 }
             });
             latchBolts.forEach(lb => { lb.position.x = lb.userData.baseX + lb.userData.dir * (0.013 * doorState.leverPress); });
-           // Cylinder rotation directly drives the 3 deadbolt pins (0° -> 360° smooth cam throw)
-            const keyTarget = doorState.isLocked ? Math.PI * 2 : 0;
-            doorState.keyRot += (keyTarget - doorState.keyRot) * 0.11;
-            const lockProgress = Math.max(0, Math.min(1, doorState.keyRot / (Math.PI * 2)));
 
-            keyPivots.forEach(kp => {
-                kp.rotation.z = doorState.keyRot * (kp.userData.spinDir || 1);
-            });
+            const keyTarget = doorState.isLocked ? Math.PI * 2 : 0;
+            const kDiff = keyTarget - doorState.keyRot;
+            if (Math.abs(kDiff) > 0.002) { doorState.keyRot += kDiff * 0.11; moving = true; }
+            else doorState.keyRot = keyTarget;
+
+            const lockProgress = Math.max(0, Math.min(1, doorState.keyRot / (Math.PI * 2)));
+            keyPivots.forEach(kp => { kp.rotation.z = doorState.keyRot * (kp.userData.spinDir || 1); });
             deadBolts.forEach(db => {
                 db.position.x = db.userData.baseX + db.userData.dir * ((db.userData.throwDist || 0.025) * lockProgress);
             });
+            if (moving) renderer.shadowMap.needsUpdate = true;
             controls.update();
             renderer.render(scene, camera);
         }
