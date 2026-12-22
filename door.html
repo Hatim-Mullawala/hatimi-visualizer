@@ -298,7 +298,7 @@
 
         const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 820;
         const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.08, 30);
-        camera.position.set(-1.35, 1.38, 2.75);
+        camera.position.set(1.25, 1.38, 2.75);
 
         const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75));
@@ -700,23 +700,25 @@
                 const pBack  = new THREE.Group(); pBack.position.set(pullX, -0.02, backZ); pBack.rotation.y = Math.PI; leafGrp.add(pBack);
                 pullMounts.push({ frontMount: pFront, backMount: pBack, hingeSide: side });
 
-                // Godrej Surface-Mounted Rim Lock Mount (active left-hinged leaf, middle height)
-                if (side === 'left') {
+                // Godrej Surface-Mounted Rim Lock Mount (left opening edge on single door, active left leaf on double door)
+                const isActiveRimLeaf = isDouble ? (side === 'left') : (side === 'right');
+                if (isActiveRimLeaf) {
+                    const rimDir = side === 'left' ? 1 : -1; // +1 = right edge, -1 = left edge
                     const rimY = -0.02;
                     const rimFront = new THREE.Group();
-                    rimFront.position.set(edgeX - 0.069, rimY, frontZ);
+                    rimFront.position.set(edgeX - rimDir * 0.069, rimY, frontZ);
                     leafGrp.add(rimFront);
 
                     const rimBack = new THREE.Group();
-                    rimBack.position.set(edgeX - 0.060, rimY, backZ);
+                    rimBack.position.set(edgeX - rimDir * 0.060, rimY, backZ);
                     leafGrp.add(rimBack);
 
-                    rimMounts.push({ frontMount: rimFront, backMount: rimBack, rimWorldY: doorH / 2 + 0.014 + rimY, totalW, doorT, backSurfZ, isDouble });
+                    rimMounts.push({ frontMount: rimFront, backMount: rimBack, rimWorldY: doorH / 2 + 0.014 + rimY, totalW, doorT, backSurfZ, isDouble, rimDir });
                 }
             };
 
             if (isDouble) { makeLeaf(-totalW / 2, totalW / 2, 'left'); makeLeaf(totalW / 2, totalW / 2, 'right'); }
-            else makeLeaf(-totalW / 2, totalW, 'left');
+            else makeLeaf(totalW / 2, totalW, 'right');
             rebuildMortiseHandles();
         }
         // Builds a slim, finish-matched Euro cylinder:
@@ -2154,11 +2156,11 @@
             ctx.fillText(mortiseState.rimModel === 'twinbolt' ? 'ULTRA XL+ TWINBOLT' : 'ULTRA TRIBOLT 1CK', 128, 76);
             const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
         }
-
         // Builds authentic Godrej-style Rim Lock:
         // Front (outside) = 69mm backset circular cylinder + dimple key | Back (inside) = 120x88x48mm box + rotating 1CK knob + 21mm deadbolts
         function buildGodrejRimLock(rimSlot, rimModel, rimFinish) {
             const { frontMount, backMount, rimWorldY, totalW, doorT, isDouble } = rimSlot;
+            const rimDir = rimSlot.rimDir ?? 1; // +1 = right opening edge, -1 = left opening edge
             const bodyMat = makeHwMat(rimFinish);
             const boltMat = rimFinish === 'chrome' ? steelMat : brassMat;
 
@@ -2179,51 +2181,47 @@
             const fPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.0132, 0.0132, 0.003, 24), boltMat);
             fPlug.rotation.x = Math.PI / 2; frontKeyPivot.add(fPlug);
             addBox(frontKeyPivot, 0.0024, 0.012, 0.004, 0, 0, 0.001, darkMetalMat);
-            // Computerised dimple key inserted in outside rim cylinder
             addBox(frontKeyPivot, 0.0024, 0.007, 0.012, 0, 0, 0.007, steelMat);
-            const keyHead = addBox(frontKeyPivot, 0.004, 0.024, 0.022, 0, 0, 0.022, darkMetalMat);
-            addBox(frontKeyPivot, 0.005, 0.010, 0.008, 0, 0, 0.024, brassMat); // Color-coded Godrej key dot
+            addBox(frontKeyPivot, 0.004, 0.024, 0.022, 0, 0, 0.022, darkMetalMat);
+            addBox(frontKeyPivot, 0.005, 0.010, 0.008, 0, 0, 0.024, brassMat);
 
             const fHit = new THREE.Mesh(new THREE.BoxGeometry(0.070, 0.070, 0.060), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
             fHit.position.z = 0.020; fHit.userData.action = 'toggleLock'; interactables.push(fHit); frontMount.add(fHit);
 
             // --- B. INSIDE (BACK): Surface-Mounted 120 x 88 x 44 mm Rim Lock Body + 1CK Turn Knob + Privacy Catch ---
             const bw = 0.120, bh = 0.088, bd = 0.044;
-            // Stepped metallic casing with chamfered look
             addBox(backMount, bw, bh, bd, 0, 0, -bd / 2, bodyMat);
             addBox(backMount, bw - 0.008, bh - 0.008, 0.005, 0, 0, -bd - 0.002, bodyMat);
-            // Embossed Godrej nameplate on top band of inside lock body
+
             const badge = new THREE.Mesh(
                 new THREE.PlaneGeometry(0.064, 0.024),
                 new THREE.MeshBasicMaterial({ map: createRimBrandBadgeTex(rimFinish), toneMapped: false })
             );
             badge.rotation.y = Math.PI;
-            badge.position.set(-0.022, 0.024, -bd - 0.0055);
+            badge.position.set(-0.022 * rimDir, 0.024, -bd - 0.0055);
             backMount.add(badge);
 
-            // Privacy safety catch slider knob (prevents unlocking from outside)
-            addBox(backMount, 0.018, 0.010, 0.012, -0.036, -0.022, -bd - 0.006, darkMetalMat);
+            addBox(backMount, 0.018, 0.010, 0.012, -0.036 * rimDir, -0.022, -bd - 0.006, darkMetalMat);
 
-            // Rotating 1CK Inside Turn Knob (aligned with outside cylinder at x = -0.009)
             const backKnobPivot = new THREE.Group();
-            backKnobPivot.position.set(0.012, -0.004, -bd - 0.005);
+            backKnobPivot.position.set(0.012 * rimDir, -0.004, -bd - 0.005);
             backKnobPivot.userData = { spinDir: -1 };
             backMount.add(backKnobPivot);
             keyPivots.push(backKnobPivot);
 
             const kBase = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.012, 24), bodyMat);
             kBase.rotation.x = Math.PI / 2; kBase.position.z = -0.006; backKnobPivot.add(kBase);
-            // Classic Godrej ergonomic teardrop/bar turn knob
             const kBar = addBox(backKnobPivot, 0.013, 0.044, 0.016, 0, 0, -0.018, bodyMat);
             kBar.userData.action = 'toggleLock';
 
             const bHit = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.10, 0.09), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
             bHit.position.set(0, 0, -bd / 2 - 0.015); bHit.userData.action = 'toggleLock'; interactables.push(bHit); backMount.add(bHit);
 
-            // --- C. WORKABLE 21mm DOUBLE-THROW RIM BOLTS (3 Heavy Bolts for Tribolt / 2 for Twinbolt) ---
+            // --- C. WORKABLE 21mm DOUBLE-THROW RIM BOLTS (aligned with active opening edge) ---
+            const boltBaseX = rimDir * (bw / 2 - 0.010);
             const rBolts = new THREE.Group();
-            rBolts.position.set(bw / 2 - 0.010, 0, -bd / 2);
-            rBolts.userData = { baseX: bw / 2 - 0.010, dir: 1, throwDist: 0.022 };
+            rBolts.position.set(boltBaseX, 0, -bd / 2);
+            rBolts.userData = { baseX: boltBaseX, dir: rimDir, throwDist: 0.022 };
             const yOffsets = rimModel === 'twinbolt' ? [-0.016, 0.016] : [-0.024, 0, 0.024];
             yOffsets.forEach(by => {
                 const bolt = addBox(rBolts, 0.032, 0.014, 0.018, 0, by, 0, boltMat);
@@ -2235,12 +2233,11 @@
             // --- D. REINFORCED STRIKER RECEPTACLE ON WOODEN CHAUKHAT FRAME (Single Door) ---
             if (rimReceptacleGroup && !isDouble) {
                 while (rimReceptacleGroup.children.length) rimReceptacleGroup.remove(rimReceptacleGroup.children[0]);
-                const rx = totalW / 2 + 0.020;
+                const rx = rimDir * (totalW / 2 + 0.020);
                 const rz = (rimSlot.backSurfZ ?? (-doorT / 2)) - bd / 2 - 0.002;
                 addBox(rimReceptacleGroup, 0.038, bh + 0.008, bd + 0.004, rx, rimWorldY, rz, bodyMat);
-                // Dark bolt-receiving pockets facing the door edge
                 yOffsets.forEach(by => {
-                    addBox(rimReceptacleGroup, 0.006, 0.016, 0.020, rx - 0.018, rimWorldY + by, rz, darkMetalMat);
+                    addBox(rimReceptacleGroup, 0.006, 0.016, 0.020, rx - rimDir * 0.018, rimWorldY + by, rz, darkMetalMat);
                 });
             }
         }
@@ -2910,13 +2907,15 @@
                 camAnim = { followLock: true };
                 return;
             }
-            const isDouble = doorState.design === 'double', hx = isDouble ? -0.06 : 0.43;
+            const isDouble = doorState.design === 'double';
+            const sideSign = isDouble ? 1 : -1;
+            const hx = isDouble ? -0.06 : -0.435;
             const views = {
-                hero:    { p: new THREE.Vector3(0.42, 1.24, 2.58), t: new THREE.Vector3(0.02, 1.12, 0.0) },
-                mortise: { p: new THREE.Vector3(hx + 0.06, 1.08, 0.62), t: new THREE.Vector3(hx - 0.03, 1.04, 0.02) },
-                back:    { p: new THREE.Vector3(-0.35, 1.15, -1.65), t: new THREE.Vector3(0.08, 1.05, -0.02) }
+                hero:    { p: new THREE.Vector3(sideSign * 0.42, 1.24, 2.58), t: new THREE.Vector3(sideSign * 0.02, 1.12, 0.0) },
+                mortise: { p: new THREE.Vector3(hx + sideSign * 0.06, 1.08, 0.62), t: new THREE.Vector3(hx - sideSign * 0.03, 1.04, 0.02) },
+                back:    { p: new THREE.Vector3(-sideSign * 0.35, 1.15, -1.65), t: new THREE.Vector3(sideSign * 0.08, 1.05, -0.02) }
             };
-            const v = views[preset]; if (!v) return;
+            const v = views[preset];
             camAnim = { p: v.p, t: v.t };
         };
         let panOnlyMode = false;
@@ -2986,10 +2985,11 @@
         function animate() {
             requestAnimationFrame(animate);
             if (camAnim) {
-                if (camAnim.followLock && mortiseMounts.length) {
+               if (camAnim.followLock && mortiseMounts.length) {
+                    const edgeSign = mortiseMounts[0].hingeSide === 'left' ? 1 : -1;
                     mortiseMounts[0].frontMount.getWorldPosition(_lockAnchor);
-                    _lockCamPos.set(_lockAnchor.x + 0.42, _lockAnchor.y + 0.05, _lockAnchor.z + 0.44);
-                    _lockLookPos.set(_lockAnchor.x + 0.04, _lockAnchor.y, _lockAnchor.z + 0.02);
+                    _lockCamPos.set(_lockAnchor.x + edgeSign * 0.42, _lockAnchor.y + 0.05, _lockAnchor.z + 0.44);
+                    _lockLookPos.set(_lockAnchor.x + edgeSign * 0.04, _lockAnchor.y, _lockAnchor.z + 0.02);
                     camera.position.lerp(_lockCamPos, 0.075);
                     controls.target.lerp(_lockLookPos, 0.09);
                 } else {
