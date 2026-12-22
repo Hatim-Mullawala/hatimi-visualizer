@@ -357,6 +357,14 @@
         keySpot.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
         keySpot.shadow.bias = -0.0005;
         scene.add(keySpot); scene.add(keySpot.target);
+        // Soft grazing showcase lights so matte-black bevels stay crisp without washing out antique brass
+        const hwFrontKey = new THREE.DirectionalLight(0xfffaf0, 0.34);
+        hwFrontKey.position.set(1.15, 1.55, 2.25);
+        scene.add(hwFrontKey);
+
+        const hwBackKey = new THREE.DirectionalLight(0xfff7e8, 0.28);
+        hwBackKey.position.set(-0.95, 1.45, -2.15);
+        scene.add(hwBackKey);
 
         const rimSpot = new THREE.SpotLight(0xffd79a, 3.8, 7.0, Math.PI / 3.8, 0.65, 1.5);
         rimSpot.position.set(-1.35, 2.55, 1.65);
@@ -633,40 +641,77 @@
                 const latch = addBox(edgeGroup, 0.020, 0.030, 0.014, edgeX + (side === 'left' ? 0.009 : -0.009), lockY + 0.044, 0, brassMat);
                 latch.userData = { baseX: latch.position.x, dir: side === 'left' ? -1 : 1 }; latchBolts.push(latch);
 
+                // Machined cutout slot + single solid brass rectangular deadbolt (25 mm throw)
+                addBox(edgeGroup, 0.0056, 0.048, 0.015, edgeX, lockY - 0.042, 0, darkMetalMat);
+
                 const boltGrp = new THREE.Group();
-                boltGrp.position.set(edgeX + (side === 'left' ? -0.008 : 0.008), lockY - 0.042, 0);
+                boltGrp.position.set(edgeX + (side === 'left' ? -0.012 : 0.012), lockY - 0.042, 0);
                 boltGrp.userData = { baseX: boltGrp.position.x, dir: side === 'left' ? 1 : -1, throwDist: 0.025 };
-                [-0.016, 0, 0.016].forEach(py => {
-                    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.030, 14), brassMat);
-                    pin.rotation.z = Math.PI / 2; pin.position.y = py; boltGrp.add(pin);
+
+                const boltShape = new THREE.Shape();
+                boltShape.moveTo(-0.014, -0.021);
+                boltShape.lineTo( 0.014, -0.021);
+                boltShape.lineTo( 0.014,  0.021);
+                boltShape.lineTo(-0.014,  0.021);
+                boltShape.closePath();
+
+                const boltGeo = new THREE.ExtrudeGeometry(boltShape, {
+                    depth: 0.010,
+                    bevelEnabled: true,
+                    bevelThickness: 0.001,
+                    bevelSize: 0.001,
+                    bevelSegments: 2
                 });
+                boltGeo.center();
+
+                const rectBolt = new THREE.Mesh(boltGeo, brassMat);
+                rectBolt.castShadow = true;
+                boltGrp.add(rectBolt);
+
                 edgeGroup.add(boltGrp);
                 mortiseDeadBolts.push(boltGrp);
 
-                // Mortise Handle Mounts (75mm backset)
+                // Measure exact outer front & back wood surface Z (clears Fluted Teak ribs & Classic Panel mouldings automatically)
+                let frontSurfZ = doorT / 2, backSurfZ = -doorT / 2;
+                leafGrp.traverse(obj => {
+                    if (!obj.isMesh || !obj.geometry || obj === edgeGroup || obj.parent === edgeGroup) return;
+                    obj.geometry.computeBoundingBox();
+                    const b = obj.geometry.boundingBox;
+                    if (!b) return;
+                    let zOff = 0, cur = obj;
+                    while (cur && cur !== leafGrp) { zOff += cur.position.z; cur = cur.parent; }
+                    const zMax = zOff + b.max.z * obj.scale.z;
+                    const zMin = zOff + b.min.z * obj.scale.z;
+                    if (zMax > frontSurfZ) frontSurfZ = zMax;
+                    if (zMin < backSurfZ)  backSurfZ = zMin;
+                });
+                const frontZ = frontSurfZ + 0.0015;
+                const backZ  = backSurfZ - 0.0015;
+
+                // Mortise Handle Mounts (75mm backset, seated cleanly above raised flutes/mouldings)
                 const hX = side === 'left' ? (leafW / 2 - 0.075) : (-leafW / 2 + 0.075);
-                const frontMount = new THREE.Group(); frontMount.position.set(hX, lockY,  doorT / 2 + 0.001); leafGrp.add(frontMount);
-                const backMount  = new THREE.Group(); backMount.position.set(hX, lockY, -doorT / 2 - 0.001); backMount.rotation.y = Math.PI; leafGrp.add(backMount);
+                const frontMount = new THREE.Group(); frontMount.position.set(hX, lockY, frontZ); leafGrp.add(frontMount);
+                const backMount  = new THREE.Group(); backMount.position.set(hX, lockY, backZ); backMount.rotation.y = Math.PI; leafGrp.add(backMount);
                 mortiseMounts.push({ frontMount, backMount, hingeSide: side });
 
-                // Main Door Pull Handle Mounts (170mm from opening edge — clears the 120mm inside Godrej Rim Lock body cleanly!)
+                // Main Door Pull Handle Mounts (170mm from opening edge)
                 const pullX = side === 'left' ? (leafW / 2 - 0.170) : (-leafW / 2 + 0.170);
-                const pFront = new THREE.Group(); pFront.position.set(pullX, -0.02,  doorT / 2 + 0.001); leafGrp.add(pFront);
-                const pBack  = new THREE.Group(); pBack.position.set(pullX, -0.02, -doorT / 2 - 0.001); pBack.rotation.y = Math.PI; leafGrp.add(pBack);
+                const pFront = new THREE.Group(); pFront.position.set(pullX, -0.02, frontZ); leafGrp.add(pFront);
+                const pBack  = new THREE.Group(); pBack.position.set(pullX, -0.02, backZ); pBack.rotation.y = Math.PI; leafGrp.add(pBack);
                 pullMounts.push({ frontMount: pFront, backMount: pBack, hingeSide: side });
 
-                // Godrej Surface-Mounted Rim Lock Mount (active left-hinged leaf, 69mm backset, ~1.26m height)
+                // Godrej Surface-Mounted Rim Lock Mount (active left-hinged leaf, middle height)
                 if (side === 'left') {
                     const rimY = -0.02;
                     const rimFront = new THREE.Group();
-                    rimFront.position.set(edgeX - 0.069, rimY, doorT / 2 + 0.001);
+                    rimFront.position.set(edgeX - 0.069, rimY, frontZ);
                     leafGrp.add(rimFront);
 
                     const rimBack = new THREE.Group();
-                    rimBack.position.set(edgeX - 0.060, rimY, -doorT / 2 - 0.001);
+                    rimBack.position.set(edgeX - 0.060, rimY, backZ);
                     leafGrp.add(rimBack);
 
-                    rimMounts.push({ frontMount: rimFront, backMount: rimBack, rimWorldY: doorH / 2 + 0.014 + rimY, totalW, doorT, isDouble });
+                    rimMounts.push({ frontMount: rimFront, backMount: rimBack, rimWorldY: doorH / 2 + 0.014 + rimY, totalW, doorT, backSurfZ, isDouble });
                 }
             };
 
@@ -842,99 +887,293 @@
             return g;
         }
 
-       // Prepares a seamless uncut rest photo + clean shadow-free backplate + contracted anti-aliased lever layers
+     // Universal auto-rig v15:
+        // - Strips specks & auto-straightens tilted photos to 0.0°
+        // - Auto-detects symmetrical ornate/molded backplate borders and locks them stationary
+        // - Uses background-seeded barrier flood-fill + connected-component filter to isolate
+        //   the exact handle silhouette (round medallions, curved knuckles, or full-width sculpted blocks)
+        // - Gaussian-feathers the rotating lever edge and restores the backplate without touching side borders
         function analyzeMortisePhoto(img, item) {
-            const cacheKey = (img.src || item?.id || 'm') + '_v6';
+            const cacheKey = (img.src || item?.id || 'm') + '_v15';
             if (item && item._rig && item._rigKey === cacheKey) return item._rig;
 
-            const cw = img.naturalWidth || img.width || 120;
-            const ch = img.naturalHeight || img.height || 240;
-            const src = document.createElement('canvas'); src.width = cw; src.height = ch;
-            const sCtx = src.getContext('2d', { willReadFrequently: true });
+            const rawW = img.naturalWidth || img.width || 120;
+            const rawH = img.naturalHeight || img.height || 240;
+            const preScale = Math.min(1, 880 / Math.max(rawW, rawH));
+            let cw = Math.max(16, Math.round(rawW * preScale));
+            let ch = Math.max(16, Math.round(rawH * preScale));
+            let src = document.createElement('canvas'); src.width = cw; src.height = ch;
+            let sCtx = src.getContext('2d', { willReadFrequently: true });
             sCtx.drawImage(img, 0, 0, cw, ch);
-            const d = sCtx.getImageData(0, 0, cw, ch).data;
+            let srcImg = sCtx.getImageData(0, 0, cw, ch);
+            let d = srcImg.data;
 
-            // 1. Locate vertical backplate / rosette spine
-            const colTop = new Int32Array(cw).fill(-1);
-            const colBot = new Int32Array(cw).fill(-1);
-            const colSpan = new Int32Array(cw);
-            let maxSpan = 0;
-            for (let x = 0; x < cw; x++) {
+            // 0. Strip tiny detached specks/watermarks (keeps main handle + separate escutcheons >= 4% area)
+            const totalPx = cw * ch;
+            const labels = new Int32Array(totalPx);
+            const compSizes = [0];
+            const bfsQ = new Int32Array(totalPx);
+            let nextLbl = 1, maxCompSize = 0;
+            for (let start = 0; start < totalPx; start++) {
+                if (d[start * 4 + 3] <= 50 || labels[start] !== 0) continue;
+                const lbl = nextLbl++;
+                let hd = 0, tl = 0;
+                labels[start] = lbl;
+                bfsQ[tl++] = start;
+                while (hd < tl) {
+                    const p = bfsQ[hd++];
+                    const x = p % cw, y = (p - x) / cw;
+                    if (x > 0)      { const n = p - 1;  if (!labels[n] && d[n * 4 + 3] > 50) { labels[n] = lbl; bfsQ[tl++] = n; } }
+                    if (x < cw - 1) { const n = p + 1;  if (!labels[n] && d[n * 4 + 3] > 50) { labels[n] = lbl; bfsQ[tl++] = n; } }
+                    if (y > 0)      { const n = p - cw; if (!labels[n] && d[n * 4 + 3] > 50) { labels[n] = lbl; bfsQ[tl++] = n; } }
+                    if (y < ch - 1) { const n = p + cw; if (!labels[n] && d[n * 4 + 3] > 50) { labels[n] = lbl; bfsQ[tl++] = n; } }
+                }
+                compSizes.push(tl);
+                if (tl > maxCompSize) maxCompSize = tl;
+            }
+            if (maxCompSize > 40) {
+                const minKeep = maxCompSize * 0.04;
+                let cMinX = cw, cMinY = ch, cMaxX = 0, cMaxY = 0;
                 for (let y = 0; y < ch; y++) {
-                    if (d[(y * cw + x) * 4 + 3] > 80) {
-                        if (colTop[x] === -1) colTop[x] = y;
-                        colBot[x] = y;
+                    for (let x = 0; x < cw; x++) {
+                        const pos = y * cw + x, i = pos * 4, lbl = labels[pos];
+                        if (lbl === 0 || compSizes[lbl] < minKeep) {
+                            d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 0;
+                        } else if (d[i + 3] > 50) {
+                            if (x < cMinX) cMinX = x; if (x > cMaxX) cMaxX = x;
+                            if (y < cMinY) cMinY = y; if (y > cMaxY) cMaxY = y;
+                        }
                     }
                 }
-                if (colTop[x] !== -1) {
-                    colSpan[x] = colBot[x] - colTop[x] + 1;
-                    if (colSpan[x] > maxSpan) maxSpan = colSpan[x];
+                sCtx.putImageData(srcImg, 0, 0);
+                if (cMaxX > cMinX && cMaxY > cMinY && (cMinX > 0 || cMinY > 0 || cMaxX < cw - 1 || cMaxY < ch - 1)) {
+                    const nw = cMaxX - cMinX + 1, nh = cMaxY - cMinY + 1;
+                    const tight = document.createElement('canvas'); tight.width = nw; tight.height = nh;
+                    tight.getContext('2d').drawImage(src, cMinX, cMinY, nw, nh, 0, 0, nw, nh);
+                    src = tight; cw = nw; ch = nh;
+                    sCtx = src.getContext('2d', { willReadFrequently: true });
+                    d = sCtx.getImageData(0, 0, cw, ch).data;
                 }
             }
 
-            let plateL = cw, plateR = 0;
-            const spanThresh = maxSpan * 0.72;
-            for (let x = 0; x < cw; x++) {
-                if (colSpan[x] >= spanThresh) {
-                    if (x < plateL) plateL = x;
-                    if (x > plateR) plateR = x;
+            // 0.5 Auto-straighten (deskew) slightly tilted handle photos so backplate sits 100% vertical
+            {
+                const preL = new Int32Array(ch).fill(-1);
+                const preR = new Int32Array(ch).fill(-1);
+                const preW = new Int32Array(ch);
+                const widths = [];
+                for (let y = 0; y < ch; y++) {
+                    let f = -1, l = -1;
+                    for (let x = 0; x < cw; x++) {
+                        if (d[(y * cw + x) * 4 + 3] > 80) { if (f === -1) f = x; l = x; }
+                    }
+                    if (f !== -1 && (l - f + 1) >= 6) {
+                        preL[y] = f; preR[y] = l; preW[y] = l - f + 1;
+                        widths.push(preW[y]);
+                    }
+                }
+                if (widths.length >= 24) {
+                    widths.sort((a, b) => a - b);
+                    const refW = widths[Math.floor(widths.length * 0.22)];
+                    const yLo = Math.floor(ch * 0.05), yHi = Math.ceil(ch * 0.95);
+                    const pts = [];
+                    for (let y = yLo; y <= yHi; y++) {
+                        if (preW[y] >= refW * 0.78 && preW[y] <= refW * 1.15) {
+                            pts.push({ y, x: (preL[y] + preR[y]) * 0.5 });
+                        }
+                    }
+                    if (pts.length >= 20 && (pts[pts.length - 1].y - pts[0].y) >= ch * 0.35) {
+                        const fitLine = (arr) => {
+                            let sy = 0, sx = 0, syy = 0, syx = 0, n = arr.length;
+                            for (let k = 0; k < n; k++) {
+                                const p = arr[k]; sy += p.y; sx += p.x; syy += p.y * p.y; syx += p.y * p.x;
+                            }
+                            const den = n * syy - sy * sy;
+                            if (Math.abs(den) < 1e-6) return null;
+                            const m = (n * syx - sy * sx) / den;
+                            return { m, b: (sx - m * sy) / n };
+                        };
+                        let fit = fitLine(pts);
+                        if (fit) {
+                            const inliers = pts.filter(p => Math.abs(p.x - (fit.m * p.y + fit.b)) <= 2.5);
+                            if (inliers.length >= 16) fit = fitLine(inliers) || fit;
+                            const avgErr = inliers.reduce((acc, p) => acc + Math.abs(p.x - (fit.m * p.y + fit.b)), 0) / Math.max(1, inliers.length);
+                            const angle = Math.atan(fit.m);
+                            if (avgErr < 2.2 && Math.abs(angle) >= 0.0044 && Math.abs(angle) <= 0.245) {
+                                const absC = Math.abs(Math.cos(angle)), absS = Math.abs(Math.sin(angle));
+                                const rotW = Math.ceil(cw * absC + ch * absS) + 4;
+                                const rotH = Math.ceil(cw * absS + ch * absC) + 4;
+                                const rotC = document.createElement('canvas'); rotC.width = rotW; rotC.height = rotH;
+                                const rCtx = rotC.getContext('2d', { willReadFrequently: true });
+                                rCtx.imageSmoothingEnabled = true;
+                                rCtx.imageSmoothingQuality = 'high';
+                                rCtx.translate(rotW / 2, rotH / 2);
+                                rCtx.rotate(angle);
+                                rCtx.drawImage(src, -cw / 2, -ch / 2);
+
+                                const rd = rCtx.getImageData(0, 0, rotW, rotH).data;
+                                let rMinX = rotW, rMinY = rotH, rMaxX = 0, rMaxY = 0;
+                                for (let y = 0; y < rotH; y++) {
+                                    for (let x = 0; x < rotW; x++) {
+                                        if (rd[(y * rotW + x) * 4 + 3] > 50) {
+                                            if (x < rMinX) rMinX = x; if (x > rMaxX) rMaxX = x;
+                                            if (y < rMinY) rMinY = y; if (y > rMaxY) rMaxY = y;
+                                        }
+                                    }
+                                }
+                                if (rMaxX > rMinX && rMaxY > rMinY) {
+                                    const nw = rMaxX - rMinX + 1, nh = rMaxY - rMinY + 1;
+                                    const straight = document.createElement('canvas'); straight.width = nw; straight.height = nh;
+                                    straight.getContext('2d').drawImage(rotC, rMinX, rMinY, nw, nh, 0, 0, nw, nh);
+                                    src = straight; cw = nw; ch = nh;
+                                    sCtx = src.getContext('2d', { willReadFrequently: true });
+                                    d = sCtx.getImageData(0, 0, cw, ch).data;
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            if (plateR <= plateL) { plateL = Math.floor(cw * 0.35); plateR = Math.ceil(cw * 0.65); }
+
+            // 1. Detect outer left/right backplate edges using horizontal row spans (immune to keyholes/screws)
+            const rowL = new Int32Array(ch).fill(-1);
+            const rowR = new Int32Array(ch).fill(-1);
+            const rowW = new Int32Array(ch);
+            const validWidths = [];
+            for (let y = 0; y < ch; y++) {
+                let first = -1, last = -1;
+                for (let x = 0; x < cw; x++) {
+                    if (d[(y * cw + x) * 4 + 3] > 80) {
+                        if (first === -1) first = x;
+                        last = x;
+                    }
+                }
+                if (first !== -1 && (last - first + 1) >= 6) {
+                    rowL[y] = first;
+                    rowR[y] = last;
+                    rowW[y] = last - first + 1;
+                    validWidths.push(rowW[y]);
+                }
+            }
+
+            let plateL = Math.floor(cw * 0.35), plateR = Math.ceil(cw * 0.65);
+            if (validWidths.length >= 10) {
+                validWidths.sort((a, b) => a - b);
+                const basePlateW = validWidths[Math.floor(validWidths.length * 0.20)];
+                const pLs = [], pRs = [];
+                for (let y = 0; y < ch; y++) {
+                    if (rowW[y] >= basePlateW * 0.70 && rowW[y] <= basePlateW * 1.18) {
+                        pLs.push(rowL[y]);
+                        pRs.push(rowR[y]);
+                    }
+                }
+                if (pLs.length >= 5) {
+                    pLs.sort((a, b) => a - b);
+                    pRs.sort((a, b) => a - b);
+                    plateL = pLs[Math.floor(pLs.length * 0.04)];
+                    plateR = pRs[Math.min(pRs.length - 1, Math.floor(pRs.length * 0.96))];
+                }
+            }
+            if (plateR <= plateL + 4) { plateL = Math.floor(cw * 0.35); plateR = Math.ceil(cw * 0.65); }
+
             const plateCenterX = Math.round((plateL + plateR) / 2);
             const plateHalfW = Math.max(4, Math.round((plateR - plateL) / 2));
-            const plateTopY = colTop[plateCenterX] >= 0 ? colTop[plateCenterX] : 0;
-            const plateBotY = colBot[plateCenterX] >= 0 ? colBot[plateCenterX] : ch - 1;
+            const bevelMargin = Math.max(4, Math.round(plateHalfW * 0.14));
+
+            let plateTopY = -1, plateBotY = -1;
+            const minRowFill = Math.max(4, Math.floor((plateR - plateL) * 0.30));
+            for (let y = 0; y < ch; y++) {
+                let occ = 0;
+                for (let x = plateL; x <= plateR; x++) {
+                    if (d[(y * cw + x) * 4 + 3] > 80) occ++;
+                }
+                if (occ >= minRowFill) {
+                    if (plateTopY === -1) plateTopY = y;
+                    plateBotY = y;
+                }
+            }
+            if (plateTopY === -1) { plateTopY = 0; plateBotY = ch - 1; }
             const plateSpan = Math.max(20, plateBotY - plateTopY + 1);
 
-            // 2. Detect lever direction (-1 = Left, +1 = Right)
-            const leftReach = plateCenterX;
-            const rightReach = (cw - 1) - plateCenterX;
-            const detectedDir = rightReach > leftReach ? 1 : -1;
-
-            // 3. Measure exact lever thickness & vertical center right where it exits the plate
-            const rootSpan = Math.max(6, Math.min(24, Math.floor((detectedDir === 1 ? rightReach : leftReach) * 0.30)));
-            const rx0 = detectedDir === 1 ? Math.min(cw - 1, plateR + 3) : Math.max(0, plateL - 3 - rootSpan);
-            const rx1 = detectedDir === 1 ? Math.min(cw - 1, plateR + 3 + rootSpan) : Math.max(0, plateL - 3);
-            let leverTopY = ch, leverBotY = 0, sumY = 0, lCnt = 0;
-            for (let x = rx0; x <= rx1; x++) {
-                for (let y = 0; y < ch; y++) {
-                    if (d[(y * cw + x) * 4 + 3] > 90) {
-                        if (y < leverTopY) leverTopY = y;
-                        if (y > leverBotY) leverBotY = y;
-                        sumY += y; lCnt++;
-                    }
+            // 2. Find main protruding lever-arm band & direction (-1 = Left, +1 = Right)
+            const extThresh = Math.max(8, plateHalfW * 0.35);
+            const armBands = [];
+            let curBand = null, gapRun = 0;
+            for (let y = 0; y < ch; y++) {
+                const eL = (rowL[y] >= 0 && rowL[y] < plateL - 4) ? (plateL - rowL[y]) : 0;
+                const eR = (rowR[y] >= 0 && rowR[y] > plateR + 4) ? (rowR[y] - plateR) : 0;
+                const ext = Math.max(eL, eR);
+                if (ext >= extThresh) {
+                    if (!curBand) curBand = { y0: y, y1: y, sumL: 0, sumR: 0, score: 0, maxReach: 0 };
+                    curBand.y1 = y; curBand.sumL += eL; curBand.sumR += eR; curBand.score += ext;
+                    if (ext > curBand.maxReach) curBand.maxReach = ext;
+                    gapRun = 0;
+                } else if (curBand) {
+                    gapRun++;
+                    if (gapRun > 2) { armBands.push(curBand); curBand = null; gapRun = 0; }
                 }
             }
-            const rawSpindleY = lCnt > 10 ? Math.round(sumY / lCnt) : Math.round(ch * 0.36);
-            const spindleY = Math.max(Math.floor(ch * 0.14), Math.min(Math.floor(ch * 0.66), rawSpindleY));
-            if (leverBotY <= leverTopY) {
-                leverTopY = Math.max(0, spindleY - Math.round(plateHalfW * 0.38));
-                leverBotY = Math.min(ch - 1, spindleY + Math.round(plateHalfW * 0.38));
-            }
-            const leverHalfH = Math.max(5, Math.round((leverBotY - leverTopY) / 2));
+            if (curBand) armBands.push(curBand);
 
-            let armMinY = ch, armMaxY = 0;
-            const armX0 = detectedDir === 1 ? Math.min(cw - 1, plateR + 4) : 0;
-            const armX1 = detectedDir === 1 ? cw - 1 : Math.max(0, plateL - 4);
-            for (let x = armX0; x <= armX1; x++) {
-                for (let y = 0; y < ch; y++) {
-                    if (d[(y * cw + x) * 4 + 3] > 80) {
-                        if (y < armMinY) armMinY = y;
-                        if (y > armMaxY) armMaxY = y;
-                    }
+            let bestArm = null;
+            armBands.forEach(b => { if (!bestArm || b.score > bestArm.score) bestArm = b; });
+
+            let detectedDir = 1, armMinY = Math.floor(ch * 0.28), armMaxY = Math.ceil(ch * 0.44), maxArmReach = plateHalfW * 2;
+            if (bestArm) {
+                detectedDir = bestArm.sumR > bestArm.sumL ? 1 : -1;
+                armMinY = bestArm.y0;
+                armMaxY = bestArm.y1;
+                maxArmReach = bestArm.maxReach;
+            } else {
+                detectedDir = ((cw - 1) - plateCenterX) > plateCenterX ? 1 : -1;
+            }
+
+            // 3. Measure EXACT vertical height of the lever right as it exits the plate (3..20px outside bevel)
+            const probeNear = 3, probeFar = Math.max(10, Math.min(22, Math.floor(maxArmReach * 0.20)));
+            const rx0 = detectedDir === 1 ? Math.min(cw - 1, plateR + probeNear) : Math.max(0, plateL - probeFar);
+            const rx1 = detectedDir === 1 ? Math.min(cw - 1, plateR + probeFar)  : Math.max(0, plateL - probeNear);
+            let runStart = -1, bestRun0 = -1, bestRun1 = -1;
+            const probePad = Math.max(8, Math.round(ch * 0.05));
+            for (let y = Math.max(0, armMinY - probePad); y <= Math.min(ch - 1, armMaxY + probePad); y++) {
+                let hit = false;
+                for (let x = rx0; x <= rx1; x++) {
+                    if (d[(y * cw + x) * 4 + 3] > 90) { hit = true; break; }
+                }
+                if (hit) {
+                    if (runStart === -1) runStart = y;
+                    if (y - runStart >= bestRun1 - bestRun0) { bestRun0 = runStart; bestRun1 = y; }
+                } else {
+                    runStart = -1;
                 }
             }
-            if (armMaxY <= armMinY) { armMinY = leverTopY; armMaxY = leverBotY; }
 
-            // Sample metal tones & clean shadow-free reference row per column on the backplate
+            const armEdgeTopY = bestRun0 >= 0 ? bestRun0 : armMinY;
+            const armEdgeBotY = bestRun1 >= 0 ? bestRun1 : armMaxY;
+            const spindleY = Math.max(Math.floor(ch * 0.14), Math.min(Math.floor(ch * 0.66), Math.round((armEdgeTopY + armEdgeBotY) / 2)));
+            const leverHalfH = Math.max(5, Math.min(Math.round(plateHalfW * 0.85), Math.round(ch * 0.12), Math.round((armEdgeBotY - armEdgeTopY) / 2)));
+            const leverBotY = Math.min(ch - 1, spindleY + leverHalfH);
+            const hubRadius = Math.min(Math.round(plateHalfW * 0.68), Math.round(leverHalfH * 1.02));
+
+            let keyholeGuardY = Math.min(ch - 2, plateBotY - Math.round(plateSpan * 0.18));
+            for (let y = Math.min(ch - 2, armEdgeBotY + 4); y <= keyholeGuardY; y++) {
+                if (d[(y * cw + plateCenterX) * 4 + 3] < 100 && rowL[y] >= 0 && rowL[y] < plateCenterX - 3 && rowR[y] > plateCenterX + 3) {
+                    keyholeGuardY = Math.max(leverBotY + 3, y - 6);
+                    break;
+                }
+            }
+
+            const headRise = Math.min(Math.round(leverHalfH * 1.65), Math.round(plateHalfW * 1.02), Math.round(ch * 0.115));
+            const headScanTop = Math.max(plateTopY + Math.round(plateSpan * 0.15), spindleY - headRise);
+            const headScanBot = Math.min(keyholeGuardY, spindleY + headRise);
+
+            // Sample overall metal tones
             let pR = 0, pG = 0, pB = 0, pCnt = 0, lR = 0, lG = 0, lB = 0, levCnt = 0;
             for (let y = 0; y < ch; y++) {
                 for (let x = 0; x < cw; x++) {
                     const i = (y * cw + x) * 4;
                     if (d[i + 3] < 120) continue;
                     const lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-                    if (x >= plateL + 2 && x <= plateR - 2 && lum > 35 && lum < 230) {
+                    if (x >= plateL + bevelMargin && x <= plateR - bevelMargin && lum > 35 && lum < 230) {
                         pR += d[i]; pG += d[i + 1]; pB += d[i + 2]; pCnt++;
                     } else if ((detectedDir === -1 && x < plateL - 2) || (detectedDir === 1 && x > plateR + 2)) {
                         lR += d[i]; lG += d[i + 1]; lB += d[i + 2]; levCnt++;
@@ -947,34 +1186,439 @@
             const toHex = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
             const leverHex = levCnt ? '#' + toHex(lR / levCnt) + toHex(lG / levCnt) + toHex(lB / levCnt) : '#' + toHex(avgPR) + toHex(avgPG) + toHex(avgPB);
 
-            // Build a shadow-free clean brushed metal reference color for each vertical column x of the backplate
-            const colRefR = new Float32Array(cw);
-            const colRefG = new Float32Array(cw);
-            const colRefB = new Float32Array(cw);
-            const shadowTopY = Math.max(plateTopY + 4, leverTopY - Math.round(leverHalfH * 1.45));
-            const shadowBotY = Math.min(plateBotY - 4, leverBotY + Math.round(leverHalfH * 0.95));
+            // 4. Auto-detect symmetrical ornate / carved decorative borders on the left & right sides of the backplate
+            const shadowTopY = Math.max(plateTopY + 5, headScanTop - Math.round(leverHalfH * 0.45));
+            const shadowBotY = Math.min(keyholeGuardY, headScanBot + Math.round(leverHalfH * 0.90));
+            const lumAt = (x, y) => {
+                const idx = (y * cw + x) * 4;
+                return 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+            };
 
-            for (let x = 0; x < cw; x++) {
-                let sR = 0, sG = 0, sB = 0, sN = 0;
-                const yBands = [
-                    [Math.round(plateTopY + plateSpan * 0.16), Math.max(plateTopY + 6, shadowTopY - 4)],
-                    [Math.min(plateBotY - 6, shadowBotY + 4), Math.round(plateTopY + plateSpan * 0.54)]
-                ];
-                yBands.forEach(([yA, yB]) => {
+            const safeZones = [
+                [Math.round(plateTopY + plateSpan * 0.15), Math.max(plateTopY + 8, shadowTopY - 3)],
+                [Math.min(plateBotY - 10, headScanBot + 10), Math.round(plateBotY - plateSpan * 0.13)]
+            ];
+
+            // Measure flat center plate color & texture baseline (excluding keyhole cutouts)
+            let cR = 0, cG = 0, cB = 0, cN = 0, cVG = 0, cHG = 0;
+            const cSpan = Math.max(4, Math.round(plateHalfW * 0.36));
+            for (let x = plateCenterX - cSpan; x <= plateCenterX + cSpan; x++) {
+                safeZones.forEach(([yA, yB]) => {
                     for (let y = yA; y <= yB; y += 2) {
+                        if (y < 1 || y >= ch - 1 || x < 1 || x >= cw - 1) continue;
                         const i = (y * cw + x) * 4;
-                        if (d[i + 3] < 160) continue;
-                        const lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-                        // Ignore dark drop-shadows & screw holes when sampling clean brushed metal
-                        if (plateLum > 65 && lum < plateLum * 0.68) continue;
-                        sR += d[i]; sG += d[i + 1]; sB += d[i + 2]; sN++;
+                        if (d[i + 3] < 170) continue;
+                        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                        if (plateLum > 70 && lum < plateLum * 0.62) continue;
+                        cR += d[i]; cG += d[i + 1]; cB += d[i + 2];
+                        cVG += Math.abs(lumAt(x, y + 1) - lumAt(x, y - 1));
+                        cHG += Math.abs(lumAt(x + 1, y) - lumAt(x - 1, y));
+                        cN++;
                     }
                 });
-                if (sN > 0) { colRefR[x] = sR / sN; colRefG[x] = sG / sN; colRefB[x] = sB / sN; }
-                else { colRefR[x] = avgPR; colRefG[x] = avgPG; colRefB[x] = avgPB; }
+            }
+            const midR = cN ? cR / cN : avgPR, midG = cN ? cG / cN : avgPG, midB = cN ? cB / cN : avgPB;
+            const centerVGrad = cN ? cVG / cN : 3;
+            const centerHGrad = cN ? cHG / cN : 3;
+
+            const colVGrad = new Float32Array(cw);
+            const colHGrad = new Float32Array(cw);
+            const colDiffCenter = new Float32Array(cw);
+            let cDiffSum = 0, cDiffN = 0;
+
+            for (let x = plateL; x <= plateR; x++) {
+                let vg = 0, hg = 0, df = 0, n = 0;
+                safeZones.forEach(([yA, yB]) => {
+                    for (let y = yA; y <= yB; y += 2) {
+                        if (y < 1 || y >= ch - 1 || x < 1 || x >= cw - 1) continue;
+                        const i = (y * cw + x) * 4;
+                        if (d[i + 3] < 160) continue;
+                        vg += Math.abs(lumAt(x, y + 1) - lumAt(x, y - 1));
+                        hg += Math.abs(lumAt(x + 1, y) - lumAt(x - 1, y));
+                        df += Math.hypot(d[i] - midR, d[i + 1] - midG, d[i + 2] - midB);
+                        n++;
+                    }
+                });
+                if (n > 0) {
+                    colVGrad[x] = vg / n;
+                    colHGrad[x] = hg / n;
+                    colDiffCenter[x] = df / n;
+                    if (Math.abs(x - plateCenterX) <= cSpan) { cDiffSum += colDiffCenter[x]; cDiffN++; }
+                }
+            }
+            const centerDiff = cDiffN ? (cDiffSum / cDiffN) : 6;
+            const maxBorderScan = Math.max(bevelMargin, Math.round(plateHalfW * 0.56));
+            const isBorderLike = (x) =>
+                colVGrad[x] > centerVGrad * 2.3 + 6.5 ||
+                colHGrad[x] > centerHGrad * 2.5 + 9.0 ||
+                colDiffCenter[x] > Math.max(28, centerDiff * 2.4 + 17);
+
+            let leftBorderW = bevelMargin, rightBorderW = bevelMargin;
+            let lGap = 0, rGap = 0;
+            for (let k = bevelMargin; k <= maxBorderScan; k++) {
+                if (isBorderLike(plateL + k)) { leftBorderW = k + 1; lGap = 0; }
+                else { lGap++; if (lGap > 2) break; }
+            }
+            for (let k = bevelMargin; k <= maxBorderScan; k++) {
+                if (isBorderLike(plateR - k)) { rightBorderW = k + 1; rGap = 0; }
+                else { rGap++; if (rGap > 2) break; }
+            }
+            // Ornate borders frame BOTH sides of the plate symmetrically
+            const hasOrnateBorder = Math.min(leftBorderW, rightBorderW) >= bevelMargin + 4;
+            const protectLeftW  = hasOrnateBorder ? Math.min(maxBorderScan, Math.max(bevelMargin, leftBorderW + 1)) : bevelMargin;
+            const protectRightW = hasOrnateBorder ? Math.min(maxBorderScan, Math.max(bevelMargin, rightBorderW + 1)) : bevelMargin;
+
+            // Build top & bottom clean plate references per column (preserves vertical lighting gradient)
+            const topRefR = new Float32Array(cw), topRefG = new Float32Array(cw), topRefB = new Float32Array(cw), topOk = new Uint8Array(cw);
+            const botRefR = new Float32Array(cw), botRefG = new Float32Array(cw), botRefB = new Float32Array(cw), botOk = new Uint8Array(cw);
+
+            const sampleRowBand = (x, yA, yB) => {
+                let sR = 0, sG = 0, sB = 0, sN = 0;
+                const lo = Math.max(plateTopY + 2, Math.min(yA, yB));
+                const hi = Math.min(plateBotY - 2, Math.max(yA, yB));
+                for (let y = lo; y <= hi; y++) {
+                    const i = (y * cw + x) * 4;
+                    if (d[i + 3] < 160) continue;
+                    const lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+                    if (x > plateL + protectLeftW && x < plateR - protectRightW && plateLum > 65 && (lum < plateLum * 0.72 || lum > plateLum * 1.30)) continue;
+                    sR += d[i]; sG += d[i + 1]; sB += d[i + 2]; sN++;
+                }
+                return sN > 0 ? [sR / sN, sG / sN, sB / sN] : null;
+            };
+
+            const topBandHi = Math.max(plateTopY + 8, shadowTopY - 3);
+            const topBandLo = Math.max(plateTopY + 6, topBandHi - 14);
+            const botBandLo = Math.min(keyholeGuardY - 2, shadowBotY + 3);
+            const botBandHi = Math.min(keyholeGuardY, botBandLo + 14);
+
+            for (let x = plateL; x <= plateR; x++) {
+                const tS = sampleRowBand(x, topBandLo, topBandHi);
+                const bS = sampleRowBand(x, botBandLo, botBandHi);
+                if (tS) { topRefR[x] = tS[0]; topRefG[x] = tS[1]; topRefB[x] = tS[2]; topOk[x] = 1; }
+                if (bS) { botRefR[x] = bS[0]; botRefG[x] = bS[1]; botRefB[x] = bS[2]; botOk[x] = 1; }
+                if (tS && !bS) { botRefR[x] = tS[0]; botRefG[x] = tS[1]; botRefB[x] = tS[2]; botOk[x] = 1; }
+                if (bS && !tS) { topRefR[x] = bS[0]; topRefG[x] = bS[1]; topRefB[x] = bS[2]; topOk[x] = 1; }
+            }
+            for (let x = 0; x < cw; x++) {
+                if (!topOk[x]) { topRefR[x] = midR; topRefG[x] = midG; topRefB[x] = midB; }
+                if (!botOk[x]) { botRefR[x] = midR; botRefG[x] = midG; botRefB[x] = midB; }
             }
 
-            // 4. Build canvases: cleanFullC (uncut rest), plateC (shadow-free backplate), leverC (smooth front), leverRimC (contracted backing)
+            const getPlateInterp = (x, y) => {
+                const denom = Math.max(1, botBandLo - topBandHi);
+                const t = Math.max(0, Math.min(1, (y - topBandHi) / denom));
+                return [
+                    topRefR[x] * (1 - t) + botRefR[x] * t,
+                    topRefG[x] * (1 - t) + botRefG[x] * t,
+                    topRefB[x] * (1 - t) + botRefB[x] * t
+                ];
+            };
+
+            let stdSum = 0, stdN = 0;
+            for (let x = plateL + protectLeftW; x <= plateR - protectRightW; x += 2) {
+                for (let y = topBandLo; y <= topBandHi; y += 2) {
+                    const i = (y * cw + x) * 4;
+                    if (d[i + 3] < 170) continue;
+                    stdSum += Math.hypot(d[i] - topRefR[x], d[i + 1] - topRefG[x], d[i + 2] - topRefB[x]);
+                    stdN++;
+                }
+            }
+            const plateColorStd = stdN > 0 ? (stdSum / stdN) : 5;
+            const headThresh = Math.max(16, Math.min(40, plateColorStd * 2.6 + 11));
+            const edgeBarrier = Math.max(20, centerVGrad * 3.2 + 13);
+
+            // 5. Background-Seeded Barrier Flood-Fill inside the Safe Inner Field (hugs exact round OR sculpted heads!)
+            const boxL = detectedDir === -1 ? (plateL + protectLeftW) : (hasOrnateBorder ? (plateL + protectLeftW) : (plateL + 1));
+            const boxR = detectedDir === -1 ? (hasOrnateBorder ? (plateR - protectRightW) : (plateR - 1)) : (plateR - protectRightW);
+            const boxT = headScanTop;
+            const boxB = headScanBot;
+            const bw = Math.max(1, boxR - boxL + 1);
+            const bh = Math.max(1, boxB - boxT + 1);
+
+            const barrier = new Uint8Array(bw * bh);
+            const strongEdge = new Uint8Array(bw * bh);
+
+            for (let by = 0; by < bh; by++) {
+                const y = boxT + by;
+                for (let bx = 0; bx < bw; bx++) {
+                    const x = boxL + bx;
+                    const i = (y * cw + x) * 4;
+                    if (d[i + 3] < 110) continue;
+                    const r = d[i], g = d[i + 1], b = d[i + 2];
+                    const [rr, rg, rb] = getPlateInterp(x, y);
+                    const diff = Math.hypot(r - rr, g - rg, b - rb);
+
+                    let grad = 0;
+                    if (x > 0 && x < cw - 1 && y > 0 && y < ch - 1) {
+                        grad = Math.abs(lumAt(x + 1, y) - lumAt(x - 1, y)) + Math.abs(lumAt(x, y + 1) - lumAt(x, y - 1));
+                    }
+                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                    const refLum = Math.max(10, 0.299 * rr + 0.587 * rg + 0.114 * rb);
+                    const ratio = lum / refLum;
+                    const chromaDiff = Math.hypot(r - rr * ratio, g - rg * ratio, b - rb * ratio);
+
+                    // Reject soft uniform cast shadows on lighter/mid plates while keeping real dark handles & crisp edges
+                    const isSoftShadow = refLum > 58 && ratio < 0.96 && chromaDiff < 14 && grad < 22;
+                    const isOuterSoftShadow = refLum > 58 && (y > armEdgeBotY + 3 || y < armEdgeTopY - 3) && ratio < 0.94 && chromaDiff < 18 && grad < 30;
+
+                    if (!isSoftShadow && !isOuterSoftShadow && (diff >= headThresh || grad >= edgeBarrier)) {
+                        barrier[by * bw + bx] = 1;
+                    }
+                    if (grad >= edgeBarrier * 1.15) {
+                        strongEdge[by * bw + bx] = 1;
+                    }
+                }
+            }
+
+            // Seal 1px specular micro-gaps along crisp rims so background flood-fill never leaks into the head interior
+            const sealed = new Uint8Array(barrier);
+            for (let by = 1; by < bh - 1; by++) {
+                for (let bx = 1; bx < bw - 1; bx++) {
+                    if (!strongEdge[by * bw + bx]) continue;
+                    const idx = by * bw + bx;
+                    sealed[idx] = 1;
+                    sealed[idx - 1] = 1; sealed[idx + 1] = 1;
+                    sealed[idx - bw] = 1; sealed[idx + bw] = 1;
+                }
+            }
+
+            // Anchor core lever neck & spindle center so monochrome low-contrast handles never erode
+            const entryBoxX = detectedDir === -1 ? 0 : (bw - 1);
+            const farBoxX   = detectedDir === -1 ? (bw - 1) : 0;
+            const centerBx  = Math.max(0, Math.min(bw - 1, plateCenterX - boxL));
+            const minNeckX  = Math.min(entryBoxX, centerBx);
+            const maxNeckX  = Math.max(entryBoxX, centerBx);
+            const neckY0 = Math.max(0, (armEdgeTopY + 2) - boxT);
+            const neckY1 = Math.min(bh - 1, (armEdgeBotY - 2) - boxT);
+            for (let by = neckY0; by <= neckY1; by++) {
+                for (let bx = minNeckX; bx <= maxNeckX; bx++) sealed[by * bw + bx] = 1;
+            }
+
+            // Flood-fill BACKGROUND inward from top, bottom, far plate edge, and entry-edge corners above/below neck
+            const isBg = new Uint8Array(bw * bh);
+            const qBox = new Int32Array(bw * bh);
+            let qH = 0, qT = 0;
+            const trySeedBg = (bx, by) => {
+                if (bx < 0 || bx >= bw || by < 0 || by >= bh) return;
+                const p = by * bw + bx;
+                if (isBg[p] || sealed[p]) return;
+                isBg[p] = 1;
+                qBox[qT++] = p;
+            };
+            for (let bx = 0; bx < bw; bx++) { trySeedBg(bx, 0); trySeedBg(bx, bh - 1); }
+            for (let by = 0; by < bh; by++) {
+                trySeedBg(farBoxX, by);
+                const wy = boxT + by;
+                if (wy < armEdgeTopY - 2 || wy > armEdgeBotY + 2) trySeedBg(entryBoxX, by);
+            }
+            while (qH < qT) {
+                const p = qBox[qH++];
+                const bx = p % bw, by = (p - bx) / bw;
+                if (bx > 0)      { const n = p - 1;  if (!isBg[n] && !sealed[n]) { isBg[n] = 1; qBox[qT++] = n; } }
+                if (bx < bw - 1) { const n = p + 1;  if (!isBg[n] && !sealed[n]) { isBg[n] = 1; qBox[qT++] = n; } }
+                if (by > 0)      { const n = p - bw; if (!isBg[n] && !sealed[n]) { isBg[n] = 1; qBox[qT++] = n; } }
+                if (by < bh - 1) { const n = p + bw; if (!isBg[n] && !sealed[n]) { isBg[n] = 1; qBox[qT++] = n; } }
+            }
+
+            // Keep ONLY the single foreground component physically connected to the lever arm entry!
+            const headConn = new Uint8Array(bw * bh);
+            qH = 0; qT = 0;
+            for (let by = Math.max(0, armEdgeTopY - boxT); by <= Math.min(bh - 1, armEdgeBotY - boxT); by++) {
+                const p = by * bw + entryBoxX;
+                if (!isBg[p] && !headConn[p]) { headConn[p] = 1; qBox[qT++] = p; }
+            }
+            while (qH < qT) {
+                const p = qBox[qH++];
+                const bx = p % bw, by = (p - bx) / bw;
+                if (bx > 0)      { const n = p - 1;  if (!isBg[n] && !headConn[n]) { headConn[n] = 1; qBox[qT++] = n; } }
+                if (bx < bw - 1) { const n = p + 1;  if (!isBg[n] && !headConn[n]) { headConn[n] = 1; qBox[qT++] = n; } }
+                if (by > 0)      { const n = p - bw; if (!isBg[n] && !headConn[n]) { headConn[n] = 1; qBox[qT++] = n; } }
+                if (by < bh - 1) { const n = p + bw; if (!isBg[n] && !headConn[n]) { headConn[n] = 1; qBox[qT++] = n; } }
+            }
+
+            // Build combined rawLeverMask (outer arm + strict entry-border bridge + connected inner head)
+            const rawLever = new Uint8Array(cw * ch);
+            const safeOuterMinY = Math.max(0, Math.min(armMinY, armEdgeTopY) - 2);
+            const safeOuterMaxY = Math.min(ch - 1, Math.max(armMaxY, armEdgeBotY) + 2);
+
+            // 5a. Outer protruding arm strictly outside plateL/plateR
+            for (let y = safeOuterMinY; y <= safeOuterMaxY; y++) {
+                const xStart = detectedDir === 1 ? plateR + 1 : 0;
+                const xEnd   = detectedDir === 1 ? cw - 1 : plateL - 1;
+                for (let x = xStart; x <= xEnd; x++) {
+                    if (d[(y * cw + x) * 4 + 3] >= 24) rawLever[y * cw + x] = 1;
+                }
+            }
+
+            // 5b. Entry border bridge (ONLY the exact lever arm band crosses the left/right ornate border or bevel!)
+            const entryStartX = detectedDir === -1 ? plateL : (plateR - protectRightW);
+            const entryEndX   = detectedDir === -1 ? (plateL + protectLeftW) : plateR;
+            for (let x = entryStartX; x <= entryEndX; x++) {
+                for (let y = armEdgeTopY; y <= armEdgeBotY; y++) {
+                    if (d[(y * cw + x) * 4 + 3] >= 24) rawLever[y * cw + x] = 1;
+                }
+            }
+
+            // 5c. Connected sculpted head inside [boxL..boxR] x [boxT..boxB]
+            if (qT >= Math.max(40, leverHalfH * plateHalfW * 0.35)) {
+                for (let by = 0; by < bh; by++) {
+                    const y = boxT + by;
+                    for (let bx = 0; bx < bw; bx++) {
+                        if (!headConn[by * bw + bx]) continue;
+                        const x = boxL + bx;
+                        if (d[(y * cw + x) * 4 + 3] >= 24) rawLever[y * cw + x] = 1;
+                    }
+                }
+            } else {
+                // Monochrome fallback: smooth rounded hub strictly inside [boxL..boxR]
+                const fbR = Math.min(Math.round(plateHalfW * 0.68), Math.round(leverHalfH * 1.05), Math.abs(boxR - plateCenterX), Math.abs(plateCenterX - boxL));
+                for (let y = Math.max(boxT, spindleY - fbR); y <= Math.min(boxB, spindleY + fbR); y++) {
+                    for (let x = boxL; x <= boxR; x++) {
+                        const inNeck = (detectedDir === -1 ? x <= plateCenterX : x >= plateCenterX) && y >= armEdgeTopY && y <= armEdgeBotY;
+                        const inHub = Math.hypot(x - plateCenterX, y - spindleY) <= fbR;
+                        if ((inNeck || inHub) && d[(y * cw + x) * 4 + 3] >= 24) rawLever[y * cw + x] = 1;
+                    }
+                }
+            }
+
+            // Smooth 5-tap separable Gaussian feather strictly inside [plateL..plateR] (melts stair-steps into silky curves!)
+            const leverAlpha = new Float32Array(cw * ch);
+            for (let p = 0; p < cw * ch; p++) leverAlpha[p] = rawLever[p];
+
+            const smL = Math.max(0, plateL - 2), smR = Math.min(cw - 1, plateR + 2);
+            const smT = Math.max(0, boxT - 3),   smB = Math.min(ch - 1, boxB + 3);
+            const tmpBlur = new Float32Array(cw * ch);
+            const gK = [1, 4, 6, 4, 1];
+
+            for (let y = smT; y <= smB; y++) {
+                for (let x = smL; x <= smR; x++) {
+                    let s = 0;
+                    for (let k = -2; k <= 2; k++) {
+                        const nx = Math.max(0, Math.min(cw - 1, x + k));
+                        s += rawLever[y * cw + nx] * gK[k + 2];
+                    }
+                    tmpBlur[y * cw + x] = s / 16;
+                }
+            }
+            const leverMask = new Uint8Array(cw * ch);
+            for (let p = 0; p < cw * ch; p++) leverMask[p] = rawLever[p];
+            for (let y = smT; y <= smB; y++) {
+                for (let x = plateL; x <= plateR; x++) {
+                    let s = 0;
+                    for (let k = -2; k <= 2; k++) {
+                        const ny = Math.max(0, Math.min(ch - 1, y + k));
+                        s += tmpBlur[ny * cw + x] * gK[k + 2];
+                    }
+                    const v = s / 16;
+                    const crisp = Math.max(0, Math.min(1, (v - 0.16) / 0.68));
+                    leverAlpha[y * cw + x] = crisp;
+                    leverMask[y * cw + x] = crisp >= 0.40 ? 1 : 0;
+                }
+            }
+
+            // Build tight restore mask strictly under leverMask (NEVER touches ornate stationary borders outside arm exit!)
+            const restoreHard = new Uint8Array(cw * ch);
+            for (let y = Math.max(plateTopY + 1, boxT - 2); y <= Math.min(keyholeGuardY, boxB + 2); y++) {
+                for (let x = plateL; x <= plateR; x++) {
+                    const pos = y * cw + x;
+                    const inLeftProtect  = x < plateL + protectLeftW;
+                    const inRightProtect = x > plateR - protectRightW;
+                    if (inLeftProtect || inRightProtect) {
+                        const onEntrySide = (detectedDir === -1 && inLeftProtect) || (detectedDir === 1 && inRightProtect);
+                        if (onEntrySide && y >= armEdgeTopY - 1 && y <= armEdgeBotY + 1 && leverMask[pos]) {
+                            restoreHard[pos] = 1;
+                        } else if (!hasOrnateBorder && !onEntrySide && leverMask[pos]) {
+                            restoreHard[pos] = 1;
+                        }
+                    } else if (leverMask[pos]) {
+                        restoreHard[pos] = 1;
+                    }
+                }
+            }
+
+            // Dilate by 1px inside flat interior + 3px smooth feather edge (strictly inside non-border zone)
+            const restoreAlpha = new Float32Array(cw * ch);
+            const fRad = 3;
+            for (let y = Math.max(plateTopY + 1, boxT - fRad - 2); y <= Math.min(keyholeGuardY, boxB + fRad + 2); y++) {
+                for (let x = plateL; x <= plateR; x++) {
+                    const pos = y * cw + x;
+                    if (restoreHard[pos]) { restoreAlpha[pos] = 1; continue; }
+                    if (x < plateL + protectLeftW || x > plateR - protectRightW) continue;
+                    let minDistSq = (fRad + 1) * (fRad + 1);
+                    for (let dy = -fRad; dy <= fRad; dy++) {
+                        const ny = y + dy; if (ny < 0 || ny >= ch) continue;
+                        for (let dx = -fRad; dx <= fRad; dx++) {
+                            const nx = x + dx; if (nx < plateL || nx > plateR) continue;
+                            if (restoreHard[ny * cw + nx]) {
+                                const dsq = dx * dx + dy * dy;
+                                if (dsq < minDistSq) minDistSq = dsq;
+                            }
+                        }
+                    }
+                    if (minDistSq <= fRad * fRad) {
+                        const dist = Math.sqrt(minDistSq);
+                        restoreAlpha[pos] = dist <= 1.2 ? 1 : Math.max(0, 1 - (dist - 1.2) / (fRad - 0.8));
+                    }
+                }
+            }
+
+            // Sample immediate neighbor patina above & below the lever per column + smooth flat interior horizontally
+            const locY0 = new Int32Array(cw).fill(-1);
+            const locY1 = new Int32Array(cw).fill(-1);
+            const locTopR = new Float32Array(cw), locTopG = new Float32Array(cw), locTopB = new Float32Array(cw);
+            const locBotR = new Float32Array(cw), locBotG = new Float32Array(cw), locBotB = new Float32Array(cw);
+
+            for (let x = plateL; x <= plateR; x++) {
+                let y0 = -1, y1 = -1;
+                for (let y = Math.max(plateTopY + 1, boxT - fRad - 2); y <= Math.min(keyholeGuardY, boxB + fRad + 2); y++) {
+                    if (restoreAlpha[y * cw + x] > 0) {
+                        if (y0 === -1) y0 = y;
+                        y1 = y;
+                    }
+                }
+                if (y0 === -1) continue;
+                locY0[x] = y0; locY1[x] = y1;
+
+                const sampleNear = (startY, endY) => {
+                    let sR = 0, sG = 0, sB = 0, n = 0;
+                    const lo = Math.max(plateTopY + 2, Math.min(startY, endY));
+                    const hi = Math.min(keyholeGuardY, Math.max(startY, endY));
+                    for (let y = lo; y <= hi; y++) {
+                        const p = y * cw + x, idx = p * 4;
+                        if (restoreAlpha[p] > 0.1 || d[idx + 3] < 150) continue;
+                        sR += d[idx]; sG += d[idx + 1]; sB += d[idx + 2]; n++;
+                    }
+                    return n > 0 ? [sR / n, sG / n, sB / n] : null;
+                };
+
+                const tNear = sampleNear(y0 - 12, y0 - 2);
+                const bNear = sampleNear(y1 + 2, y1 + 12);
+                const fbT = getPlateInterp(x, y0), fbB = getPlateInterp(x, y1);
+                const useT = tNear || bNear || fbT;
+                const useB = bNear || tNear || fbB;
+                locTopR[x] = useT[0]; locTopG[x] = useT[1]; locTopB[x] = useT[2];
+                locBotR[x] = useB[0]; locBotG[x] = useB[1]; locBotB[x] = useB[2];
+            }
+
+            const smTopR = new Float32Array(locTopR), smTopG = new Float32Array(locTopG), smTopB = new Float32Array(locTopB);
+            const smBotR = new Float32Array(locBotR), smBotG = new Float32Array(locBotG), smBotB = new Float32Array(locBotB);
+            for (let x = plateL + protectLeftW; x <= plateR - protectRightW; x++) {
+                if (locY0[x] === -1) continue;
+                let tR = 0, tG = 0, tB = 0, bR = 0, bG = 0, bB = 0, n = 0;
+                for (let dx = -2; dx <= 2; dx++) {
+                    const nx = x + dx;
+                    if (nx < plateL + protectLeftW || nx > plateR - protectRightW || locY0[nx] === -1) continue;
+                    tR += locTopR[nx]; tG += locTopG[nx]; tB += locTopB[nx];
+                    bR += locBotR[nx]; bG += locBotG[nx]; bB += locBotB[nx];
+                    n++;
+                }
+                if (n > 0) {
+                    smTopR[x] = tR / n; smTopG[x] = tG / n; smTopB[x] = tB / n;
+                    smBotR[x] = bR / n; smBotG[x] = bG / n; smBotB[x] = bB / n;
+                }
+            }
+
+            // 6. Build cleanFullC (uncut rest), plateC (spotless plate + locked ornate borders), leverC, leverRimC
             const cleanFullC = document.createElement('canvas'); cleanFullC.width = cw; cleanFullC.height = ch;
             const plateC     = document.createElement('canvas'); plateC.width = cw; plateC.height = ch;
             const leverC     = document.createElement('canvas'); leverC.width = cw; leverC.height = ch;
@@ -983,11 +1627,9 @@
             const fImg = fCtx.createImageData(cw, ch), pImg = pCtx.createImageData(cw, ch), lImg = lCtx.createImageData(cw, ch), rImg = rCtx.createImageData(cw, ch);
             const fd = fImg.data, pd = pImg.data, ld = lImg.data, rd = rImg.data;
 
-            const hubRadius = Math.min(Math.round(plateHalfW * 0.68), Math.round(leverHalfH * 1.02));
-
             for (let y = 0; y < ch; y++) {
                 for (let x = 0; x < cw; x++) {
-                    const i = (y * cw + x) * 4;
+                    const pos = y * cw + x, i = pos * 4;
                     if (d[i + 3] < 24) continue;
 
                     let cr = d[i], cg = d[i + 1], cb = d[i + 2], ca = d[i + 3];
@@ -997,55 +1639,42 @@
                         cr = Math.round(avgPR * 0.76); cg = Math.round(avgPG * 0.76); cb = Math.round(avgPB * 0.76); ca = 255;
                     }
 
-                    // Uncut rest photo (zero seams)
                     fd[i] = cr; fd[i + 1] = cg; fd[i + 2] = cb; fd[i + 3] = ca;
 
-                    const isOuterArm = (y >= armMinY - 2 && y <= armMaxY + 2)
-                        && (detectedDir === 1 ? (x > plateR + 1) : (x < plateL - 1));
-                    const inBarX = detectedDir === 1
-                        ? (x >= plateCenterX && x <= plateR + 2)
-                        : (x >= plateL - 2 && x <= plateCenterX);
-                    const isInnerBar = inBarX && y >= leverTopY && y <= leverBotY;
-                    const distHub = Math.hypot(x - plateCenterX, y - spindleY);
-                    const isSpindleCap = distHub <= hubRadius;
-
-                    if (isOuterArm || isInnerBar || isSpindleCap) {
-                        // Feather outer 2px of spindle circle so hub blends smoothly without jagged arc pixels
-                        let levA = ca;
-                        if (!isOuterArm && !isInnerBar && distHub > hubRadius - 2) {
-                            levA = Math.round(ca * Math.max(0, (hubRadius - distHub) / 2));
-                        }
-                        ld[i] = cr; ld[i + 1] = cg; ld[i + 2] = cb; ld[i + 3] = levA;
+                    const la = leverAlpha[pos];
+                    if (la > 0.02) {
+                        ld[i] = cr; ld[i + 1] = cg; ld[i + 2] = cb; ld[i + 3] = Math.round(ca * la);
                     }
 
-                    // Clean backplate: replace BOTH lever overlap and dark drop-shadow above/below lever with clean column brushed metal
-                    if (!isOuterArm) {
-                        const lum = 0.3 * cr + 0.59 * cg + 0.11 * cb;
-                        const inShadowPatch = x > plateL + 3 && x < plateR - 3 && y >= shadowTopY && y <= shadowBotY;
-                        const isDarkShadow = inShadowPatch && plateLum > 65 && lum < plateLum * 0.76;
+                    if ((y >= safeOuterMinY && y <= safeOuterMaxY) && (x < plateL || x > plateR)) continue;
+                    if (la > 0.05 && (x < plateL || x > plateR)) continue;
 
-                        if (isInnerBar || isSpindleCap || isDarkShadow) {
-                            pd[i] = Math.round(colRefR[x]);
-                            pd[i + 1] = Math.round(colRefG[x]);
-                            pd[i + 2] = Math.round(colRefB[x]);
-                            pd[i + 3] = 255;
-                        } else {
-                            pd[i] = cr; pd[i + 1] = cg; pd[i + 2] = cb; pd[i + 3] = ca;
-                        }
+                    const ra = restoreAlpha[pos];
+                    if (ra > 0 && locY0[x] !== -1) {
+                        const t = Math.max(0, Math.min(1, (y - locY0[x]) / Math.max(1, locY1[x] - locY0[x])));
+                        const ir = smTopR[x] * (1 - t) + smBotR[x] * t;
+                        const ig = smTopG[x] * (1 - t) + smBotG[x] * t;
+                        const ib = smTopB[x] * (1 - t) + smBotB[x] * t;
+                        pd[i]     = Math.round(cr * (1 - ra) + ir * ra);
+                        pd[i + 1] = Math.round(cg * (1 - ra) + ig * ra);
+                        pd[i + 2] = Math.round(cb * (1 - ra) + ib * ra);
+                        pd[i + 3] = (x <= plateL + 1 || x >= plateR - 1) ? ca : Math.max(ca, Math.round(255 * ra));
+                    } else {
+                        pd[i] = cr; pd[i + 1] = cg; pd[i + 2] = cb; pd[i + 3] = ca;
                     }
                 }
             }
 
-            // Build 2px-contracted leverRimC so backing thickness layers NEVER poke out as jagged sawtooth teeth!
+            // Contracted backing mask prevents jagged sawtooth teeth on tilted lever edges
             for (let y = 2; y < ch - 2; y++) {
                 for (let x = 2; x < cw - 2; x++) {
                     const i = (y * cw + x) * 4;
-                    if (ld[i + 3] < 200) continue;
+                    if (ld[i + 3] < 210) continue;
                     const solidCore =
-                        ld[((y - 2) * cw + x) * 4 + 3] > 200 &&
-                        ld[((y + 2) * cw + x) * 4 + 3] > 200 &&
-                        ld[(y * cw + (x - 1)) * 4 + 3] > 200 &&
-                        ld[(y * cw + (x + 1)) * 4 + 3] > 200;
+                        ld[((y - 2) * cw + x) * 4 + 3] > 210 &&
+                        ld[((y + 2) * cw + x) * 4 + 3] > 210 &&
+                        ld[(y * cw + (x - 1)) * 4 + 3] > 210 &&
+                        ld[(y * cw + (x + 1)) * 4 + 3] > 210;
                     if (solidCore) {
                         rd[i] = ld[i]; rd[i + 1] = ld[i + 1]; rd[i + 2] = ld[i + 2]; rd[i + 3] = 255;
                     }
@@ -1057,89 +1686,120 @@
             lCtx.putImageData(lImg, 0, 0);
             rCtx.putImageData(rImg, 0, 0);
 
-            // 5. Auto-detect vertical keyhole position & diameter (always horizontally centered on backplate!)
-            const kMinY = Math.max(leverBotY + Math.round(plateHalfW * 0.30), spindleY + hubRadius + 6);
-            const kMaxY = Math.min(ch - 3, Math.round(plateTopY + plateSpan * 0.83));
-            const kMinX = Math.max(1, Math.round(plateCenterX - plateHalfW * 0.52));
-            const kMaxX = Math.min(cw - 2, Math.round(plateCenterX + plateHalfW * 0.52));
+            // 7. 2-Pass Keyhole Detector (locks onto transparent cutout first, then solid-photo fallback)
+            const kMinY = Math.max(1, leverBotY + 4);
+            const kMaxY = Math.min(ch - 2, Math.round(plateTopY + plateSpan * 0.85));
+            const kMinX = Math.max(1, Math.round(plateCenterX - plateHalfW * 0.54));
+            const kMaxX = Math.min(cw - 2, Math.round(plateCenterX + plateHalfW * 0.54));
 
-            const rowCnt = new Int32Array(ch);
-            const rowCore = new Float32Array(ch);
-            const rowMinX = new Int32Array(ch).fill(cw);
-            const rowMaxX = new Int32Array(ch).fill(-1);
+            const cutCnt = new Int32Array(ch);
+            const cutMinX = new Int32Array(ch).fill(cw);
+            const cutMaxX = new Int32Array(ch).fill(-1);
 
             for (let y = kMinY; y <= kMaxY; y++) {
                 let opL = cw, opR = -1;
                 for (let x = Math.max(0, plateL); x <= Math.min(cw - 1, plateR); x++) {
-                    if (d[(y * cw + x) * 4 + 3] >= 100) { if (x < opL) opL = x; opR = x; }
+                    if (d[(y * cw + x) * 4 + 3] >= 110) { if (x < opL) opL = x; opR = x; }
                 }
-                if (opR - opL < 6) continue;
-                for (let x = kMinX; x <= kMaxX; x++) {
-                    const i = (y * cw + x) * 4, a = d[i + 3];
-                    let wgt = 0;
-                    if (a < 100) {
-                        if (x > opL + 2 && x < opR - 2) wgt = 3.2;
-                    } else {
+                if (opR - opL < 8) continue;
+                for (let x = Math.max(kMinX, opL + 3); x <= Math.min(kMaxX, opR - 3); x++) {
+                    if (d[(y * cw + x) * 4 + 3] < 110) {
+                        cutCnt[y]++;
+                        if (x < cutMinX[y]) cutMinX[y] = x;
+                        if (x > cutMaxX[y]) cutMaxX[y] = x;
+                    }
+                }
+            }
+
+            let cutBand = null, bestCutArea = 0, cS = -1, cE = -1, cArea = 0, cGap = 0;
+            const minCutH = Math.max(10, Math.round(plateHalfW * 0.36));
+            const finishCut = () => {
+                if (cS >= 0 && (cE - cS + 1) >= minCutH && cArea > bestCutArea) {
+                    bestCutArea = cArea; cutBand = { y0: cS, y1: cE };
+                }
+                cS = -1; cE = -1; cArea = 0; cGap = 0;
+            };
+            for (let y = kMinY; y <= kMaxY; y++) {
+                if (cutCnt[y] >= 2) { if (cS < 0) cS = y; cE = y; cArea += cutCnt[y]; cGap = 0; }
+                else if (cS >= 0) { cGap++; if (cGap > 1) finishCut(); }
+            }
+            finishCut();
+
+            let cylX = plateCenterX;
+            let cylY = Math.min(kMaxY, Math.round(spindleY + plateSpan * 0.24));
+            let cylDiamPx = Math.round(plateHalfW * 0.90);
+            let cylHeightPx = 0;
+
+            if (cutBand) {
+                const bandH = cutBand.y1 - cutBand.y0 + 1;
+                const upperEnd = Math.min(cutBand.y1, cutBand.y0 + Math.round(bandH * 0.54));
+                let maxW = 0, sumX = 0, sumN = 0;
+                for (let y = cutBand.y0; y <= upperEnd; y++) {
+                    if (cutCnt[y] < 2) continue;
+                    const sw = cutMaxX[y] - cutMinX[y] + 1;
+                    if (sw > maxW) maxW = sw;
+                    sumX += ((cutMinX[y] + cutMaxX[y]) * 0.5) * cutCnt[y];
+                    sumN += cutCnt[y];
+                }
+                if (sumN > 0) {
+                    const rawX = sumX / sumN;
+                    cylX = Math.round(Math.max(plateCenterX - plateHalfW * 0.16, Math.min(plateCenterX + plateHalfW * 0.16, rawX)));
+                }
+                if (maxW >= 6) cylDiamPx = maxW;
+                if (bandH > maxW * 1.18) {
+                    cylY = Math.round(cutBand.y0 + bandH * 0.30);
+                    cylHeightPx = bandH;
+                } else {
+                    cylY = Math.round((cutBand.y0 + cutBand.y1) / 2);
+                }
+            } else {
+                const fbMinY = Math.max(1, Math.max(leverBotY + Math.round(plateHalfW * 0.25), spindleY + hubRadius + 5));
+                const rowCnt = new Int32Array(ch), rowCore = new Float32Array(ch);
+                const rowMinX = new Int32Array(ch).fill(cw), rowMaxX = new Int32Array(ch).fill(-1);
+                for (let y = fbMinY; y <= kMaxY; y++) {
+                    for (let x = kMinX; x <= kMaxX; x++) {
+                        const i = (y * cw + x) * 4;
+                        if (d[i + 3] < 100) continue;
                         const lum = 0.30 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
                         const lL = 0.30 * d[i - 4] + 0.59 * d[i - 3] + 0.11 * d[i - 2];
                         const lR = 0.30 * d[i + 4] + 0.59 * d[i + 5] + 0.11 * d[i + 6];
                         const lU = 0.30 * d[i - cw * 4] + 0.59 * d[i - cw * 4 + 1] + 0.11 * d[i - cw * 4 + 2];
                         const lD = 0.30 * d[i + cw * 4] + 0.59 * d[i + cw * 4 + 1] + 0.11 * d[i + cw * 4 + 2];
                         const grad = Math.abs(lR - lL) + Math.abs(lD - lU);
+                        let wgt = 0;
                         if (plateLum >= 72) {
-                            if (lum < plateLum - 52) wgt = 3.5;
-                            else if (lum < plateLum - 28 && grad > 18) wgt = 1.6;
+                            if (lum < plateLum - 56) wgt = 3.5;
+                            else if (lum < plateLum - 32 && grad > 22) wgt = 1.6;
                         } else {
                             if (lum > plateLum + 32) wgt = 3.0;
                             else if (grad > 24) wgt = 1.5;
                         }
+                        if (wgt > 0) {
+                            rowCnt[y]++; rowCore[y] += wgt;
+                            if (x < rowMinX[y]) rowMinX[y] = x;
+                            if (x > rowMaxX[y]) rowMaxX[y] = x;
+                        }
                     }
-                    if (wgt > 0) {
-                        rowCnt[y]++; rowCore[y] += wgt;
-                        if (x < rowMinX[y]) rowMinX[y] = x;
-                        if (x > rowMaxX[y]) rowMaxX[y] = x;
+                }
+                let bestBand = null, bestScore = 0, curS = -1, curE = -1, curSc = 0, gap = 0;
+                const finishBand = () => {
+                    if (curS >= 0 && (curE - curS + 1) >= minCutH && curSc > bestScore) { bestScore = curSc; bestBand = { y0: curS, y1: curE }; }
+                    curS = -1; curE = -1; curSc = 0; gap = 0;
+                };
+                for (let y = fbMinY; y <= kMaxY; y++) {
+                    if (rowCnt[y] >= 2) { if (curS < 0) curS = y; curE = y; curSc += rowCore[y]; gap = 0; }
+                    else if (curS >= 0) { gap++; if (gap > 3) finishBand(); }
+                }
+                finishBand();
+                if (bestBand && bestScore > 25) {
+                    const bandH = bestBand.y1 - bestBand.y0 + 1;
+                    let maxW = 0;
+                    for (let y = bestBand.y0; y <= bestBand.y1; y++) {
+                        if (rowMaxX[y] >= rowMinX[y]) maxW = Math.max(maxW, rowMaxX[y] - rowMinX[y] + 1);
                     }
+                    cylY = bandH > maxW * 1.22 ? Math.round(bestBand.y0 + bandH * 0.30) : Math.round((bestBand.y0 + bestBand.y1) / 2);
+                    if (maxW >= 8) cylDiamPx = maxW;
                 }
-            }
-
-            let bestBand = null, bestScore = 0, curStart = -1, curEnd = -1, curScore = 0, gap = 0;
-            const minBandH = Math.max(8, Math.round(plateHalfW * 0.40));
-            const finishBand = () => {
-                if (curStart >= 0 && (curEnd - curStart + 1) >= minBandH && curScore > bestScore) {
-                    bestScore = curScore; bestBand = { y0: curStart, y1: curEnd };
-                }
-                curStart = -1; curEnd = -1; curScore = 0; gap = 0;
-            };
-            for (let y = kMinY; y <= kMaxY; y++) {
-                if (rowCnt[y] >= 2) { if (curStart < 0) curStart = y; curEnd = y; curScore += rowCore[y]; gap = 0; }
-                else if (curStart >= 0) { gap++; if (gap > 3) finishBand(); }
-            }
-            finishBand();
-
-            const cylX = plateCenterX; // Always centered symmetrically on the backplate
-            let cylY = Math.min(kMaxY, Math.round(spindleY + plateSpan * 0.24));
-            let cylDiamPx = Math.round(plateHalfW * 0.90);
-
-            if (bestBand && bestScore > 25) {
-                const bandH = bestBand.y1 - bestBand.y0 + 1;
-                let maxW = 0, plugDiam = 0, sumY = 0, sumW = 0;
-                const upperLimit = Math.min(bestBand.y1, bestBand.y0 + Math.round(bandH * 0.56));
-                for (let y = bestBand.y0; y <= bestBand.y1; y++) {
-                    if (rowMaxX[y] >= rowMinX[y]) maxW = Math.max(maxW, rowMaxX[y] - rowMinX[y] + 1);
-                }
-                for (let y = bestBand.y0; y <= upperLimit; y++) {
-                    if (rowCnt[y] < 2) continue;
-                    const sw = rowMaxX[y] - rowMinX[y] + 1;
-                    if (sw > plugDiam) plugDiam = sw;
-                    sumY += y * rowCore[y]; sumW += rowCore[y];
-                }
-                if (bandH > maxW * 1.22) {
-                    const geomY = bestBand.y0 + bandH * 0.30;
-                    cylY = Math.round(geomY * 0.65 + (sumW > 0 ? sumY / sumW : geomY) * 0.35);
-                } else {
-                    cylY = Math.round((bestBand.y0 + bestBand.y1) / 2);
-                }
-                if (plugDiam >= 8) cylDiamPx = plugDiam;
             }
 
             const rig = {
@@ -1152,7 +1812,8 @@
                 pivotYFrac: spindleY / ch,
                 cylXFrac: cylX / cw,
                 cylYFrac: cylY / ch,
-                cylDiamFrac: cylDiamPx / ch
+                cylDiamFrac: cylDiamPx / ch,
+                cylHeightFrac: cylHeightPx / ch
             };
             if (item) { item._rig = rig; item._rigKey = cacheKey; }
             return rig;
@@ -1167,7 +1828,112 @@
             ctx.drawImage(srcCanvas, 0, 0);
             return out;
         }
+        // Measures average sRGB luminance (0..255) of opaque handle pixels so dark/light finishes auto-tune
+        function measureHandleLum(canvas) {
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let sum = 0, cnt = 0;
+            for (let i = 0; i < d.length; i += 16) {
+                if (d[i + 3] < 140) continue;
+                sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                cnt++;
+            }
+            return cnt ? (sum / cnt) : 120;
+        }
 
+        // Builds finish-aware PBR materials + luminance bevel bumpMap from any uploaded handle photo:
+        // - Matte Black / Gunmetal: lifts crushed shadow contours while keeping true deep blacks & gold/copper accents
+        // - Antique / Rose Gold / Satin SS / Gold: preserves original studio polish without double-darkening
+        function buildStudioPhotoMaterials(srcCanvas, sideMetalCol, handleLum, alphaCut = 0.12, rimSrcCanvas = null) {
+            const w = srcCanvas.width, h = srcCanvas.height;
+            const litC = document.createElement('canvas'); litC.width = w; litC.height = h;
+            const bmpC = document.createElement('canvas'); bmpC.width = w; bmpC.height = h;
+            const lCtx = litC.getContext('2d'), bCtx = bmpC.getContext('2d');
+            lCtx.drawImage(srcCanvas, 0, 0);
+
+            const lImg = lCtx.getImageData(0, 0, w, h);
+            const bImg = bCtx.createImageData(w, h);
+            const ld = lImg.data, bd = bImg.data;
+// Apply shadow-detail recovery strictly on dark/matte-black handles (leaves antique brass, gold & chrome rich and true)
+            const darkBoost = Math.max(0, Math.min(1, (72 - handleLum) / 50));
+            let minL = 255, maxL = 0;
+            for (let i = 0; i < ld.length; i += 4) {
+                if (ld[i + 3] < 80) continue;
+                const lum = 0.299 * ld[i] + 0.587 * ld[i + 1] + 0.114 * ld[i + 2];
+                if (lum < minL) minL = lum;
+                if (lum > maxL) maxL = lum;
+            }
+            const lumSpan = Math.max(20, maxL - minL);
+
+            for (let i = 0; i < ld.length; i += 4) {
+                const a = ld[i + 3];
+                if (a < 16) continue;
+                const r = ld[i], g = ld[i + 1], b = ld[i + 2];
+                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+                if (darkBoost > 0.02) {
+                    const n = Math.max(0.004, lum / 255);
+                    const liftedN = Math.pow(n, 1 - 0.30 * darkBoost);
+                    const gain = Math.min(2.45, liftedN / n);
+                    ld[i]     = Math.min(255, Math.round(r * gain));
+                    ld[i + 1] = Math.min(255, Math.round(g * gain));
+                    ld[i + 2] = Math.min(255, Math.round(b * gain));
+                }
+
+                const hVal = Math.max(0, Math.min(255, Math.round(((lum - minL) / lumSpan) * 255)));
+                bd[i] = bd[i + 1] = bd[i + 2] = hVal;
+                bd[i + 3] = 255;
+            }
+            lCtx.putImageData(lImg, 0, 0);
+            bCtx.putImageData(bImg, 0, 0);
+
+            const tex = new THREE.CanvasTexture(litC);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+            const bumpTex = new THREE.CanvasTexture(bmpC);
+            bumpTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+            const isDark = handleLum < 72;
+
+            const frontMat = new THREE.MeshStandardMaterial({
+                map: tex,
+                bumpMap: bumpTex,
+                bumpScale: isDark ? 0.0020 : 0.0007,
+                emissive: new THREE.Color(0xffffff),
+                emissiveMap: tex,
+                emissiveIntensity: isDark ? 0.34 : 0.03,
+                transparent: true,
+                alphaTest: alphaCut,
+                roughness: isDark ? 0.34 : 0.25,
+                metalness: isDark ? 0.16 : 0.28,
+                envMapIntensity: isDark ? 1.55 : 1.15
+            });
+
+            const rimTex = rimSrcCanvas ? new THREE.CanvasTexture(rimSrcCanvas) : tex;
+            if (rimSrcCanvas) {
+                rimTex.colorSpace = THREE.SRGBColorSpace;
+                rimTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            }
+            const minDarkRim = new THREE.Color('#343840');
+            const rimCol = isDark
+                ? new THREE.Color(
+                    Math.max(sideMetalCol.r, minDarkRim.r),
+                    Math.max(sideMetalCol.g, minDarkRim.g),
+                    Math.max(sideMetalCol.b, minDarkRim.b)
+                )
+                : sideMetalCol;
+           const rimMat = new THREE.MeshStandardMaterial({
+                map: rimTex,
+                color: rimCol,
+                alphaTest: 0.72,
+                roughness: isDark ? 0.36 : 0.28,
+                metalness: isDark ? 0.45 : 0.74,
+                envMapIntensity: isDark ? 1.55 : 1.25
+            });
+
+            return { frontMat, rimMat, tex, rimTex };
+        }
         // Builds a seamless rest mesh + smooth zero-sawtooth animated lever rig + centered satin Euro cylinder
         function createCustomMortisePhoto(img, item, heightMm, effectiveHingeSide, manualFlip, isFront = true) {
             const g = new THREE.Group();
@@ -1193,19 +1959,17 @@
             ao.position.set(0, offY + 0.038, 0.001);
             g.add(ao);
 
+           const handleLum = measureHandleLum(finalFullC);
+            const isDarkHandle = handleLum < 78;
             const baseMetalCol = new THREE.Color(rig.leverHex || item.avgHex || '#b08e48');
             const sideMetalCol = baseMetalCol.clone().multiplyScalar(0.84);
             const geo = new THREE.PlaneGeometry(w, h);
 
-            // A. SEAMLESS REST GROUP (100% original high-res photo at rest)
+            // A. SEAMLESS REST GROUP (finish-aware PBR + bevel relief)
             const restGroup = new THREE.Group();
             g.add(restGroup);
 
-            const fullTex = new THREE.CanvasTexture(finalFullC);
-            fullTex.colorSpace = THREE.SRGBColorSpace;
-            fullTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-            const fullFrontMat = new THREE.MeshStandardMaterial({ map: fullTex, transparent: true, alphaTest: 0.14, roughness: 0.24, metalness: 0.54, envMapIntensity: 1.35 });
-            const fullRimMat   = new THREE.MeshStandardMaterial({ map: fullTex, color: sideMetalCol, alphaTest: 0.55, roughness: 0.30, metalness: 0.76 });
+            const { frontMat: fullFrontMat, rimMat: fullRimMat } = buildStudioPhotoMaterials(finalFullC, sideMetalCol, handleLum, 0.14);
 
             const restFront = new THREE.Mesh(geo, fullFrontMat);
             restFront.position.set(offX, offY + 0.038, 0.0092);
@@ -1220,16 +1984,12 @@
                 restGroup.add(s);
             }
 
-            // B. MOTION GROUP (shadow-free backplate + metallic spindle boss + smooth anti-aliased rotating lever)
+            // B. MOTION GROUP (gradient-matched backplate + satin boss + smooth anti-aliased rotating lever)
             const motionGroup = new THREE.Group();
             motionGroup.visible = false;
             g.add(motionGroup);
 
-            const pTex = new THREE.CanvasTexture(finalPlateC);
-            pTex.colorSpace = THREE.SRGBColorSpace;
-            pTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-            const pFrontMat = new THREE.MeshStandardMaterial({ map: pTex, transparent: true, alphaTest: 0.14, roughness: 0.24, metalness: 0.54, envMapIntensity: 1.35 });
-            const pRimMat   = new THREE.MeshStandardMaterial({ map: pTex, color: sideMetalCol, alphaTest: 0.55, roughness: 0.30, metalness: 0.76 });
+            const { frontMat: pFrontMat, rimMat: pRimMat } = buildStudioPhotoMaterials(finalPlateC, sideMetalCol, handleLum, 0.14);
 
             const pFront = new THREE.Mesh(geo, pFrontMat);
             pFront.position.set(offX, offY + 0.038, 0.0070);
@@ -1242,9 +2002,9 @@
                 motionGroup.add(s);
             }
 
-            // Matched circular metallic spindle boss bridging the plate & moving lever
-            const bossR = Math.max(0.010, Math.min(0.019, h * rig.hubRFrac * 0.78));
-            const bossMat = new THREE.MeshStandardMaterial({ color: sideMetalCol, metalness: 0.78, roughness: 0.28, envMapIntensity: 1.3 });
+            const bossR = Math.max(0.008, Math.min(0.015, h * rig.hubRFrac * 0.60));
+            const bossCol = isDarkHandle ? new THREE.Color('#2c3037') : sideMetalCol;
+            const bossMat = new THREE.MeshStandardMaterial({ color: bossCol, metalness: isDarkHandle ? 0.50 : 0.78, roughness: 0.30, envMapIntensity: 1.4 });
             const boss = new THREE.Mesh(new THREE.CylinderGeometry(bossR, bossR * 1.05, 0.0045, 24), bossMat);
             boss.rotation.x = Math.PI / 2;
             boss.position.set(0, 0.038, 0.0090);
@@ -1256,16 +2016,13 @@
             motionGroup.add(lPivot);
             leverPivots.push(lPivot);
 
-            const lTex = new THREE.CanvasTexture(finalLeverC);
-            lTex.colorSpace = THREE.SRGBColorSpace;
-            lTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-            const rTex = new THREE.CanvasTexture(finalRimC);
-            rTex.colorSpace = THREE.SRGBColorSpace;
-            rTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            const { frontMat: lFrontMat, rimMat: lRimMat, rimTex: rTex } = buildStudioPhotoMaterials(finalLeverC, sideMetalCol, handleLum, 0.08, finalRimC);
 
-            // Silky anti-aliased front face + contracted rim slices behind it (ZERO sawtooth ridges!)
-            const lFrontMat = new THREE.MeshStandardMaterial({ map: lTex, transparent: true, alphaTest: 0.12, roughness: 0.22, metalness: 0.56, envMapIntensity: 1.38 });
-            const lRimMat   = new THREE.MeshStandardMaterial({ map: rTex, color: sideMetalCol, alphaTest: 0.55, roughness: 0.28, metalness: 0.78 });
+            // Subtle rotating drop shadow + finish-aware front face + contracted rim slices
+            const lShadowMat = new THREE.MeshBasicMaterial({ map: rTex, color: 0x000000, transparent: true, opacity: isDarkHandle ? 0.32 : 0.22, depthWrite: false });
+            const lShadow = new THREE.Mesh(geo, lShadowMat);
+            lShadow.position.set(offX + targetDir * 0.001, offY - 0.0035, -0.0012);
+            lPivot.add(lShadow);
 
             const lFront = new THREE.Mesh(geo, lFrontMat);
             lFront.position.set(offX, offY, 0.0042);
@@ -1280,24 +2037,30 @@
                 lPivot.add(s);
             }
 
-            // C. Centered Satin-Matched Euro Cylinder (Compact Front Key / Back Thumbturn)
-            const isDarkHandle = (baseMetalCol.r * 0.30 + baseMetalCol.g * 0.59 + baseMetalCol.b * 0.11) < 0.28;
+            // C. Centered Euro Cylinder (satin-graphite sheen on black handles so key & thumbturn stay clearly readable)
+            const minCylCol = new THREE.Color('#343840');
             const cylColor = isDarkHandle
-                ? baseMetalCol.clone()
-                : baseMetalCol.clone().lerp(new THREE.Color(0xffffff), 0.10);
+                ? new THREE.Color(
+                    Math.max(baseMetalCol.r, minCylCol.r),
+                    Math.max(baseMetalCol.g, minCylCol.g),
+                    Math.max(baseMetalCol.b, minCylCol.b)
+                )
+                : baseMetalCol.clone().multiplyScalar(1.04);
             const cylPolishMat = new THREE.MeshStandardMaterial({
                 color: cylColor,
-                metalness: isDarkHandle ? 0.38 : 0.68,
-                roughness: isDarkHandle ? 0.40 : 0.32,
-                envMapIntensity: 1.20
+                metalness: isDarkHandle ? 0.52 : 0.80,
+                roughness: isDarkHandle ? 0.30 : 0.24,
+                envMapIntensity: isDarkHandle ? 1.65 : 1.32
             });
             const cylU = needMirror ? (1 - rig.cylXFrac) : rig.cylXFrac;
             const cylLocalX = (cylU - pxFrac) * w;
             const cylLocalY = (pyFrac - rig.cylYFrac) * h + 0.038;
             const detectedDiamM = (rig.cylDiamFrac || 0.085) * h;
-            const cylScale = Math.max(0.86, Math.min(1.36, detectedDiamM / 0.0195));
+            const detectedHeightM = (rig.cylHeightFrac || 0) * h;
+            const scaleByW = detectedDiamM / 0.0202;
+            const scaleByH = detectedHeightM > 0 ? (detectedHeightM / 0.0340) : scaleByW;
+            const cylScale = Math.max(0.86, Math.min(1.52, Math.max(scaleByW, scaleByH) * 1.03));
             g.add(createEuroCylinderAssembly(cylPolishMat, isFront, cylLocalY, 0.0072, cylLocalX, cylScale));
-
             return g;
         }
 
@@ -1308,21 +2071,23 @@
 
             if (customPhoto?._loadedImg) {
                 const img = customPhoto._loadedImg;
-                const tex = new THREE.Texture(img);
-                tex.colorSpace = THREE.SRGBColorSpace;
-                tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-                tex.needsUpdate = true;
-                const w = Math.max(0.032, Math.min(0.11, len * ((img.naturalWidth || 80) / Math.max(1, img.naturalHeight || 400))));
+                const pCan = document.createElement('canvas');
+                pCan.width = img.naturalWidth || 120; pCan.height = img.naturalHeight || 400;
+                pCan.getContext('2d').drawImage(img, 0, 0);
+                const pLum = measureHandleLum(pCan);
+                const col = new THREE.Color(customPhoto.avgHex || '#a27e3d').multiplyScalar(0.82);
+                const { frontMat, rimMat } = buildStudioPhotoMaterials(pCan, col, pLum, 0.22);
+
+                const w = Math.max(0.032, Math.min(0.11, len * (pCan.width / Math.max(1, pCan.height))));
                 const geo = new THREE.PlaneGeometry(w, len);
-                const col = new THREE.Color(customPhoto.avgHex || '#a27e3d').multiplyScalar(0.75);
-                const front = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.25, roughness: 0.24, metalness: 0.54, envMapIntensity: 1.35 }));
+                const front = new THREE.Mesh(geo, frontMat);
                 front.position.z = 0.044; front.castShadow = true; front.userData.action = 'toggleDoor'; interactables.push(front); g.add(front);
 
-                const rimMat = new THREE.MeshStandardMaterial({ map: tex, color: col, alphaTest: 0.45, roughness: 0.30, metalness: 0.78 });
                 for (let i = 1; i <= 9; i++) {
                     const s = new THREE.Mesh(geo, rimMat); s.position.z = 0.044 - i * 0.0012; g.add(s);
                 }
-                const legMat = new THREE.MeshStandardMaterial({ color: col, metalness: 0.85, roughness: 0.25 });
+                const legCol = pLum < 78 ? new THREE.Color('#2c3038') : col;
+                const legMat = new THREE.MeshStandardMaterial({ color: legCol, metalness: pLum < 78 ? 0.55 : 0.85, roughness: 0.28, envMapIntensity: 1.5 });
                 [-len * 0.34, len * 0.34].forEach(sy => {
                     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.036, 16), legMat);
                     post.rotation.x = Math.PI / 2; post.position.set(0, sy, 0.018); post.castShadow = true; g.add(post);
@@ -1471,7 +2236,7 @@
             if (rimReceptacleGroup && !isDouble) {
                 while (rimReceptacleGroup.children.length) rimReceptacleGroup.remove(rimReceptacleGroup.children[0]);
                 const rx = totalW / 2 + 0.020;
-                const rz = -doorT / 2 - bd / 2 - 0.002;
+                const rz = (rimSlot.backSurfZ ?? (-doorT / 2)) - bd / 2 - 0.002;
                 addBox(rimReceptacleGroup, 0.038, bh + 0.008, bd + 0.004, rx, rimWorldY, rz, bodyMat);
                 // Dark bolt-receiving pockets facing the door edge
                 yOffsets.forEach(by => {
@@ -1611,7 +2376,140 @@
             }
             e.target.value = '';
         };
+        const DEFAULT_MORTISE_KEY = 'hatimi_door_default_mortise';
+        const DEFAULT_PULL_KEY    = 'hatimi_door_default_pull';
+        let userPickedHandle = false;
 
+        function stripRuntimeProps(rec) {
+            const clean = { ...rec };
+            delete clean._loadedImg;
+            delete clean._rig;
+            delete clean._rigKey;
+            return clean;
+        }
+
+        function mountMortisePhotoItem(item, silent = false) {
+            if (!item) return;
+            const applyNow = (img) => {
+                item._loadedImg = img;
+                mortiseState.customPhoto = item;
+                rebuildMortiseHandles();
+                if (!silent) showBanner(`Fitted "${item.name}"!`);
+            };
+            if (item._loadedImg && item._loadedImg.complete && item._loadedImg.naturalWidth > 0) {
+                applyNow(item._loadedImg);
+                return;
+            }
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => applyNow(img);
+            img.src = item.editedDataUrl || item.photoDataUrl;
+        }
+
+        function mountPullPhotoItem(item, silent = false) {
+            if (!item) return;
+            const applyNow = (img) => {
+                item._loadedImg = img;
+                mortiseState.pullPhoto = item;
+                if (mortiseState.hardwareMode === 'pullRim') rebuildMortiseHandles();
+                if (!silent) showBanner(`Fitted "${item.name}"!`);
+            };
+            if (item._loadedImg && item._loadedImg.complete && item._loadedImg.naturalWidth > 0) {
+                applyNow(item._loadedImg);
+                return;
+            }
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => applyNow(img);
+            img.src = item.editedDataUrl || item.photoDataUrl;
+        }
+
+        async function setDefaultDoorHandle(item, kind = 'mortise') {
+            const isPull = kind === 'pull';
+            const storageKey = isPull ? DEFAULT_PULL_KEY : DEFAULT_MORTISE_KEY;
+            const currentSavedId = localStorage.getItem(storageKey);
+            const turningOff = Boolean(item.isDefault || currentSavedId === item.id);
+
+            const db = await openDB();
+            const all = await new Promise(r => {
+                const q = db.transaction('handles', 'readonly').objectStore('handles').getAll();
+                q.onsuccess = () => r(q.result || []);
+                q.onerror = () => r([]);
+            });
+
+            const matchKind = (h) => isPull
+                ? (h.category === 'pull' || h.editedMode === 'pull' || String(h.id || '').startsWith('pull-'))
+                : (h.category === 'mortise' || h.editedMode === 'mortise' || String(h.id || '').startsWith('mortise-'));
+
+            const updates = [];
+            for (const rec of all) {
+                if (!rec || !matchKind(rec)) continue;
+                const shouldBeDefault = !turningOff && rec.id === item.id;
+                if (Boolean(rec.isDefault) !== shouldBeDefault) {
+                    const clean = stripRuntimeProps(rec);
+                    clean.isDefault = shouldBeDefault;
+                    clean.editedAt = Date.now();
+                    updates.push(clean);
+                }
+            }
+
+            if (updates.length) {
+                await new Promise(r => {
+                    const tx = db.transaction('handles', 'readwrite');
+                    const store = tx.objectStore('handles');
+                    updates.forEach(u => store.put(u));
+                    tx.oncomplete = r;
+                });
+                if (isCloudOn()) {
+                    updates.forEach(u => cloudPost({ action: 'upsert', handle: u }).catch(() => {}));
+                }
+            }
+
+            if (turningOff) {
+                localStorage.removeItem(storageKey);
+                item.isDefault = false;
+                showBanner(isPull ? 'Default pull handle cleared.' : 'Default door handle cleared — using built-in 3D handle.');
+            } else {
+                localStorage.setItem(storageKey, item.id);
+                item.isDefault = true;
+                userPickedHandle = true;
+                if (isPull) mountPullPhotoItem(item, true);
+                else mountMortisePhotoItem(item, true);
+                showBanner(`★ "${item.name}" saved as default ${isPull ? 'pull' : 'door'} handle!`);
+            }
+
+            await loadMortisePhotoGrid();
+            await loadPullPhotoGrid();
+        }
+
+        async function applyDefaultDoorHandle() {
+            const db = await openDB();
+            const all = await new Promise(r => {
+                const q = db.transaction('handles', 'readonly').objectStore('handles').getAll();
+                q.onsuccess = () => r(q.result || []);
+                q.onerror = () => r([]);
+            });
+
+            // 1. Default Mortise Handle (localStorage match first, then newest cloud-synced isDefault)
+            const mortises = all
+                .filter(h => h && (h.editedDataUrl || h.photoDataUrl) && (h.category === 'mortise' || h.editedMode === 'mortise' || String(h.id || '').startsWith('mortise-')))
+                .sort((a, b) => (b.editedAt || 0) - (a.editedAt || 0));
+            const savedMId = localStorage.getItem(DEFAULT_MORTISE_KEY);
+            const defMortise = (savedMId && mortises.find(h => h.id === savedMId)) || mortises.find(h => h.isDefault);
+            if (defMortise && !userPickedHandle) {
+                mountMortisePhotoItem(defMortise, true);
+            }
+
+            // 2. Default Pull Handle (preloaded silently for Pull + Godrej Rim mode)
+            const pulls = all
+                .filter(h => h && (h.editedDataUrl || h.photoDataUrl) && (h.category === 'pull' || h.editedMode === 'pull' || String(h.id || '').startsWith('pull-')))
+                .sort((a, b) => (b.editedAt || 0) - (a.editedAt || 0));
+            const savedPId = localStorage.getItem(DEFAULT_PULL_KEY);
+            const defPull = (savedPId && pulls.find(h => h.id === savedPId)) || pulls.find(h => h.isDefault);
+            if (defPull && !mortiseState.pullPhoto) {
+                mountPullPhotoItem(defPull, true);
+            }
+        }
         async function loadPullPhotoGrid() {
             const grid = document.getElementById('pull-photo-grid'); if (!grid) return;
             const db = await openDB();
@@ -1619,15 +2517,43 @@
             const list = all.filter(h => h && (h.editedDataUrl || h.photoDataUrl) && (h.category === 'pull' || h.editedMode === 'pull' || String(h.id || '').startsWith('pull-'))).sort((a, b) => (b.editedAt || 0) - (a.editedAt || 0));
             grid.innerHTML = '';
             if (!list.length) { grid.innerHTML = `<div class="col-span-3 text-[9.5px] text-slate-400 text-center py-2">Upload main door pull handle photos above.</div>`; return; }
+            const savedDefPull = localStorage.getItem(DEFAULT_PULL_KEY);
             list.forEach(item => {
+                const isDef = Boolean(item.isDefault || (savedDefPull && item.id === savedDefPull));
                 const card = document.createElement('div');
-                card.className = 'relative group rounded-lg p-1 bg-black/40 hover:border-gold border border-white/10 flex flex-col items-center gap-0.5 cursor-pointer';
+                card.className = `relative group rounded-lg p-1 bg-black/40 hover:border-gold border ${isDef ? 'border-[#D4AF37] ring-1 ring-[#D4AF37]/50' : 'border-white/10'} flex flex-col items-center gap-0.5 cursor-pointer`;
                 card.innerHTML = `<img src="${item.editedThumb || item.thumb || item.editedDataUrl}" class="w-9 h-9 object-contain bg-white rounded p-0.5"><span class="text-[8px] font-semibold text-slate-200 truncate w-full text-center">${item.name}</span>`;
-                card.onclick = () => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { item._loadedImg = img; mortiseState.pullPhoto = item; rebuildMortiseHandles(); showBanner(`Fitted "${item.name}"!`); }; img.src = item.editedDataUrl || item.photoDataUrl; };
-                const del = document.createElement('button'); del.innerHTML = '&times;';
+                card.onclick = () => {
+                    userPickedHandle = true;
+                    mountPullPhotoItem(item, false);
+                };
+
+                const star = document.createElement('button');
+                star.innerHTML = '&#9733;';
+                star.title = isDef ? 'Default pull handle (tap to clear)' : 'Set as default pull handle';
+                star.className = isDef
+                    ? 'absolute -top-1 -left-1 w-4 h-4 rounded-full bg-[#D4AF37] text-[#071120] text-[10px] font-black leading-none flex items-center justify-center shadow'
+                    : 'absolute -top-1 -left-1 w-4 h-4 rounded-full bg-slate-800/90 hover:bg-[#D4AF37] text-slate-300 hover:text-[#071120] text-[10px] leading-none flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition';
+                star.onclick = async (ev) => {
+                    ev.stopPropagation();
+                    await setDefaultDoorHandle(item, 'pull');
+                };
+                card.appendChild(star);
+
+                const del = document.createElement('button');
+                del.innerHTML = '&times;';
                 del.className = 'absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600/90 text-white text-[10px] flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100';
-                del.onclick = async (ev) => { ev.stopPropagation(); if (!confirm(`Delete "${item.name}"?`)) return; const dbD = await openDB(); await new Promise(r => { const tx = dbD.transaction('handles', 'readwrite'); tx.objectStore('handles').delete(item.id); tx.oncomplete = r; }); if (isCloudOn()) cloudPost({ action: 'delete', id: item.id }); await loadPullPhotoGrid(); };
-                card.appendChild(del); grid.appendChild(card);
+                del.onclick = async (ev) => {
+                    ev.stopPropagation();
+                    if (!confirm(`Delete "${item.name}"?`)) return;
+                    if (localStorage.getItem(DEFAULT_PULL_KEY) === item.id) localStorage.removeItem(DEFAULT_PULL_KEY);
+                    const dbD = await openDB();
+                    await new Promise(r => { const tx = dbD.transaction('handles', 'readwrite'); tx.objectStore('handles').delete(item.id); tx.oncomplete = r; });
+                    if (isCloudOn()) cloudPost({ action: 'delete', id: item.id });
+                    await loadPullPhotoGrid();
+                };
+                card.appendChild(del);
+                grid.appendChild(card);
             });
         }
         window.setMortiseStyle = (s) => {
@@ -1731,6 +2657,32 @@
                         for (let i=0;i<d.length;i+=4) if(d[i+3]===0){d[i]=0;d[i+1]=0;d[i+2]=0;}
                         ctx.putImageData(imgData, 0, 0);
                     }
+                    // Remove tiny detached specks/watermarks before cropping (keeps pair handles intact)
+                    {
+                        const tPx = w * h, lbls = new Int32Array(tPx), sizes = [0], q2 = new Int32Array(tPx);
+                        let nLbl = 1, maxSz = 0;
+                        for (let s = 0; s < tPx; s++) {
+                            if (d[s * 4 + 3] <= 50 || lbls[s]) continue;
+                            const lb = nLbl++; let h2 = 0, t2 = 0; lbls[s] = lb; q2[t2++] = s;
+                            while (h2 < t2) {
+                                const p = q2[h2++], px = p % w, py = (p - px) / w;
+                                if (px > 0)     { const n = p - 1; if (!lbls[n] && d[n * 4 + 3] > 50) { lbls[n] = lb; q2[t2++] = n; } }
+                                if (px < w - 1) { const n = p + 1; if (!lbls[n] && d[n * 4 + 3] > 50) { lbls[n] = lb; q2[t2++] = n; } }
+                                if (py > 0)     { const n = p - w; if (!lbls[n] && d[n * 4 + 3] > 50) { lbls[n] = lb; q2[t2++] = n; } }
+                                if (py < h - 1) { const n = p + w; if (!lbls[n] && d[n * 4 + 3] > 50) { lbls[n] = lb; q2[t2++] = n; } }
+                            }
+                            sizes.push(t2); if (t2 > maxSz) maxSz = t2;
+                        }
+                        if (maxSz > 40) {
+                            const keepMin = maxSz * 0.04;
+                            for (let p = 0; p < tPx; p++) {
+                                if (!lbls[p] || sizes[lbls[p]] < keepMin) {
+                                    const i = p * 4; d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 0;
+                                }
+                            }
+                            ctx.putImageData(imgData, 0, 0);
+                        }
+                    }   
                     // Detect if the photo contains 2 mortise handles side-by-side and isolate the cleanest single handle
                     const colCnt = new Int32Array(w);
                     for (let x = 0; x < w; x++) {
@@ -1832,15 +2784,46 @@
             const list = all.filter(isMortiseHandle).sort((a, b) => (b.editedAt || 0) - (a.editedAt || 0));
             grid.innerHTML = '';
             if (!list.length) { grid.innerHTML = `<div class="col-span-3 text-[10px] text-slate-400 text-center py-2.5">Upload your shop mortise lock photos to preview them on wood polish.</div>`; return; }
+           grid.classList.add('overflow-x-hidden');
+            const savedDefId = localStorage.getItem(DEFAULT_MORTISE_KEY);
             list.forEach(item => {
+                const isDef = Boolean(item.isDefault || (savedDefId && item.id === savedDefId));
                 const card = document.createElement('div');
-                card.className = 'relative group rounded-lg p-1.5 bg-black/40 hover:border-gold border border-white/10 flex flex-col items-center gap-1 cursor-pointer';
-                card.innerHTML = `<img src="${item.editedThumb||item.thumb||item.editedDataUrl}" class="w-10 h-10 object-contain bg-white rounded p-0.5"><span class="text-[8.5px] font-semibold text-slate-200 truncate w-full text-center">${item.name}</span>`;
-                card.onclick = () => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { item._loadedImg = img; mortiseState.customPhoto = item; rebuildMortiseHandles(); window.toggleDrawer(false); window.setCamera('mortise'); showBanner(`Fitted "${item.name}"!`); }; img.src = item.editedDataUrl || item.photoDataUrl; };
-                const del = document.createElement('button'); del.innerHTML = '&times;';
-                del.className = 'absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600/90 text-white text-[10px] flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100';
-                del.onclick = async (ev) => { ev.stopPropagation(); if (!confirm(`Delete "${item.name}"?`)) return; const dbD = await openDB(); await new Promise(r => { const tx = dbD.transaction('handles','readwrite'); tx.objectStore('handles').delete(item.id); tx.oncomplete = r; }); if (isCloudOn()) cloudPost({ action: 'delete', id: item.id }); await loadMortisePhotoGrid(); };
-                card.appendChild(del); grid.appendChild(card);
+                card.className = `relative group rounded-lg p-1.5 bg-black/40 hover:border-gold border ${isDef ? 'border-[#D4AF37] ring-1 ring-[#D4AF37]/50' : 'border-white/10'} flex flex-col items-center gap-1 cursor-pointer`;
+                card.innerHTML = `<img src="${item.editedThumb || item.thumb || item.editedDataUrl}" class="w-10 h-10 object-contain bg-white rounded p-0.5"><span class="text-[8.5px] font-semibold text-slate-200 truncate w-full text-center">${item.name}</span>`;
+                card.onclick = () => {
+                    userPickedHandle = true;
+                    mountMortisePhotoItem(item, false);
+                };
+
+               // ★ Set as Default Handle button (always visible inside top-left)
+                const star = document.createElement('button');
+                star.innerHTML = '&#9733;';
+                star.title = isDef ? 'Default handle (click to clear)' : 'Set as default door handle';
+                star.className = isDef
+                    ? 'absolute top-1 left-1 w-4 h-4 rounded-full bg-[#D4AF37] text-[#071120] text-[10px] font-black leading-none flex items-center justify-center shadow'
+                    : 'absolute top-1 left-1 w-4 h-4 rounded-full bg-slate-900/80 hover:bg-[#D4AF37] text-slate-300 hover:text-[#071120] border border-white/15 text-[10px] leading-none flex items-center justify-center transition';
+                star.onclick = async (ev) => {
+                    ev.stopPropagation();
+                    await setDefaultDoorHandle(item, 'mortise');
+                };
+                card.appendChild(star);
+
+                // Delete button (inside top-right, no horizontal overflow)
+                const del = document.createElement('button');
+                del.innerHTML = '&times;';
+                del.className = 'absolute top-1 right-1 w-4 h-4 rounded-full bg-red-600/85 hover:bg-red-500 text-white text-[10px] leading-none flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition';
+                del.onclick = async (ev) => {
+                    ev.stopPropagation();
+                    if (!confirm(`Delete "${item.name}"?`)) return;
+                    if (localStorage.getItem(DEFAULT_MORTISE_KEY) === item.id) localStorage.removeItem(DEFAULT_MORTISE_KEY);
+                    const dbD = await openDB();
+                    await new Promise(r => { const tx = dbD.transaction('handles', 'readwrite'); tx.objectStore('handles').delete(item.id); tx.oncomplete = r; });
+                    if (isCloudOn()) cloudPost({ action: 'delete', id: item.id });
+                    await loadMortisePhotoGrid();
+                };
+                card.appendChild(del);
+                grid.appendChild(card);
             });
         }
 
@@ -2057,7 +3040,9 @@
             buildDoorAssembly('grooved');
             await loadMortisePhotoGrid();
             await loadPullPhotoGrid();
+            await applyDefaultDoorHandle();
             await syncDoorHandlesFromCloud(false);
+            if (!userPickedHandle) await applyDefaultDoorHandle();
             animate();
             const f = document.getElementById('room-fade');
             setTimeout(() => {

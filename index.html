@@ -638,7 +638,7 @@
                             <div class="text-xs font-semibold text-white">Solid Mica Shade</div>
                             <div class="text-[10px] text-slate-400">Syncs wardrobes, bed &amp; TV console</div>
                         </div>
-                        <input id="mica-color-picker" type="color" value="#1e293b" oninput="applySolidMica(this.value)" class="w-8 h-8 cursor-pointer rounded-lg bg-transparent border-0">
+                        <input id="mica-color-picker" type="color" value="#3e352f"oninput="applySolidMica(this.value)" class="w-8 h-8 cursor-pointer rounded-lg bg-transparent border-0">
                     </div>
 
                     <button type="button" onclick="openMicaScanner()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] hover:from-[#f3d06b] hover:to-[#d4af37] text-[#071120] font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95">
@@ -761,7 +761,7 @@
                             <button onclick="applyWoodPreset('oak')" class="w-6 h-6 rounded-md border border-white/25" style="background:#c9a679" title="Oak"></button>
                             <button onclick="applySolidMica('#e8e4dc')" class="w-6 h-6 rounded-md border border-white/25" style="background:#e8e4dc" title="Ivory"></button>
                             <button onclick="applySolidMica('#27272a')" class="w-6 h-6 rounded-md border border-white/25" style="background:#27272a" title="Charcoal"></button>
-                            <input type="color" value="#1e293b" oninput="applySolidMica(this.value)" class="w-6 h-6 rounded bg-transparent border-0 cursor-pointer ml-auto" title="Pick Any Laminate Shade">
+                            <input type="color" value="#3e352f" oninput="applySolidMica(this.value)" class="w-6 h-6 rounded bg-transparent border-0 cursor-pointer ml-auto" title="Pick Any Laminate Shade">
                         </div>
                         <div class="seg-track">
                             <button id="hd-mica-matte" onclick="setHdMicaFinish('matte')" class="pro-pill-btn flex-1 py-1 text-[10px]">Matte</button>
@@ -1374,7 +1374,7 @@ if (target === 'hdstudio') {
             const c = document.createElement('canvas');
             c.width = 512; c.height = 512;
             const ctx = c.getContext('2d');
-            ctx.fillStyle = '#d6cfc4';
+            ctx.fillStyle = '#0xa99f93';
             ctx.fillRect(0, 0, 512, 512);
             ctx.strokeStyle = '#b4a998'; ctx.lineWidth = 10; ctx.strokeRect(24, 24, 464, 464);
             ctx.strokeStyle = '#8b7d6b'; ctx.lineWidth = 3;  ctx.strokeRect(42, 42, 428, 428);
@@ -1768,9 +1768,9 @@ if (target === 'hdstudio') {
             showroomAdTexture.needsUpdate = true;
         }
 
-        const micaMaterial    = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.36, metalness: 0.06 });
-        const carcassMaterial = new THREE.MeshStandardMaterial({ color: 0x12151a, roughness: 0.55, metalness: 0.08 });
-        const wallMaterial    = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.88, side: THREE.FrontSide });
+        const micaMaterial    = new THREE.MeshStandardMaterial({ color: 0x3e352f, roughness: 0.36, metalness: 0.06 });
+        const carcassMaterial = new THREE.MeshStandardMaterial({ color: 0x201b18, roughness: 0.58, metalness: 0.06 });
+        const wallMaterial    = new THREE.MeshStandardMaterial({ color: 0xb8b0a5, roughness: 0.90, side: THREE.FrontSide });
         const popCoveMat      = new THREE.MeshStandardMaterial({ color: 0xfff5d6, emissive: 0xffd580, emissiveIntensity: 1.4 });
         const lampShadeMat    = new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: 0xffcf77, emissiveIntensity: 0.85, roughness: 0.6 });
 
@@ -1821,7 +1821,7 @@ if (target === 'hdstudio') {
         const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: THREE.FrontSide }));
         ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0, H, 0); scene.add(ceiling);
 
-        const popMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+        const popMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c8 , roughness: 0.85 });
         [
             [W, 0.14, 0.42, 0, H - 0.07, -D / 2 + 0.21, popMat],
             [W, 0.14, 0.42, 0, H - 0.07,  D / 2 - 0.21, popMat],
@@ -2282,7 +2282,25 @@ if (target === 'hdstudio') {
         mattressMesh.userData.interactiveRoot = bedLiftPivot;
         interactables.push(mattressMesh);
 
-        const blanketMesh = addBox(bedLiftPivot, 1.65, 0.065, 1.26, 0, 0.24, 1.28, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.88 }));
+        function makeWovenFabricTex(baseHex, threadHex) {
+            const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 64, 64);
+            ctx.fillStyle = threadHex;
+            for (let y = 0; y < 64; y += 4) { ctx.globalAlpha = 0.22; ctx.fillRect(0, y, 64, 1); }
+            for (let x = 0; x < 64; x += 4) { ctx.globalAlpha = 0.16; ctx.fillRect(x, 0, 1, 64); }
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(12, 10);
+            return tex;
+        }
+        const blanketMat = new THREE.MeshStandardMaterial({
+            map: makeWovenFabricTex('#8a725b', '#5c4938'),
+            roughness: 0.94,
+            metalness: 0.0
+        });
+        const blanketMesh = addBox(bedLiftPivot, 1.65, 0.065, 1.26, 0, 0.24, 1.28, blanketMat);
         blanketMesh.userData.interactiveRoot = bedLiftPivot;
         interactables.push(blanketMesh);
 
@@ -3547,23 +3565,23 @@ window.openCatalog = function(zone) {
             b._t = setTimeout(() => b.classList.add('hidden'), 5000);
         }
 
-        function adaptRoomMood(r, g, b) {
+       function adaptRoomMood(r, g, b) {
             const lum = (r * 299 + g * 587 + b * 114) / 1000;
             if (lum < 95) {
-                wallMaterial.color.setHex(0xf4f4f6);
-                popCoveMat.emissive.setHex(0xffd27a);
+                wallMaterial.color.setHex(0xb8b0a5);
+                popCoveMat.emissive.setHex(0xffd584);
                 showBanner('Dark Laminate: Satin Gold, Chrome, or Rose Gold handles will pop.');
             } else if (lum > 185) {
-                wallMaterial.color.setHex(0x3a4659);
-                popCoveMat.emissive.setHex(0xe2eeff);
+                wallMaterial.color.setHex(0x8a8177);
+                popCoveMat.emissive.setHex(0xffe7bd);
                 showBanner('Light Laminate: Matte Black or Antique Brass handles recommended.');
             } else {
-                wallMaterial.color.setHex(0xeaecef);
-                popCoveMat.emissive.setHex(0xffe0a3);
+                wallMaterial.color.setHex(0xaba398);
+                popCoveMat.emissive.setHex(0xffdfa3);
                 showBanner('Mid-Tone Laminate: Satin Gold or Matte Black hardware pairs cleanly.');
             }
         }
-window.currentMicaState = { mode: 'solid', hex: '#1e293b' };
+window.currentMicaState = { mode: 'solid', hex: '#3e352f' };
 
         window.applySolidMica = function(hex) {
             window.currentMicaState = { mode: 'solid', hex };
