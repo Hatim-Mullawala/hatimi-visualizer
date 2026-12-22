@@ -5343,6 +5343,20 @@ window.uploadHdHandlePhotos = async function(event) {
                 editedAt: Date.now()
             };
 
+            // Remove Image/Canvas/Three.js objects copied from ...item so IndexedDB never throws DataCloneError
+            for (const k of Object.keys(record)) {
+                const v = record[k];
+                if (
+                    k.startsWith('_') ||
+                    k === 'img' ||
+                    typeof v === 'function' ||
+                    (typeof HTMLElement !== 'undefined' && v instanceof HTMLElement) ||
+                    (v && typeof v === 'object' && (v.isTexture || v.isObject3D || v.isMaterial))
+                ) {
+                    delete record[k];
+                }
+            }
+
             await saveGlbHandle(record);
             loadedGlbCache.delete(record.id);
             customGlbHandles.unshift(record);
@@ -6212,9 +6226,38 @@ window.uploadHdHandlePhotos = async function(event) {
             });
 
             const frontCanvas = getFrontFacingConcealedImage(item, loadedImg, false, 'hinged');
-            const cleanCanvas = (typeof getCleanEdgeImage === 'function')
+            let cleanCanvas = (typeof getCleanEdgeImage === 'function')
+            
                 ? getCleanEdgeImage(item, frontCanvas, hdState.edgeTrim)
                 : frontCanvas;
+                if (cleanCanvas && typeof cleanCanvas.then === 'function') {
+                cleanCanvas = await cleanCanvas;
+            }
+            if (cleanCanvas && typeof cleanCanvas.getContext !== 'function') {
+                const candidate = cleanCanvas.canvas || cleanCanvas.el || cleanCanvas.img || cleanCanvas.image || cleanCanvas;
+                if (candidate && typeof candidate.getContext === 'function') {
+                    cleanCanvas = candidate;
+                } else if (typeof candidate === 'string' || candidate?.dataUrl) {
+                    const imgObj = await new Promise((res, rej) => {
+                        const im = new Image();
+                        im.crossOrigin = 'anonymous';
+                        im.onload = () => res(im);
+                        im.onerror = rej;
+                        im.src = typeof candidate === 'string' ? candidate : candidate.dataUrl;
+                    });
+                    const tmpC = document.createElement('canvas');
+                    tmpC.width = Math.max(1, imgObj.naturalWidth || imgObj.width);
+                    tmpC.height = Math.max(1, imgObj.naturalHeight || imgObj.height);
+                    tmpC.getContext('2d').drawImage(imgObj, 0, 0);
+                    cleanCanvas = tmpC;
+                } else {
+                    const tmpC = document.createElement('canvas');
+                    tmpC.width  = Math.max(1, candidate.naturalWidth  || candidate.width  || 128);
+                    tmpC.height = Math.max(1, candidate.naturalHeight || candidate.height || 128);
+                    tmpC.getContext('2d').drawImage(candidate, 0, 0, tmpC.width, tmpC.height);
+                    cleanCanvas = tmpC;
+                }
+            }
 
             const isKnob = Boolean(item.isKnob || sizeMm <= 60 || (cleanCanvas.width / Math.max(1, cleanCanvas.height)) > 0.72);
             const doorLenM = Math.max(0.04, Math.min(0.95, sizeMm / 1000));
@@ -6254,8 +6297,8 @@ window.uploadHdHandlePhotos = async function(event) {
                 window.setCamera('wardrobe');
                 showBanner(`"${item.name}" (${hdState.sizeText}) fitted on 3D hinged doors & drawers!`);
             } catch (err) {
-                console.error(err);
-                alert('Could not mount handle photo on 3D hinged doors.');
+               console.error('Mount handle error:', err);
+alert('Could not mount handle photo on 3D hinged doors: ' + (err?.message || err));
             }
         };
         window.shareHdCustomerPreview = async function() {
