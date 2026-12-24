@@ -776,8 +776,8 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="studio-label w-14">Edge Clean</span>
-                        <input id="hd-edge-slider" type="range" min="0" max="5" step="1" value="2" class="flex-1" oninput="setHdEdgeTrim(this.value)">
-                        <span id="hd-edge-val" class="text-[10px] font-mono font-bold text-hatimi-gold w-4 text-right">2</span>
+                        <input id="hd-edge-slider" type="range" min="0" max="5" step="1" value="1" class="flex-1" oninput="setHdEdgeTrim(this.value)">
+                        <span id="hd-edge-val" class="text-[10px] font-mono font-bold text-hatimi-gold w-4 text-right">1</span>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5">
                         <button id="hd-mirror-btn" onclick="toggleHdMirrorPair()" class="py-1.5 px-2 rounded-lg bg-amber-400/15 border border-amber-400/50 text-[10px] font-bold text-amber-200 transition">Mirror Pair: ON</button>
@@ -1094,7 +1094,29 @@ if (target === 'hdstudio') {
         function isCabinetHandle(h) {
             return Boolean(h && getHandleCategory(h) === 'cabinet');
         }
+      // Detects knobs cleanly:
+        // - Inside Handle Studio, the selected size button (Knob vs 4"-36") is the master switch
+        // - Auto-detection only triggers on explicit knob names or true square/round silhouettes (0.78..1.28)
+        function isKnobItem(item, sizeMmOverride = null) {
+            if (!item || item.editedMode === 'sliding') return false;
+            if (typeof sizeMmOverride === 'number') return sizeMmOverride <= 60;
+            if (item.style === 'knob' || item.editedMode === 'drawer') return true;
+            if (item.editedMode === 'hinged') return false;
+            if (typeof item.isKnob === 'boolean') return item.isKnob;
+            if (/\b(knob|t-?knob|mushroom|button\s*pull)\b/i.test(String(item.name || item.fileName || ''))) return true;
+            if (typeof item.editedSizeMm === 'number') return item.editedSizeMm <= 60;
+            const asp = Number(item.editedAspect || item.aspect || 0);
+            return asp >= 0.78 && asp <= 1.28;
+        }
 
+        // Detects circular/round knobs by name, oval/circle mask, or near-square aspect ratio
+        function isRoundKnobItem(item, width = 0, height = 0) {
+            if (!item) return false;
+            if (item.isRoundKnob === true || item.frontQuad?.shape === 'circle') return true;
+            if (/\b(round|circle|circular|mushroom|button)\b/i.test(String(item.name || item.fileName || ''))) return true;
+            const asp = (width > 0 && height > 0) ? (width / height) : Number(item.editedAspect || item.aspect || 0);
+            return asp >= 0.78 && asp <= 1.28;
+        }
         function isCloudSyncEnabled() {
             return CLOUD_SYNC_URL && CLOUD_SYNC_URL.startsWith('https://script.google.com/');
         }
@@ -2669,7 +2691,7 @@ if (target === 'hdstudio') {
        // =========================================================================
         // 1-PHOTO TO 3D HANDLE ENGINE (BACKGROUND CUTOUT + 3D DEPTH + STANDOFFS)
         // =========================================================================
-       function processHandlePhoto(fileOrUrl) {
+       function processHandlePhoto(fileOrUrl, nameHint = '') {
             return new Promise((resolve, reject) => {
                 const isUrl = typeof fileOrUrl === 'string';
                 const url = isUrl ? fileOrUrl : URL.createObjectURL(fileOrUrl);
@@ -2692,138 +2714,198 @@ if (target === 'hdstudio') {
                     const d = imgData.data;
 
                     // Check if PNG already has transparency (any transparent corner OR >1% transparent pixels)
-                 const origBytes = new Uint8ClampedArray(d);
-                 let transparentCount = 0;
-                 let origOpaque = 0;
-                 for (let i = 3; i < d.length; i += 4) {
-                     if (d[i] < 128) transparentCount++;
-                     else origOpaque++;
-                 }
-                 const cornerCoords = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
-                 const cornerTransparent = cornerCoords.some(([cx, cy]) => d[(cy * w + cx) * 4 + 3] < 200);
-                 const alreadyCutout = cornerTransparent || transparentCount > (w * h * 0.01);
+                    const origBytes = new Uint8ClampedArray(d);
+                    let transparentCount = 0;
+                    let origOpaque = 0;
+                    for (let i = 3; i < d.length; i += 4) {
+                        if (d[i] < 128) transparentCount++;
+                        else origOpaque++;
+                    }
+                    const cornerCoords = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+                    const cornerTransparent = cornerCoords.some(([cx, cy]) => d[(cy * w + cx) * 4 + 3] < 200);
+                    const alreadyCutout = cornerTransparent || transparentCount > (w * h * 0.01);
 
-                 if (!alreadyCutout) {
-                     // Sample ONLY opaque corner pixels so transparent (0,0,0,0) never mimics a black background
-                     const corners = [
-                         [2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3],
-                         [Math.floor(w / 2), 2], [Math.floor(w / 2), h - 3]
-                     ];
-                     let bgR = 0, bgG = 0, bgB = 0, bgCnt = 0;
-                     corners.forEach(([cx, cy]) => {
-                         const idx = (cy * w + cx) * 4;
-                         if (d[idx + 3] > 180) {
-                             bgR += d[idx]; bgG += d[idx + 1]; bgB += d[idx + 2];
-                             bgCnt++;
-                         }
-                     });
-                     if (bgCnt > 0) {
-                         bgR /= bgCnt; bgG /= bgCnt; bgB /= bgCnt;
+                    if (!alreadyCutout) {
+                        // Sample ONLY opaque corner pixels so transparent (0,0,0,0) is not treated as a black background
+                        const corners = [
+                            [2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3],
+                            [Math.floor(w / 2), 2], [Math.floor(w / 2), h - 3]
+                        ];
+                        let bgR = 0, bgG = 0, bgB = 0, bgCnt = 0;
+                        corners.forEach(([cx, cy]) => {
+                            const idx = (cy * w + cx) * 4;
+                            if (d[idx + 3] > 180) {
+                                bgR += d[idx]; bgG += d[idx + 1]; bgB += d[idx + 2];
+                                bgCnt++;
+                            }
+                        });
+                        if (bgCnt > 0) {
+                            bgR /= bgCnt; bgG /= bgCnt; bgB /= bgCnt;
+                            const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+                            const bgSat = Math.max(bgR, bgG, bgB) - Math.min(bgR, bgG, bgB);
+                            const isLightNeutralBg = bgLum > 190 && bgSat < 26;
 
-                         const visited = new Uint8Array(w * h);
-                         const queue = new Int32Array(w * h);
-                         let head = 0, tail = 0;
+                            const visited = new Uint8Array(w * h);
+                            const queue = new Int32Array(w * h);
+                            let head = 0, tail = 0;
 
-                         const colorDist = (idx, r2, g2, b2) =>
-                             Math.hypot(d[idx] - r2, d[idx + 1] - g2, d[idx + 2] - b2);
+                            const colorDist = (idx, r2, g2, b2) =>
+                                Math.hypot(d[idx] - r2, d[idx + 1] - g2, d[idx + 2] - b2);
 
-                         const seedIfBg = (x, y) => {
-                             const pos = y * w + x;
-                             if (visited[pos] || d[pos * 4 + 3] < 180) return;
-                             if (colorDist(pos * 4, bgR, bgG, bgB) < 62) {
-                                 visited[pos] = 1;
-                                 queue[tail++] = pos;
-                             }
-                         };
+                            const seedIfBg = (x, y) => {
+                                const pos = y * w + x;
+                                const idx = pos * 4;
+                                if (visited[pos] || d[idx + 3] < 180) return;
+                                const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+                                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                                const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                                const ok = isLightNeutralBg
+                                    ? (colorDist(idx, bgR, bgG, bgB) < 38 && sat <= Math.max(12, bgSat + 12) && lum >= bgLum - 38)
+                                    : (colorDist(idx, bgR, bgG, bgB) < 36);
+                                if (ok) {
+                                    visited[pos] = 1;
+                                    queue[tail++] = pos;
+                                }
+                            };
 
-                         for (let x = 0; x < w; x++) { seedIfBg(x, 0); seedIfBg(x, h - 1); }
-                         for (let y = 0; y < h; y++) { seedIfBg(0, y); seedIfBg(w - 1, y); }
+                            for (let x = 0; x < w; x++) { seedIfBg(x, 0); seedIfBg(x, h - 1); }
+                            for (let y = 0; y < h; y++) { seedIfBg(0, y); seedIfBg(w - 1, y); }
 
-                         while (head < tail) {
-                             const pos = queue[head++];
-                             const pIdx = pos * 4;
-                             const pr = d[pIdx], pg = d[pIdx + 1], pb = d[pIdx + 2];
-                             d[pIdx + 3] = 0;
+                            // Strict chromaticity + step flood-fill (stops before warm copper/gold/champagne rims & highlights)
+                            while (head < tail) {
+                                const pos = queue[head++];
+                                const pIdx = pos * 4;
+                                const pr = d[pIdx], pg = d[pIdx + 1], pb = d[pIdx + 2];
+                                d[pIdx + 3] = 0;
 
-                             const x = pos % w;
-                             const y = (pos - x) / w;
-                             const neighbors = [
-                                 x > 0 ? pos - 1 : -1,
-                                 x < w - 1 ? pos + 1 : -1,
-                                 y > 0 ? pos - w : -1,
-                                 y < h - 1 ? pos + w : -1
-                             ];
-                             for (let n = 0; n < 4; n++) {
-                                 const np = neighbors[n];
-                                 if (np < 0 || visited[np]) continue;
-                                 const nIdx = np * 4;
-                                 const distBg = colorDist(nIdx, bgR, bgG, bgB);
-                                 const distParent = colorDist(nIdx, pr, pg, pb);
-                                 const nr = d[nIdx], ng = d[nIdx + 1], nb = d[nIdx + 2];
-                                 const nLum = 0.299 * nr + 0.587 * ng + 0.114 * nb;
-                                 const nSat = Math.max(nr, ng, nb) - Math.min(nr, ng, nb);
-                                 const isLightPaperBg = (bgR + bgG + bgB) > 640;
-                                 const isPaperShadow = isLightPaperBg && nLum > 205 && nSat < 16 && distParent < 16;
-                                 if (distBg < 54 || (distBg < 92 && distParent < 18) || isPaperShadow) {
-                                     visited[np] = 1;
-                                     queue[tail++] = np;
-                                 }
-                             }
-                         }
+                                const x = pos % w;
+                                const y = (pos - x) / w;
+                                const neighbors = [
+                                    x > 0 ? pos - 1 : -1,
+                                    x < w - 1 ? pos + 1 : -1,
+                                    y > 0 ? pos - w : -1,
+                                    y < h - 1 ? pos + w : -1
+                                ];
+                                for (let n = 0; n < 4; n++) {
+                                    const np = neighbors[n];
+                                    if (np < 0 || visited[np]) continue;
+                                    const nIdx = np * 4;
+                                    if (d[nIdx + 3] === 0) continue;
+                                    const nr = d[nIdx], ng = d[nIdx + 1], nb = d[nIdx + 2];
+                                    const nLum = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+                                    const nSat = Math.max(nr, ng, nb) - Math.min(nr, ng, nb);
+                                    const distBg = colorDist(nIdx, bgR, bgG, bgB);
+                                    const distParent = colorDist(nIdx, pr, pg, pb);
 
-                         for (let pass = 0; pass < 2; pass++) {
-                             const toClear = [];
-                             for (let y = 1; y < h - 1; y++) {
-                                 for (let x = 1; x < w - 1; x++) {
-                                     const pos = y * w + x;
-                                     const idx = pos * 4;
-                                     if (d[idx + 3] === 0) continue;
-                                     const touchesBg =
-                                         d[(pos - 1) * 4 + 3] === 0 || d[(pos + 1) * 4 + 3] === 0 ||
-                                         d[(pos - w) * 4 + 3] === 0 || d[(pos + w) * 4 + 3] === 0;
-                                     if (touchesBg && colorDist(idx, bgR, bgG, bgB) < 125) {
-                                         toClear.push(idx);
-                                     }
-                                 }
-                             }
-                             for (let i = 0; i < toClear.length; i++) d[toClear[i] + 3] = 0;
-                         }
+                                    let remove = false;
+                                    if (isLightNeutralBg) {
+                                        const coreBg = distBg < 36 && nSat <= Math.max(12, bgSat + 12) && nLum >= bgLum - 36;
+                                        const softShadow = distBg < 58 && nSat <= Math.max(10, bgSat + 10) && distParent < 10 && nLum >= bgLum - 54;
+                                        remove = coreBg || softShadow;
+                                    } else {
+                                        remove = distBg < 34 || (distBg < 50 && distParent < 10);
+                                    }
 
-                         for (let i = 0; i < d.length; i += 4) {
-                             if (d[i + 3] === 0) { d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; }
-                         }
+                                    if (remove) {
+                                        visited[np] = 1;
+                                        queue[tail++] = np;
+                                    }
+                                }
+                            }
 
-                         // Safety guard: if flood-fill erased nearly the entire handle, restore original pixels
-                         let keptPx = 0;
-                         for (let i = 3; i < d.length; i += 4) if (d[i] > 40) keptPx++;
-                         if (origOpaque > 0 && keptPx < origOpaque * 0.03) {
-                             d.set(origBytes);
-                         }
+                            // 1-pass strict neutral fringe cleanup (replaces 2-pass colorDist < 125 erosion)
+                            const toClear = [];
+                            for (let y = 1; y < h - 1; y++) {
+                                for (let x = 1; x < w - 1; x++) {
+                                    const pos = y * w + x;
+                                    const idx = pos * 4;
+                                    if (d[idx + 3] === 0) continue;
+                                    const touchesBg =
+                                        d[(pos - 1) * 4 + 3] === 0 || d[(pos + 1) * 4 + 3] === 0 ||
+                                        d[(pos - w) * 4 + 3] === 0 || d[(pos + w) * 4 + 3] === 0;
+                                    if (!touchesBg) continue;
+                                    const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+                                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                                    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                                    const db = colorDist(idx, bgR, bgG, bgB);
+                                    if (isLightNeutralBg) {
+                                        if (db < 46 && sat <= Math.max(12, bgSat + 12) && lum >= bgLum - 46) {
+                                            toClear.push(idx);
+                                        }
+                                    } else if (db < 42) {
+                                        toClear.push(idx);
+                                    }
+                                }
+                            }
+                            for (let i = 0; i < toClear.length; i++) d[toClear[i] + 3] = 0;
 
-                         ctx.putImageData(imgData, 0, 0);
-                     }
-                 }
+                            // Color de-halo on remaining 1px border (removes white glow without biting into metal)
+                            const snap = new Uint8ClampedArray(d);
+                            for (let y = 1; y < h - 1; y++) {
+                                for (let x = 1; x < w - 1; x++) {
+                                    const pos = y * w + x;
+                                    const idx = pos * 4;
+                                    if (snap[idx + 3] === 0) continue;
+                                    const touchesBg =
+                                        snap[(pos - 1) * 4 + 3] === 0 || snap[(pos + 1) * 4 + 3] === 0 ||
+                                        snap[(pos - w) * 4 + 3] === 0 || snap[(pos + w) * 4 + 3] === 0;
+                                    if (!touchesBg) continue;
+                                    const db = Math.hypot(snap[idx] - bgR, snap[idx + 1] - bgG, snap[idx + 2] - bgB);
+                                    if (isLightNeutralBg && db > 95) continue;
+                                    let rs = 0, gs = 0, bs = 0, cnt = 0;
+                                    for (let dy = -1; dy <= 1; dy++) {
+                                        for (let dx = -1; dx <= 1; dx++) {
+                                            if (!dx && !dy) continue;
+                                            const np = (y + dy) * w + (x + dx);
+                                            const ni = np * 4;
+                                            if (snap[ni + 3] > 200) {
+                                                rs += snap[ni]; gs += snap[ni + 1]; bs += snap[ni + 2]; cnt++;
+                                            }
+                                        }
+                                    }
+                                    if (cnt > 0) {
+                                        d[idx]     = Math.round(snap[idx] * 0.45 + (rs / cnt) * 0.55);
+                                        d[idx + 1] = Math.round(snap[idx + 1] * 0.45 + (gs / cnt) * 0.55);
+                                        d[idx + 2] = Math.round(snap[idx + 2] * 0.45 + (bs / cnt) * 0.55);
+                                    }
+                                }
+                            }
 
-                 // Find tight bounding box & average metallic color (keeps softer transparent-edge handles)
-                 let minX = w, minY = h, maxX = 0, maxY = 0;
-                 let rSum = 0, gSum = 0, bSum = 0, pCount = 0, boxCount = 0;
-                 for (let y = 0; y < h; y++) {
-                     for (let x = 0; x < w; x++) {
-                         const idx = (y * w + x) * 4;
-                         if (d[idx + 3] > 20) {
-                             if (x < minX) minX = x;
-                             if (x > maxX) maxX = x;
-                             if (y < minY) minY = y;
-                             if (y > maxY) maxY = y;
-                             boxCount++;
-                             if (d[idx + 3] > 80) {
-                                 rSum += d[idx]; gSum += d[idx + 1]; bSum += d[idx + 2];
-                                 pCount++;
-                             }
-                         }
-                     }
-                 }
-                 if (boxCount >= 30 && pCount === 0) pCount = boxCount;
+                            for (let i = 0; i < d.length; i += 4) {
+                                if (d[i + 3] === 0) { d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; }
+                            }
+
+                            // Safety guard: restore original pixels if flood-fill erased nearly the whole handle
+                            let keptPx = 0;
+                            for (let i = 3; i < d.length; i += 4) if (d[i] > 40) keptPx++;
+                            if (origOpaque > 0 && keptPx < origOpaque * 0.03) {
+                                d.set(origBytes);
+                            }
+
+                            ctx.putImageData(imgData, 0, 0);
+                        }
+                    }
+
+                    // Find tight bounding box & average metallic color
+                    let minX = w, minY = h, maxX = 0, maxY = 0;
+                    let rSum = 0, gSum = 0, bSum = 0, pCount = 0, boxCount = 0;
+                    for (let y = 0; y < h; y++) {
+                        for (let x = 0; x < w; x++) {
+                            const idx = (y * w + x) * 4;
+                            if (d[idx + 3] > 20) {
+                                if (x < minX) minX = x;
+                                if (x > maxX) maxX = x;
+                                if (y < minY) minY = y;
+                                if (y > maxY) maxY = y;
+                                boxCount++;
+                                if (d[idx + 3] > 80) {
+                                    rSum += d[idx]; gSum += d[idx + 1]; bSum += d[idx + 2];
+                                    pCount++;
+                                }
+                            }
+                        }
+                    }
+                    if (boxCount >= 30 && pCount === 0) pCount = boxCount;
 
                     if (pCount < 30 || maxX <= minX || maxY <= minY) {
                         minX = 0; minY = 0; maxX = w - 1; maxY = h - 1;
@@ -2831,7 +2913,26 @@ if (target === 'hdstudio') {
 
                     const cropW = maxX - minX + 1;
                     const cropH = maxY - minY + 1;
-                    const rotateVertical = cropW > cropH * 1.15;
+                    const rawAspect = cropW / Math.max(1, cropH);
+                    const inSlidingStudio = typeof hdState !== 'undefined' && hdState.open && hdState.wardrobeType === 'sliding';
+                    const hint = String(nameHint || (typeof fileOrUrl === 'string' ? fileOrUrl : fileOrUrl?.name) || '');
+                    const nameLooksKnob = /\b(knob|t-?knob|mushroom|button\s*pull)\b/i.test(hint);
+                    const nameLooksRound = /\b(round|circle|circular|mushroom|button)\b/i.test(hint);
+                    const boxPadX = Math.max(1, Math.floor(cropW * 0.06));
+                    const boxPadY = Math.max(1, Math.floor(cropH * 0.06));
+                    const roundCornerHits = [
+                        [minX + boxPadX, minY + boxPadY],
+                        [maxX - boxPadX, minY + boxPadY],
+                        [minX + boxPadX, maxY - boxPadY],
+                        [maxX - boxPadX, maxY - boxPadY]
+                    ].filter(([cx, cy]) => d[(cy * w + cx) * 4 + 3] < 40).length;
+                    const fillRatio = pCount / Math.max(1, cropW * cropH);
+                    const nearSquare = rawAspect >= 0.78 && rawAspect <= 1.28;
+                    const looksLikeRoundKnob = !inSlidingStudio && nearSquare && (nameLooksRound || roundCornerHits >= 3 || fillRatio < 0.86);
+                    const looksLikeKnob = !inSlidingStudio && (nameLooksKnob || nearSquare);
+
+                    // Never rotate knobs or near-square photos into portrait; only rotate long horizontal pull bars
+                    const rotateVertical = !looksLikeKnob && cropW > cropH * 1.45;
 
                     const outW = rotateVertical ? cropH : cropW;
                     const outH = rotateVertical ? cropW : cropH;
@@ -2885,8 +2986,9 @@ if (target === 'hdstudio') {
                     resolve({
                         photoDataUrl,
                         thumb: thumbC.toDataURL('image/jpeg', 0.9),
-                        aspect: outCanvas.width / outCanvas.height,
-                        isKnob: (outCanvas.height / outCanvas.width) < 1.65,
+                        aspect: outCanvas.width / Math.max(1, outCanvas.height),
+                        isKnob: looksLikeKnob,
+                        isRoundKnob: looksLikeRoundKnob,
                         avgHex,
                         topXFrac,
                         botXFrac
@@ -2911,12 +3013,13 @@ if (target === 'hdstudio') {
                     tex.needsUpdate = true;
 
                     const aspect = item.editedAspect || item.aspect || (img.naturalWidth / img.naturalHeight) || 0.25;
-                    const isKnob = Boolean(item.isKnob || aspect > 0.62);
-                    const h = isKnob ? 0.048 : 0.235;
-                    const w = h * aspect;
-                    const bodyDepth = isKnob ? 0.012 : 0.011;
+                    const isKnob = isKnobItem(item);
+                    const isRound = isKnob && isRoundKnobItem(item, img.naturalWidth, img.naturalHeight);
+                    const majorLen = isKnob ? (isRound ? 0.042 : 0.060) : 0.235;
+                    const h = aspect >= 1 ? (majorLen / aspect) : majorLen;
+                    const w = aspect >= 1 ? majorLen : (majorLen * aspect);
+                    const bodyDepth = isKnob ? 0.011 : 0.011;
                     const legLen = isKnob ? 0.016 : 0.015;
-
                     const group = new THREE.Group();
                     group.userData.skipAutoAlign = true;
 
@@ -2925,7 +3028,42 @@ if (target === 'hdstudio') {
                         map: tex,
                         alphaTest: 0.45
                     });
+                    if (isRound) {
+                        const diam = Math.min(w, h);
+                        const radius = diam * 0.485;
+                        const sideCol = new THREE.Color(item.avgHex || '#8a6c3a').multiplyScalar(0.52);
+                        const sideMat = new THREE.MeshStandardMaterial({
+                            color: sideCol, metalness: 0.78, roughness: 0.30, envMapIntensity: 1.15
+                        });
+                        const puck = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.92, bodyDepth, 32), sideMat);
+                        puck.rotation.x = Math.PI / 2;
+                        puck.position.set(0, 0, legLen + bodyDepth * 0.5);
+                        puck.castShadow = true;
+                        group.add(puck);
 
+                        const frontMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({
+                            map: tex, alphaTest: 0.45, roughness: 0.24, metalness: 0.38, envMapIntensity: 1.2
+                        }));
+                        frontMesh.position.z = legLen + bodyDepth + 0.0005;
+                        frontMesh.customDepthMaterial = depthMat;
+                        frontMesh.userData.isPhotoLayer = true;
+                        group.add(frontMesh);
+
+                        const stemR = Math.max(0.0045, radius * 0.30);
+                        const stem = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 0.78, stemR * 1.15, legLen + 0.002, 22), sideMat);
+                        stem.rotation.x = Math.PI / 2;
+                        stem.position.set(0, 0, (legLen + 0.002) / 2);
+                        stem.castShadow = true;
+                        group.add(stem);
+
+                        const base = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 1.55, stemR * 1.65, 0.003, 24), sideMat);
+                        base.rotation.x = Math.PI / 2;
+                        base.position.set(0, 0, 0.0015);
+                        group.add(base);
+
+                        resolve(group);
+                        return;
+                    }
                     // Front Real-Product Face
                     const frontGeo = new THREE.PlaneGeometry(w, h);
                     const frontMat = new THREE.MeshStandardMaterial({
@@ -3137,7 +3275,7 @@ if (target === 'hdstudio') {
             holder.add(orientGroup);
             holder.scale.setScalar(normScale);
 
-            if (isDrawer) holder.rotation.z = -Math.PI / 2;
+            if (isDrawer && size.y > size.x * 1.18) holder.rotation.z = -Math.PI / 2;
 
             root.add(holder);
             return root;
@@ -3171,6 +3309,14 @@ if (target === 'hdstudio') {
        async function rebuildZoneHandles(zone) {
             const st = zoneState[zone];
             syncControlHighlights(zone);
+            const isDrawer = zone === 'drawer';
+            if (zone === 'door' && isKnobItem(st.item)) {
+                const knobItem = st.item;
+                st.item = BUILTIN_HANDLES[0];
+                zoneState.drawer.item = knobItem;
+                showBanner(`"${knobItem.name}" is a knob — installed on drawers only.`);
+                await rebuildZoneHandles('drawer');
+            }
             let template;
             try {
                 template = await getTemplateForItem(st.item);
@@ -3180,15 +3326,15 @@ if (target === 'hdstudio') {
                 template = createBuiltInHandle(st.item.style, st.item.finish);
                 showBanner('Could not load 3D handle file — showing default Satin Gold handle.');
             }
-            const isDrawer = zone === 'drawer';
-            const isKnob = Boolean(st.item.isKnob || st.item.style === 'knob' || st.item.name.toLowerCase().includes('knob'));
-const baseMm = st.item.editedSizeMm || (isKnob ? 48 : 235);
-         const targetLen = isKnob
-             ? Math.max(0.038, Math.min(0.065, baseMm / 1000))
-             : (isDrawer ? Math.min(0.224, baseMm / 1000) : Math.max(0.08, Math.min(0.95, baseMm / 1000)));
+            const isKnob = isKnobItem(st.item);
+            const isRound = isKnob && isRoundKnobItem(st.item);
+            const baseMm = st.item.editedSizeMm || (isKnob ? (isRound ? 42 : 60) : 235);
+            const targetLen = isKnob
+                ? Math.max(0.036, Math.min(0.075, isRound ? Math.min(baseMm, 55) / 1000 : Math.max(baseMm, 50) / 1000))
+                : (isDrawer ? Math.min(0.224, baseMm / 1000) : Math.max(0.08, Math.min(0.95, baseMm / 1000)));
 
             document.getElementById(`${zone}-active-name`).innerText = st.item.name;
-
+            
             if (zone === 'door') {
                 doorHandleMounts.forEach(({ mount, side }) => {
                     while (mount.children.length) mount.remove(mount.children[0]);
@@ -3347,12 +3493,18 @@ const baseMm = st.item.editedSizeMm || (isKnob ? 48 : 235);
                         showBanner(`"${item.name}" fitted flush on 3D sliding doors!`);
                         return;
                     }
-                    zoneState[window.modalZone].item = item;
-                    zoneState[window.modalZone].rot = { x: 0, y: 0, z: 0 };
-                    zoneState[window.modalZone].finish = 'original';
-                    zoneState[window.modalZone].sheen = 'auto';
-                    await rebuildZoneHandles(window.modalZone);
-                    window.closeCatalog();
+                   const clickedZone = window.modalZone;
+                 const itemIsKnob = isKnobItem(item);
+                 const targetZone = (itemIsKnob && clickedZone === 'door') ? 'drawer' : clickedZone;
+                 zoneState[targetZone].item = item;
+                 zoneState[targetZone].rot = { x: 0, y: 0, z: 0 };
+                 zoneState[targetZone].finish = 'original';
+                 zoneState[targetZone].sheen = 'auto';
+                 await rebuildZoneHandles(targetZone);
+                 window.closeCatalog();
+                 if (itemIsKnob && clickedZone === 'door') {
+                     showBanner(`"${item.name}" is a knob — installed on drawers only.`);
+                 }
                 };
 
                 const thumbSrc = item.editedThumb || item.thumb || item.editedDataUrl || item.photoDataUrl || item.photoUrl;
@@ -3367,15 +3519,22 @@ const baseMm = st.item.editedSizeMm || (isKnob ? 48 : 235);
                 card.appendChild(titleEl);
 
                 const badge = document.createElement('span');
-                if (item.studioEdited) {
-                    badge.textContent = item.editedMode === 'sliding' ? 'SLIDING' : 'HINGED';
-                    badge.className = item.editedMode === 'sliding'
-                        ? 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-sky-400/90 text-[#071120] font-extrabold text-[8px] leading-none'
-                        : 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-hatimi-gold/90 text-[#071120] font-extrabold text-[8px] leading-none';
-                } else {
-                    badge.textContent = 'STUDIO';
-                    badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-600/90 text-white font-bold text-[8px] leading-none';
-                }
+                const itemIsKnob = isKnobItem(item);
+             if (item.studioEdited || itemIsKnob) {
+                 if (item.editedMode === 'sliding') {
+                     badge.textContent = 'SLIDING';
+                     badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-sky-400/90 text-[#071120] font-extrabold text-[8px] leading-none';
+                 } else if (itemIsKnob) {
+                     badge.textContent = isRoundKnobItem(item) ? 'ROUND KNOB' : 'KNOB';
+                     badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-purple-400/90 text-[#071120] font-extrabold text-[8px] leading-none';
+                 } else {
+                     badge.textContent = 'HINGED';
+                     badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-hatimi-gold/90 text-[#071120] font-extrabold text-[8px] leading-none';
+                 }
+             } else {
+                 badge.textContent = 'STUDIO';
+                 badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-600/90 text-white font-bold text-[8px] leading-none';
+             }
                 card.appendChild(badge);
 
                 const isLocalSaved = customGlbHandles.some(h => h.id === item.id);
@@ -3497,7 +3656,7 @@ window.openCatalog = function(zone) {
                         const tpl = await getTemplateForItem(record);
                         record.thumb = renderModelThumbnail(tpl);
                     } else {
-                        const processed = await processHandlePhoto(file);
+                        const processed = await processHandlePhoto(file, name);
                         record = {
                             id: 'photo-' + Date.now() + '-' + i,
                             name,
@@ -4140,7 +4299,7 @@ function syncAppHeight() {
             zoom: 'full',
             micaFinish: 'satin',
             shadowDepth: 1.0,
-            edgeTrim: 2,
+            edgeTrim: 1,
             mirrorPair: true,
             autoFrontFace: true,
             lightDir: 1, // 1 = left-to-right light, -1 = right-to-left light
@@ -4307,11 +4466,18 @@ function getHdImage(item) {
                 card.onclick = () => {
                     if (hdState.activeSlot === 'A') hdState.slotA = item;
                     else hdState.slotB = item;
-                    if (item.isKnob) {
-                        hdState.sizeMm = 42;
-                        hdState.sizeText = 'Knob';
+                   if (hdState.wardrobeType !== 'sliding') {
+                        if (isKnobItem(item)) {
+                            const isR = isRoundKnobItem(item);
+                            hdState.sizeMm = (item.editedSizeMm && item.editedSizeMm <= 60) ? item.editedSizeMm : (isR ? 42 : 56);
+                            hdState.sizeText = item.editedSizeText || (isR ? 'Round Knob (42mm)' : 'Knob (56mm)');
+                        } else {
+                            hdState.sizeMm = (item.editedSizeMm && item.editedSizeMm > 60) ? item.editedSizeMm : 224;
+                            hdState.sizeText = (item.editedSizeMm && item.editedSizeMm > 60 && item.editedSizeText) ? item.editedSizeText : '8" (224mm)';
+                        }
                         const sizeLbl = document.getElementById('hd-size-label');
-                        if (sizeLbl) sizeLbl.textContent = 'Knob';
+                        if (sizeLbl) sizeLbl.textContent = hdState.sizeText;
+                        syncHdSizeButtons(hdState.sizeMm);
                     }
                     renderHdPhotoGrid();
                     window.renderHdStudio();
@@ -4355,6 +4521,19 @@ function getHdImage(item) {
             modal.classList.remove('hidden');
             if (replaceHistory) history.replaceState({ overlay: 'hdstudio' }, '');
             else pushOverlayHistory('hdstudio');
+            if (hdState.slotA && hdState.wardrobeType !== 'sliding') {
+                if (isKnobItem(hdState.slotA)) {
+                    const isR = isRoundKnobItem(hdState.slotA);
+                    hdState.sizeMm = (hdState.slotA.editedSizeMm && hdState.slotA.editedSizeMm <= 60) ? hdState.slotA.editedSizeMm : (isR ? 42 : 56);
+                    hdState.sizeText = hdState.slotA.editedSizeText || (isR ? 'Round Knob (42mm)' : 'Knob (56mm)');
+                } else {
+                    hdState.sizeMm = (hdState.slotA.editedSizeMm && hdState.slotA.editedSizeMm > 60) ? hdState.slotA.editedSizeMm : 224;
+                    hdState.sizeText = (hdState.slotA.editedSizeMm && hdState.slotA.editedSizeMm > 60 && hdState.slotA.editedSizeText) ? hdState.slotA.editedSizeText : '8" (224mm)';
+                }
+                const sizeLbl = document.getElementById('hd-size-label');
+                if (sizeLbl) sizeLbl.textContent = hdState.sizeText;
+                syncHdSizeButtons(hdState.sizeMm);
+            }
             renderHdPhotoGrid();
             setTimeout(() => window.renderHdStudio(), 30);
         };
@@ -4457,19 +4636,34 @@ window.setHdWardrobeType = function(type) {
                 b.className = slot === 'B' ? 'py-1.5 rounded-lg text-[10.5px] font-extrabold bg-hatimi-gold text-[#071120]' : 'py-1.5 rounded-lg text-[10.5px] font-semibold text-slate-200 hover:bg-white/10';
             }
             renderHdPhotoGrid();
+            syncHdApplyBtnLabel();
         };
 
-        window.setHdHandleSize = function(mm, label) {
-            hdState.sizeMm = mm;
-            hdState.sizeText = label;
-            const lbl = document.getElementById('hd-size-label');
-            if (lbl) lbl.textContent = label;
+       function syncHdSizeButtons(mm) {
+            const matchMm = mm <= 60 ? 42 : mm;
             document.querySelectorAll('.hd-size-btn').forEach(btn => {
-                const match = btn.getAttribute('onclick')?.includes(`(${mm},`);
+                const match = btn.getAttribute('onclick')?.includes(`(${matchMm},`);
                 btn.className = match
                     ? 'hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-amber-400/20 border border-hatimi-gold text-[#f3d06b]'
                     : 'hd-size-btn py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10';
             });
+        }
+
+        window.setHdHandleSize = function(mm, label) {
+            hdState.sizeMm = mm;
+            hdState.sizeText = label;
+            const activeItem = getFlatActiveItem();
+            if (activeItem && hdState.wardrobeType !== 'sliding') {
+                const asKnob = mm <= 60;
+                activeItem.isKnob = asKnob;
+                activeItem.isRoundKnob = asKnob ? isRoundKnobItem(activeItem) : false;
+                activeItem.editedMode = asKnob ? 'drawer' : 'hinged';
+                activeItem.editedSizeMm = mm;
+                activeItem.editedSizeText = label;
+            }
+            const lbl = document.getElementById('hd-size-label');
+            if (lbl) lbl.textContent = label;
+            syncHdSizeButtons(mm);
             scheduleHdAutoSave();
             window.renderHdStudio();
         };
@@ -4550,8 +4744,8 @@ window.setHdWardrobeType = function(type) {
 
             // Pass 2: Edge-seeded flood-fill to strip pale neutral white/grey corner shadows stuck to dark/mid handles
             if (avgLum < 165) {
-                const brightThresh = Math.max(142, Math.min(205, avgLum + 48));
-                const maxDepth = Math.max(6, trimLevel * 6);
+                const brightThresh = Math.max(212, Math.min(238, avgLum + 70));
+                const maxDepth = Math.max(3, trimLevel * 2);
                 const visited = new Uint8Array(w * h);
                 const depthArr = new Uint8Array(w * h);
                 const queue = new Int32Array(w * h);
@@ -4584,7 +4778,7 @@ window.setHdWardrobeType = function(type) {
                         const r = d[nIdx], g = d[nIdx + 1], b = d[nIdx + 2];
                         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
                         const sat = Math.max(r, g, b) - Math.min(r, g, b);
-                        if (lum >= brightThresh && sat < 28) {
+                        if (lum >= brightThresh && sat < 14) {
                             d[nIdx + 3] = 0;
                             visited[np] = 1;
                             depthArr[np] = curD + 1;
@@ -4670,7 +4864,7 @@ window.uploadHdHandlePhotos = async function(event) {
                     const name = files.length === 1
                         ? (prompt('Enter Handle Code / Name:', file.name.replace(/\.(png|jpe?g|webp)$/i, '')) || file.name.replace(/\.(png|jpe?g|webp)$/i, '')).trim()
                         : file.name.replace(/\.(png|jpe?g|webp)$/i, '').replace(/[-_]+/g, ' ').trim();
-                    const processed = await processHandlePhoto(file);
+                    const processed = await processHandlePhoto(file, name);
                     const rec = {
                         id: 'photo-' + Date.now() + '-' + i,
                         name,
@@ -4679,6 +4873,18 @@ window.uploadHdHandlePhotos = async function(event) {
                         finish: 'original',
                         ...processed
                     };
+                    if (hdState.wardrobeType !== 'sliding') {
+                        if (rec.isKnob) {
+                            hdState.sizeMm = rec.isRoundKnob ? 42 : 56;
+                            hdState.sizeText = rec.isRoundKnob ? 'Round Knob (42mm)' : 'Knob (56mm)';
+                        } else if (hdState.sizeMm <= 60) {
+                            hdState.sizeMm = 224;
+                            hdState.sizeText = '8" (224mm)';
+                        }
+                        const sizeLbl = document.getElementById('hd-size-label');
+                        if (sizeLbl) sizeLbl.textContent = hdState.sizeText;
+                        syncHdSizeButtons(hdState.sizeMm);
+                    }
                     unmarkDeletedStudioHandle(rec);
                     await saveGlbHandle(rec);
                     customGlbHandles.unshift(rec);
@@ -4708,9 +4914,10 @@ window.uploadHdHandlePhotos = async function(event) {
             const img = getCleanEdgeImage(item, frontImg);
             const srcW = img.naturalWidth || img.width;
             const srcH = img.naturalHeight || img.height;
-            const aspect = srcW / Math.max(1, srcH);
-            const h = lengthPx;
-            const w = h * aspect;
+           const major = Math.max(1, Math.max(srcW, srcH));
+            const sc = lengthPx / major;
+            const w = srcW * sc;
+            const h = srcH * sc;
             const sDepth = hdState.shadowDepth;
             const lDir = hdState.lightDir;
 
@@ -4783,7 +4990,9 @@ window.uploadHdHandlePhotos = async function(event) {
             window.renderHdStudio();
         };
 
-        // Auto-detects the 4 front-face corners for both Sliding (concealed) and Hinged (bar/arch/knob) handles
+        // Auto-detects the 4 front-face corners with curvature & anti-pinch protection:
+        // - Curved / arch / bow handles & knobs get a clean upright bounding rectangle (no pinching/distortion)
+        // - Straight rectangular faceplates (3/4 concealed pulls or flat bars) keep gentle perspective straightening
         function detectConcealedFaceplateQuad(rawImg, mode = 'sliding') {
             const w = rawImg.naturalWidth || rawImg.width;
             const h = rawImg.naturalHeight || rawImg.height;
@@ -4794,48 +5003,89 @@ window.uploadHdHandlePhotos = async function(event) {
             sCtx.drawImage(rawImg, 0, 0);
             const d = sCtx.getImageData(0, 0, w, h).data;
 
-            const isRealHandlePixel = (idx) => {
-                const a = d[idx + 3];
-                if (a < 140) return false;
-                const r = d[idx], g = d[idx + 1], b = d[idx + 2];
-                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                const sat = Math.max(r, g, b) - Math.min(r, g, b);
-                if (lum > 208 && sat < 16) return false;
-                return true;
-            };
+            const clamp01 = (v) => Math.max(0, Math.min(1, v));
+            const straightRect = (cL, cR, yTop, yBot, shape = 'none', pad = 2) => ({
+                tl: { x: clamp01((cL - pad) / w),       y: clamp01((yTop - pad) / h) },
+                tr: { x: clamp01((cR + 1 + pad) / w),   y: clamp01((yTop - pad) / h) },
+                br: { x: clamp01((cR + 1 + pad) / w),   y: clamp01((yBot + 1 + pad) / h) },
+                bl: { x: clamp01((cL - pad) / w),       y: clamp01((yBot + 1 + pad) / h) },
+                shape,
+                radius: 10
+            });
 
-            let minX = w, maxX = 0, minY = h, maxY = 0;
-            const colTop = new Int32Array(w).fill(-1);
-            const colBot = new Int32Array(w).fill(-1);
-            const colH   = new Int32Array(w).fill(0);
+            // Measure overall handle luminance so bright chrome/ivory handles aren't skipped as white paper
+            let lumSum = 0, lumCnt = 0;
+            for (let i = 0; i < d.length; i += 4) {
+                if (d[i + 3] < 120) continue;
+                lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                lumCnt++;
+            }
+            const avgLum = lumCnt > 0 ? lumSum / lumCnt : 120;
+            const skipWhiteShadow = avgLum < 165;
 
-            for (let x = 0; x < w; x++) {
+            const buildProfiles = (useStrictWhiteSkip) => {
+                let minX = w, maxX = 0, minY = h, maxY = 0, validPx = 0;
+                const colTop = new Int32Array(w).fill(-1);
+                const colBot = new Int32Array(w).fill(-1);
+                const colH   = new Int32Array(w).fill(0);
+                const rowL   = new Int32Array(h).fill(-1);
+                const rowR   = new Int32Array(h).fill(-1);
+
                 for (let y = 0; y < h; y++) {
-                    if (isRealHandlePixel((y * w + x) * 4)) {
+                    for (let x = 0; x < w; x++) {
+                        const idx = (y * w + x) * 4;
+                        if (d[idx + 3] < (useStrictWhiteSkip ? 140 : 60)) continue;
+                        if (useStrictWhiteSkip && skipWhiteShadow) {
+                            const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+                            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                            const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                            if (lum > 208 && sat < 16) continue;
+                        }
                         if (colTop[x] === -1) colTop[x] = y;
                         colBot[x] = y;
+                        if (rowL[y] === -1) rowL[y] = x;
+                        rowR[y] = x;
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
                         if (y < minY) minY = y;
                         if (y > maxY) maxY = y;
+                        validPx++;
                     }
                 }
-                if (colTop[x] !== -1) {
-                    colH[x] = colBot[x] - colTop[x] + 1;
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
+                for (let x = 0; x < w; x++) {
+                    if (colTop[x] !== -1) colH[x] = colBot[x] - colTop[x] + 1;
                 }
-            }
+                return { minX, maxX, minY, maxY, validPx, colTop, colBot, colH, rowL, rowR };
+            };
+
+            let prof = buildProfiles(true);
+            if (prof.validPx < 30) prof = buildProfiles(false);
+            const { minX, maxX, minY, maxY, colTop, colBot, colH, rowL, rowR } = prof;
 
             const spanW = maxX - minX + 1;
             const spanH = maxY - minY + 1;
+            const defaultShape = mode === 'hinged' ? 'none' : (spanW / Math.max(1, spanH) > 0.72 ? 'circle' : 'rect');
             if (spanW < 10 || spanH < 10) {
-                return {
-                    tl: { x: 0.04, y: 0.02 }, tr: { x: 0.96, y: 0.02 },
-                    br: { x: 0.96, y: 0.98 }, bl: { x: 0.04, y: 0.98 },
-                    shape: mode === 'hinged' ? 'none' : 'rect', radius: 10
-                };
+                return straightRect(w * 0.04, w * 0.96, h * 0.02, h * 0.98, defaultShape, 0);
             }
 
-            function fitLine(arr, xStart, xEnd) {
+            const bandAvg = (arr, y0, y1) => {
+                let s = 0, n = 0;
+                for (let y = Math.max(minY, Math.floor(y0)); y <= Math.min(maxY, Math.ceil(y1)); y++) {
+                    if (arr[y] >= 0) { s += arr[y]; n++; }
+                }
+                return n > 0 ? s / n : -1;
+            };
+            const bandStd = (arr, y0, y1) => {
+                const vals = [];
+                for (let y = Math.max(minY, Math.floor(y0)); y <= Math.min(maxY, Math.ceil(y1)); y++) {
+                    if (arr[y] >= 0) vals.push(arr[y]);
+                }
+                if (vals.length < 4) return Infinity;
+                const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+                return Math.sqrt(vals.reduce((a, b) => a + (b - mean) * (b - mean), 0) / vals.length);
+            };
+            const fitLine = (arr, xStart, xEnd) => {
                 let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
                 for (let x = xStart; x <= xEnd; x++) {
                     const y = arr[x];
@@ -4849,51 +5099,66 @@ window.uploadHdHandlePhotos = async function(event) {
                 const denom = n * sxx - sx * sx;
                 if (Math.abs(denom) < 1e-6) return { m: 0, b: sy / n };
                 const m = (n * sxy - sx * sy) / denom;
-                const b = (sy - m * sx) / n;
-                return { m, b };
-            }
+                return { m, b: (sy - m * sx) / n };
+            };
+            const maxLineErr = (arr, fit, xStart, xEnd) => {
+                let worst = 0;
+                for (let x = xStart; x <= xEnd; x++) {
+                    if (arr[x] < 0 || colH[x] <= 0) continue;
+                    const err = Math.abs(arr[x] - (fit.m * x + fit.b));
+                    if (err > worst) worst = err;
+                }
+                return worst;
+            };
 
-            const clamp01 = (v) => Math.max(0, Math.min(1, v));
-            let cropLeft = minX;
-            let cropRight = maxX;
+            // Detect curved/arch/bow silhouettes (e.g., curved side-profile pull handles) so corners don't pinch inward
+            const lTop = bandAvg(rowL, minY + spanH * 0.10, minY + spanH * 0.22);
+            const lMid = bandAvg(rowL, minY + spanH * 0.44, minY + spanH * 0.56);
+            const lBot = bandAvg(rowL, minY + spanH * 0.78, minY + spanH * 0.90);
+            const rTop = bandAvg(rowR, minY + spanH * 0.10, minY + spanH * 0.22);
+            const rMid = bandAvg(rowR, minY + spanH * 0.44, minY + spanH * 0.56);
+            const rBot = bandAvg(rowR, minY + spanH * 0.78, minY + spanH * 0.90);
+            const bowL = (lTop >= 0 && lMid >= 0 && lBot >= 0) ? Math.abs(lMid - (lTop + lBot) * 0.5) / spanW : 0;
+            const bowR = (rTop >= 0 && rMid >= 0 && rBot >= 0) ? Math.abs(rMid - (rTop + rBot) * 0.5) / spanW : 0;
+            const isCurvedBow = bowL > 0.12 || bowR > 0.12;
             const isKnobLike = (spanW / spanH) > 0.72;
 
-            if (mode === 'hinged') {
-                // For hinged pull handles (not knobs), trim angled rear legs/standoffs protruding past one side of the grip bar
-                if (!isKnobLike) {
-                    const midY0 = minY + Math.floor(spanH * 0.30);
-                    const midY1 = minY + Math.ceil(spanH * 0.70);
-                    let midMinX = w, midMaxX = 0;
-                    for (let y = midY0; y <= midY1; y++) {
-                        for (let x = minX; x <= maxX; x++) {
-                            if (isRealHandlePixel((y * w + x) * 4)) {
-                                if (x < midMinX) midMinX = x;
-                                if (x > midMaxX) midMaxX = x;
-                            }
-                        }
-                    }
+            // Keep curved/bow handles and knobs in a clean upright bounding rectangle
+            if (isCurvedBow || (mode === 'hinged' && isKnobLike)) {
+                return straightRect(minX, maxX, minY, maxY, defaultShape, 2);
+            }
 
-                    if (midMaxX > midMinX) {
+            let cropLeft = minX;
+            let cropRight = maxX;
+
+            if (mode === 'hinged') {
+                // Only trim angled rear legs on straight vertical 3/4 bar handles
+                const midY0 = minY + Math.floor(spanH * 0.30);
+                const midY1 = minY + Math.ceil(spanH * 0.70);
+                const stdL = bandStd(rowL, midY0, midY1);
+                const stdR = bandStd(rowR, midY0, midY1);
+                const hasStraightGrip = stdL <= spanW * 0.06 || stdR <= spanW * 0.06;
+
+                if (hasStraightGrip) {
+                    const midMinX = Math.round(bandAvg(rowL, midY0, midY1));
+                    const midMaxX = Math.round(bandAvg(rowR, midY0, midY1));
+                    if (midMinX >= 0 && midMaxX > midMinX) {
                         const leftOverhang = midMinX - minX;
                         const rightOverhang = maxX - midMaxX;
                         const maxTrim = Math.floor(spanW * 0.32);
-
-                        // Asymmetric leg overhang indicates a 3/4 side view -> pull that edge back to the front grip plane
-                        if (leftOverhang > Math.max(3, spanW * 0.08) && leftOverhang > rightOverhang * 1.45) {
+                        if (stdR <= spanW * 0.06 && leftOverhang > Math.max(3, spanW * 0.08) && leftOverhang > rightOverhang * 1.6) {
                             cropLeft = minX + Math.min(leftOverhang, maxTrim);
-                        } else if (rightOverhang > Math.max(3, spanW * 0.08) && rightOverhang > leftOverhang * 1.45) {
+                        } else if (stdL <= spanW * 0.06 && rightOverhang > Math.max(3, spanW * 0.08) && rightOverhang > leftOverhang * 1.6) {
                             cropRight = maxX - Math.min(rightOverhang, maxTrim);
                         }
                     }
 
-                    // Also check for a 3/4 side-wall height drop on solid straight bar handles
                     const curSpan = cropRight - cropLeft + 1;
                     const cL = cropLeft + Math.floor(curSpan * 0.25);
                     const cR = cropRight - Math.floor(curSpan * 0.25);
                     const hFit = fitLine(colH, cL, cR);
                     const minStep = Math.max(2, Math.floor(curSpan * 0.04));
                     const maxStep = Math.floor(curSpan * 0.24);
-
                     for (let x = cR; x <= cropRight; x++) {
                         const expH = hFit.m * x + hFit.b;
                         if (expH > 10 && colH[x] < expH * 0.92) {
@@ -4911,72 +5176,69 @@ window.uploadHdHandlePhotos = async function(event) {
                         }
                     }
                 }
+            } else {
+                // Sliding concealed handle mode: detect rear mortise box height-step
+                const coreL = minX + Math.floor(spanW * 0.25);
+                const coreR = maxX - Math.floor(spanW * 0.25);
+                const heightFit = fitLine(colH, coreL, coreR);
+                const minSideTrim = Math.max(2, Math.floor(spanW * 0.03));
+                const maxSideTrim = Math.floor(spanW * 0.28);
 
-                const finalW = Math.max(8, cropRight - cropLeft + 1);
-                const fitStart = cropLeft + Math.floor(finalW * 0.18);
-                const fitEnd   = cropRight - Math.floor(finalW * 0.18);
-                const topFit = fitLine(colTop, fitStart, fitEnd);
-                const botFit = fitLine(colBot, fitStart, fitEnd);
-
-                // Un-skew gentle top/bottom perspective slant while keeping curved silhouettes intact
-                const lx = clamp01(cropLeft / w);
-                const rx = clamp01((cropRight + 1) / w);
-                const padY = 2;
-                const tlY = clamp01((topFit.m * cropLeft + topFit.b - padY) / h);
-                const trY = clamp01((topFit.m * cropRight + topFit.b - padY) / h);
-                const brY = clamp01((botFit.m * cropRight + botFit.b + padY) / h);
-                const blY = clamp01((botFit.m * cropLeft + botFit.b + padY) / h);
-
-                return {
-                    tl: { x: lx, y: tlY },
-                    tr: { x: rx, y: trY },
-                    br: { x: rx, y: brY },
-                    bl: { x: lx, y: blY },
-                    shape: 'none',
-                    radius: 10
-                };
-            }
-
-            // Sliding concealed handle mode: detect rear mortise box height-step
-            const coreL = minX + Math.floor(spanW * 0.25);
-            const coreR = maxX - Math.floor(spanW * 0.25);
-            const heightFit = fitLine(colH, coreL, coreR);
-
-            const minSideTrim = Math.max(2, Math.floor(spanW * 0.03));
-            const maxSideTrim = Math.floor(spanW * 0.28);
-
-            for (let x = coreR; x <= maxX; x++) {
-                const expectedH = heightFit.m * x + heightFit.b;
-                if (expectedH > 10 && colH[x] < expectedH * 0.962) {
-                    const trimmed = maxX - (x - 1);
-                    if (trimmed >= minSideTrim && trimmed <= maxSideTrim) cropRight = x - 1;
-                    break;
+                for (let x = coreR; x <= maxX; x++) {
+                    const expectedH = heightFit.m * x + heightFit.b;
+                    if (expectedH > 10 && colH[x] < expectedH * 0.962) {
+                        const trimmed = maxX - (x - 1);
+                        if (trimmed >= minSideTrim && trimmed <= maxSideTrim) cropRight = x - 1;
+                        break;
+                    }
                 }
-            }
-            for (let x = coreL; x >= minX; x--) {
-                const expectedH = heightFit.m * x + heightFit.b;
-                if (expectedH > 10 && colH[x] < expectedH * 0.962) {
-                    const trimmed = (x + 1) - minX;
-                    if (trimmed >= minSideTrim && trimmed <= maxSideTrim) cropLeft = x + 1;
-                    break;
+                for (let x = coreL; x >= minX; x--) {
+                    const expectedH = heightFit.m * x + heightFit.b;
+                    if (expectedH > 10 && colH[x] < expectedH * 0.962) {
+                        const trimmed = (x + 1) - minX;
+                        if (trimmed >= minSideTrim && trimmed <= maxSideTrim) cropLeft = x + 1;
+                        break;
+                    }
                 }
             }
 
             const finalW = Math.max(8, cropRight - cropLeft + 1);
-            const fitStart = cropLeft + Math.floor(finalW * 0.16);
-            const fitEnd   = cropRight - Math.floor(finalW * 0.16);
+            const fitStart = cropLeft + Math.floor(finalW * 0.18);
+            const fitEnd   = cropRight - Math.floor(finalW * 0.18);
             const topFit = fitLine(colTop, fitStart, fitEnd);
             const botFit = fitLine(colBot, fitStart, fitEnd);
 
-            const lx = clamp01((cropLeft + 1) / w);
-            const rx = clamp01((cropRight - 1) / w);
-            const tlY = clamp01((topFit.m * cropLeft + topFit.b) / h);
-            const trY = clamp01((topFit.m * cropRight + topFit.b) / h);
-            const brY = clamp01((botFit.m * cropRight + botFit.b) / h);
-            const blY = clamp01((botFit.m * cropLeft + botFit.b) / h);
+            const padY = mode === 'hinged' ? 2 : 0;
+            const tlY = clamp01((topFit.m * cropLeft + topFit.b - padY) / h);
+            const trY = clamp01((topFit.m * cropRight + topFit.b - padY) / h);
+            const brY = clamp01((botFit.m * cropRight + botFit.b + padY) / h);
+            const blY = clamp01((botFit.m * cropLeft + botFit.b + padY) / h);
 
-            const aspectRatio = finalW / Math.max(1, ((blY - tlY) + (brY - trY)) * 0.5 * h);
-            const autoShape = aspectRatio > 0.72 ? 'circle' : 'rect';
+            // Anti-pinch check: only allow tilted trapezoid corners when top/bottom edges are straight & parallel
+            const hL = blY - tlY;
+            const hR = brY - trY;
+            const edgeRatio = Math.min(hL, hR) / Math.max(1e-4, Math.max(hL, hR));
+            const maxSlope = mode === 'hinged' ? 0.22 : 0.28;
+            const topSlope = Math.abs(trY - tlY) * h / finalW;
+            const botSlope = Math.abs(brY - blY) * h / finalW;
+            const errTop = fitEnd > fitStart + 3 ? maxLineErr(colTop, topFit, fitStart, fitEnd) : 0;
+            const errBot = fitEnd > fitStart + 3 ? maxLineErr(colBot, botFit, fitStart, fitEnd) : 0;
+
+            const isCleanTrapezoid =
+                hL > 0.15 && hR > 0.15 &&
+                edgeRatio >= 0.72 &&
+                topSlope <= maxSlope && botSlope <= maxSlope &&
+                errTop <= spanH * 0.06 && errBot <= spanH * 0.06;
+
+            if (!isCleanTrapezoid) {
+                return straightRect(cropLeft, cropRight, minY, maxY, defaultShape, mode === 'hinged' ? 2 : 0);
+            }
+
+            const insetX = mode === 'hinged' ? 0 : 1;
+            const lx = clamp01((cropLeft + insetX) / w);
+            const rx = clamp01((cropRight + (mode === 'hinged' ? 1 : -insetX)) / w);
+            const aspectRatio = finalW / Math.max(1, (hL + hR) * 0.5 * h);
+            const autoShape = mode === 'hinged' ? 'none' : (aspectRatio > 0.72 ? 'circle' : 'rect');
 
             return {
                 tl: { x: lx, y: tlY },
@@ -5121,7 +5383,7 @@ window.uploadHdHandlePhotos = async function(event) {
 
             const quadSig = savedQuad
                 ? JSON.stringify(savedQuad)
-                : `auto_v4_${mode}`;
+                : `auto_v5_${mode}`;
             const cacheKey = (item.id || item.photoDataUrl || item.photoUrl) + '_' + quadSig;
             if (hdFrontFaceCache.has(cacheKey)) return hdFrontFaceCache.get(cacheKey);
 
@@ -5431,7 +5693,9 @@ window.uploadHdHandlePhotos = async function(event) {
 
             const editedDataUrl = outCanvas.toDataURL('image/png');
             const editedAspect = cW / Math.max(1, cH);
-            const isKnob = Boolean(item.isKnob || hdState.sizeMm <= 60 || editedAspect > 0.72);
+            const isKnob = Boolean(mode !== 'sliding' && (mode === 'drawer' || hdState.sizeMm <= 60));
+            const isRoundKnob = Boolean(isKnob && isRoundKnobItem(item, cW, cH));
+            const finalMode = (mode !== 'sliding' && isKnob) ? 'drawer' : mode;
 
             // Build clean 220x220 catalog thumbnail of the final edited handle
             const thumbC = document.createElement('canvas');
@@ -5470,11 +5734,12 @@ window.uploadHdHandlePhotos = async function(event) {
                 editedThumb,
                 thumb: editedThumb,
                 editedAspect,
-                editedMode: mode,
+                editedMode: finalMode,
                 editedSizeMm: hdState.sizeMm,
                 editedSizeText: hdState.sizeText,
                 editedEdgeTrim: hdState.edgeTrim,
                 isKnob,
+                isRoundKnob,
                 topXFrac: findBandCenter(0.12, 0.24),
                 botXFrac: findBandCenter(0.76, 0.88),
                 editedAt: Date.now()
@@ -5525,7 +5790,7 @@ window.uploadHdHandlePhotos = async function(event) {
                     hdState.open = false;
                     if (modal) modal.classList.add('hidden');
                     history.replaceState({ overlay: 'catalog' }, '');
-                    window.openCatalog('door');
+                    window.openCatalog(saved.editedMode === 'drawer' ? 'drawer' : 'door');
                     showBanner(`"${saved.name}" saved — showing in 3D Catalog!`);
                 }
             } catch (err) {
@@ -5556,8 +5821,8 @@ window.uploadHdHandlePhotos = async function(event) {
                     mount.add(pull);
                 });
             }
-            if (savedRec && window.active3DHingedPhoto && window.active3DHingedPhoto.item?.id === savedRec.id) {
-                mountHingedPhotoTo3D(savedRec, window.active3DHingedPhoto.sizeMm).catch(() => {});
+           if (savedRec && ((window.active3DHingedPhoto && window.active3DHingedPhoto.item?.id === savedRec.id) || (window.active3DDrawerKnob && window.active3DDrawerKnob.item?.id === savedRec.id))) {
+                mountHingedPhotoTo3D(savedRec, savedRec.editedSizeMm || hdState.sizeMm).catch(() => {});
             }
             showBanner('Edited handle saved to Customize -> 3D Catalog!');
         };
@@ -5966,10 +6231,11 @@ window.uploadHdHandlePhotos = async function(event) {
             const zoomFactor = (hdState.zoom === 'closeup' && !isExport) ? 2.15 : 1.0;
 
             ctx.save();
+            const previewingKnob = hdState.slotA && isKnobItem(hdState.slotA, hdState.sizeMm);
             if (zoomFactor > 1) {
-                ctx.translate(cw / 2, ch * 0.48);
+                ctx.translate(cw / 2, previewingKnob ? ch * 0.56 : ch * 0.48);
                 ctx.scale(zoomFactor, zoomFactor);
-                ctx.translate(-cw / 2, -ch * 0.44);
+                ctx.translate(-cw / 2, previewingKnob ? -ch * 0.78 : -ch * 0.44);
             }
 
             // Wardrobe proportion: 2134mm (7ft) tall x 1860mm wide
@@ -6083,20 +6349,44 @@ window.uploadHdHandlePhotos = async function(event) {
             const doorHandleY = wy + gap + doorH * 0.56;
             const edgeInset = Math.max(16, doorW * 0.14);
 
-            // Left Bay Door Pair (Doors 1 & 2)
+           const leftIsKnob   = isKnobItem(itemLeftBay, (!hdState.compare || hdState.activeSlot === 'A') ? hdState.sizeMm : null);
+            const leftIsRound  = leftIsKnob && isRoundKnobItem(itemLeftBay);
+            const rightIsKnob  = isKnobItem(itemRightBay, (!hdState.compare || hdState.activeSlot === 'B') ? hdState.sizeMm : null);
+            const rightIsRound = rightIsKnob && isRoundKnobItem(itemRightBay);
+
+            const drawerLenFor = (isK, isR) => isK
+                ? (isR ? Math.min(hdState.sizeMm, 55) : Math.max(hdState.sizeMm, 56)) * pxPerMm
+                : Math.min(hdState.sizeMm, 224) * pxPerMm;
+
+            const shouldRotateForDrawer = (it, isR) => {
+                if (isR) return false;
+                const raw = getHdImage(it);
+                const asp = (raw && raw.naturalHeight) ? (raw.naturalWidth / raw.naturalHeight) : Number(it.editedAspect || it.aspect || 1);
+                return asp < 0.85;
+            };
+
+            // Left Bay (knobs draw strictly on bottom drawers — wardrobe doors stay clean with no mismatched fallback)
             if (itemLeftBay) {
-                drawPhotorealisticHandle(ctx, itemLeftBay, doorXs[0] + doorW - edgeInset, doorHandleY, doorHandleLen, false, false, zoomFactor);
-                drawPhotorealisticHandle(ctx, itemLeftBay, doorXs[1] + edgeInset, doorHandleY, doorHandleLen, false, hdState.mirrorPair, zoomFactor);
-                drawPhotorealisticHandle(ctx, itemLeftBay, leftBayX + bayW / 2, drawerY1 + drawerRowH / 2, drawerHandleLen, !itemLeftBay.isKnob, false, zoomFactor);
-                drawPhotorealisticHandle(ctx, itemLeftBay, leftBayX + bayW / 2, drawerY2 + drawerRowH / 2, drawerHandleLen, !itemLeftBay.isKnob, false, zoomFactor);
+                if (!leftIsKnob) {
+                    drawPhotorealisticHandle(ctx, itemLeftBay, doorXs[0] + doorW - edgeInset, doorHandleY, doorHandleLen, false, false, zoomFactor);
+                    drawPhotorealisticHandle(ctx, itemLeftBay, doorXs[1] + edgeInset, doorHandleY, doorHandleLen, false, hdState.mirrorPair, zoomFactor);
+                }
+                const drLenL = drawerLenFor(leftIsKnob, leftIsRound);
+                const rotL = shouldRotateForDrawer(itemLeftBay, leftIsRound);
+                drawPhotorealisticHandle(ctx, itemLeftBay, leftBayX + bayW / 2, drawerY1 + drawerRowH / 2, drLenL, rotL, false, zoomFactor);
+                drawPhotorealisticHandle(ctx, itemLeftBay, leftBayX + bayW / 2, drawerY2 + drawerRowH / 2, drLenL, rotL, false, zoomFactor);
             }
 
-            // Right Bay Door Pair (Doors 3 & 4)
+            // Right Bay (knobs draw strictly on bottom drawers)
             if (itemRightBay) {
-                drawPhotorealisticHandle(ctx, itemRightBay, doorXs[2] + doorW - edgeInset, doorHandleY, doorHandleLen, false, false, zoomFactor);
-                drawPhotorealisticHandle(ctx, itemRightBay, doorXs[3] + edgeInset, doorHandleY, doorHandleLen, false, hdState.mirrorPair, zoomFactor);
-                drawPhotorealisticHandle(ctx, itemRightBay, rightBayX + bayW / 2, drawerY1 + drawerRowH / 2, drawerHandleLen, !itemRightBay.isKnob, false, zoomFactor);
-                drawPhotorealisticHandle(ctx, itemRightBay, rightBayX + bayW / 2, drawerY2 + drawerRowH / 2, drawerHandleLen, !itemRightBay.isKnob, false, zoomFactor);
+                if (!rightIsKnob) {
+                    drawPhotorealisticHandle(ctx, itemRightBay, doorXs[2] + doorW - edgeInset, doorHandleY, doorHandleLen, false, false, zoomFactor);
+                    drawPhotorealisticHandle(ctx, itemRightBay, doorXs[3] + edgeInset, doorHandleY, doorHandleLen, false, hdState.mirrorPair, zoomFactor);
+                }
+                const drLenR = drawerLenFor(rightIsKnob, rightIsRound);
+                const rotR = shouldRotateForDrawer(itemRightBay, rightIsRound);
+                drawPhotorealisticHandle(ctx, itemRightBay, rightBayX + bayW / 2, drawerY1 + drawerRowH / 2, drLenR, rotR, false, zoomFactor);
+                drawPhotorealisticHandle(ctx, itemRightBay, rightBayX + bayW / 2, drawerY2 + drawerRowH / 2, drLenR, rotR, false, zoomFactor);
             }
 
             // Compare A / B Floating Labels on Wardrobe Top
@@ -6130,12 +6420,20 @@ window.uploadHdHandlePhotos = async function(event) {
                     } else if (hdState.compare) {
                         cap.textContent = `A: ${itemLeftBay.name}  vs  B: ${itemRightBay ? itemRightBay.name : '—'}  •  ${hdState.sizeText}`;
                     } else {
-                        cap.textContent = `${itemLeftBay.name}  •  ${hdState.sizeText}  •  ${hdState.micaFinish.toUpperCase()} MICA`;
+                        const kTag = leftIsKnob ? (leftIsRound ? 'ROUND KNOB (DRAWERS ONLY)  •  ' : 'KNOB (DRAWERS ONLY)  •  ') : '';
+                        cap.textContent = `${kTag}${itemLeftBay.name}  •  ${hdState.sizeText}  •  ${hdState.micaFinish.toUpperCase()} MICA`;
                     }
                 }
             }
         }
-
+        function syncHdApplyBtnLabel() {
+            const btn = document.getElementById('hd-apply-3d-hinged');
+            if (!btn) return;
+            const span = btn.querySelector('span');
+            if (span) span.textContent = isKnobItem(getFlatActiveItem(), hdState.sizeMm)
+                ? 'Fit Knob on 3D Drawers Only'
+                : 'Fit on 3D Hinged Doors & Drawers';
+        }
         window.renderHdStudio = function() {
             if (!hdState.open) return;
             const wrap = document.getElementById('hd-stage-wrap');
@@ -6149,7 +6447,8 @@ window.uploadHdHandlePhotos = async function(event) {
             canvas.height = Math.round(ch * dpr);
             const ctx = canvas.getContext('2d');
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            paintHdWardrobeScene(ctx, cw, ch, false);
+           paintHdWardrobeScene(ctx, cw, ch, false);
+         syncHdApplyBtnLabel();
         };
 
         new ResizeObserver(() => {
@@ -6226,15 +6525,15 @@ window.uploadHdHandlePhotos = async function(event) {
         };
         window.active3DHingedPhoto = null;
 
-        function createFittedHingedPhotoHandle(cleanCanvas, lenM, isKnob, avgHex) {
+        function createFittedHingedPhotoHandle(cleanCanvas, lenM, isKnob, avgHex, isRound = false) {
             const group = new THREE.Group();
             const cW = cleanCanvas.width || 1;
             const cH = cleanCanvas.height || 4;
             const aspect = cW / cH;
-            const h = lenM;
-            const w = h * aspect;
-            const bodyDepth = isKnob ? 0.010 : 0.008;
-            const legLen = isKnob ? 0.015 : 0.014;
+            const h = aspect >= 1 ? (lenM / aspect) : lenM;
+            const w = aspect >= 1 ? lenM : (lenM * aspect);
+            const bodyDepth = isKnob ? 0.011 : 0.008;
+            const legLen = isKnob ? 0.016 : 0.014;
 
             const tex = new THREE.CanvasTexture(cleanCanvas);
             tex.colorSpace = THREE.SRGBColorSpace;
@@ -6246,6 +6545,40 @@ window.uploadHdHandlePhotos = async function(event) {
                 map: tex,
                 alphaTest: 0.45
             });
+
+            if (isRound) {
+                const radius = Math.min(w, h) * 0.485;
+                const sideCol = new THREE.Color(avgHex || '#8a6c3a').multiplyScalar(0.52);
+                const sideMat = new THREE.MeshStandardMaterial({
+                    color: sideCol, metalness: 0.78, roughness: 0.30, envMapIntensity: 1.15
+                });
+                const puck = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.92, bodyDepth, 32), sideMat);
+                puck.rotation.x = Math.PI / 2;
+                puck.position.set(0, 0, legLen + bodyDepth * 0.5);
+                puck.castShadow = true;
+                group.add(puck);
+
+                const frontMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({
+                    map: tex, alphaTest: 0.45, roughness: 0.24, metalness: 0.38, envMapIntensity: 1.2
+                }));
+                frontMesh.position.z = legLen + bodyDepth + 0.0005;
+                frontMesh.customDepthMaterial = depthMat;
+                group.add(frontMesh);
+
+                const stemR = Math.max(0.0045, radius * 0.30);
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 0.78, stemR * 1.15, legLen + 0.002, 22), sideMat);
+                stem.rotation.x = Math.PI / 2;
+                stem.position.set(0, 0, (legLen + 0.002) / 2);
+                stem.castShadow = true;
+                group.add(stem);
+
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 1.55, stemR * 1.65, 0.003, 24), sideMat);
+                base.rotation.x = Math.PI / 2;
+                base.position.set(0, 0, 0.0015);
+                group.add(base);
+
+                return group;
+            }
 
             // Crisp untouched front face (with Auto Flat, 4-Corner calibration & Edge Clean already applied)
             const frontGeo = new THREE.PlaneGeometry(w, h);
@@ -6396,30 +6729,41 @@ window.uploadHdHandlePhotos = async function(event) {
                 }
             }
 
-            const isKnob = Boolean(item.isKnob || sizeMm <= 60 || (cleanCanvas.width / Math.max(1, cleanCanvas.height)) > 0.72);
+            const cAspect = cleanCanvas.width / Math.max(1, cleanCanvas.height);
+            const isKnob = isKnobItem(item, sizeMm);
+            const isRound = isKnob && isRoundKnobItem(item, cleanCanvas.width, cleanCanvas.height);
             const doorLenM = Math.max(0.04, Math.min(0.95, sizeMm / 1000));
-            const drawerLenM = Math.max(0.04, (isKnob ? sizeMm : Math.min(sizeMm, 224)) / 1000);
+            const drawerLenM = isKnob
+                ? Math.max(0.036, Math.min(0.080, (isRound ? Math.min(sizeMm, 55) : Math.max(sizeMm, 56)) / 1000))
+                : Math.max(0.04, Math.min(sizeMm, 224) / 1000);
 
-            doorHandleMounts.forEach(({ mount, side }) => {
-                while (mount.children.length) mount.remove(mount.children[0]);
-                const inst = createFittedHingedPhotoHandle(cleanCanvas, doorLenM, isKnob, item.avgHex);
-                if (side === 'right' && hdState.mirrorPair) inst.scale.x = -1;
-                mount.add(inst);
-            });
+            // Knobs install on DRAWERS ONLY — leave wardrobe door handles untouched
+            if (!isKnob) {
+                doorHandleMounts.forEach(({ mount, side }) => {
+                    while (mount.children.length) mount.remove(mount.children[0]);
+                    const inst = createFittedHingedPhotoHandle(cleanCanvas, doorLenM, false, item.avgHex, false);
+                    if (side === 'right' && hdState.mirrorPair) inst.scale.x = -1;
+                    mount.add(inst);
+                });
+                const dName = document.getElementById('door-active-name');
+                if (dName) dName.innerText = item.name;
+            }
 
             drawerHandleMounts.forEach(mount => {
                 while (mount.children.length) mount.remove(mount.children[0]);
-                const inst = createFittedHingedPhotoHandle(cleanCanvas, drawerLenM, isKnob, item.avgHex);
-                if (!isKnob) inst.rotation.z = -Math.PI / 2;
+                const inst = createFittedHingedPhotoHandle(cleanCanvas, drawerLenM, isKnob, item.avgHex, isRound);
+                // Any portrait-saved handle/T-knob rotates horizontal on drawers; round & already-landscape knobs stay upright
+                if (!isRound && cAspect < 0.85) inst.rotation.z = -Math.PI / 2;
                 mount.add(inst);
             });
 
-            const dName = document.getElementById('door-active-name');
             const drName = document.getElementById('drawer-active-name');
-            if (dName) dName.innerText = item.name;
             if (drName) drName.innerText = item.name;
             renderer.shadowMap.needsUpdate = true;
+            return { isKnob, isRound };
         }
+
+        window.active3DDrawerKnob = null;
 
         window.applyHandleTo3DHinged = async function(item = hdState.slotA) {
             if (!item) {
@@ -6427,15 +6771,19 @@ window.uploadHdHandlePhotos = async function(event) {
                 return;
             }
             try {
-                item = (await saveEditedHandleTo3DCatalog(item, 'hinged')) || item;
-                window.active3DHingedPhoto = { item, sizeMm: hdState.sizeMm };
-                await mountHingedPhotoTo3D(item, hdState.sizeMm);
+                const asKnob = isKnobItem(item, hdState.sizeMm);
+                item = (await saveEditedHandleTo3DCatalog(item, asKnob ? 'drawer' : 'hinged')) || item;
+                if (asKnob) window.active3DDrawerKnob = { item, sizeMm: hdState.sizeMm };
+                else window.active3DHingedPhoto = { item, sizeMm: hdState.sizeMm };
+                const res = await mountHingedPhotoTo3D(item, hdState.sizeMm);
                 window.closeHdStudio();
                 window.setCamera('wardrobe');
-                showBanner(`"${item.name}" (${hdState.sizeText}) fitted on 3D hinged doors & drawers!`);
+                showBanner(res?.isKnob
+                    ? `"${item.name}" fitted horizontally on 3D drawers only (doors unchanged)!`
+                    : `"${item.name}" (${hdState.sizeText}) fitted on 3D hinged doors & drawers!`);
             } catch (err) {
-               console.error('Mount handle error:', err);
-alert('Could not mount handle photo on 3D hinged doors: ' + (err?.message || err));
+                console.error('Mount handle error:', err);
+                alert('Could not mount handle photo on 3D hinged doors: ' + (err?.message || err));
             }
         };
         window.shareHdCustomerPreview = async function() {
@@ -6519,13 +6867,20 @@ alert('Could not mount handle photo on 3D hinged doors: ' + (err?.message || err
                 await loadHostedCatalogJson();
                 customGlbHandles = await loadSavedGlbHandles();
                 await syncHandlesFromCloud(false);
-               const firstEditedHinged = customGlbHandles.find(h => isCabinetHandle(h) && h.studioEdited && h.editedMode !== 'sliding');
-             if (firstEditedHinged) {
-                 zoneState.door.item = firstEditedHinged;
-                 zoneState.drawer.item = firstEditedHinged;
-                 await rebuildZoneHandles('door');
-                 await rebuildZoneHandles('drawer');
-             }
+               const firstEditedDoor = customGlbHandles.find(h => isCabinetHandle(h) && h.studioEdited && h.editedMode !== 'sliding' && !isKnobItem(h));
+                const firstEditedKnob = customGlbHandles.find(h => isCabinetHandle(h) && h.studioEdited && h.editedMode !== 'sliding' && isKnobItem(h));
+                if (firstEditedDoor) {
+                    zoneState.door.item = firstEditedDoor;
+                    await rebuildZoneHandles('door');
+                    if (!firstEditedKnob) {
+                        zoneState.drawer.item = firstEditedDoor;
+                        await rebuildZoneHandles('drawer');
+                    }
+                }
+                if (firstEditedKnob) {
+                    zoneState.drawer.item = firstEditedKnob;
+                    await rebuildZoneHandles('drawer');
+                }
              const firstEditedSliding = customGlbHandles.find(h => h.studioEdited && h.editedMode === 'sliding');
              if (firstEditedSliding) {
                  const sMm = firstEditedSliding.editedSizeMm || 200;
