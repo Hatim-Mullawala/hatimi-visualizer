@@ -949,6 +949,7 @@
         import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
         import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
         import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+        import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
         // =========================================================================
         // COLLAPSIBLE SLIDE-OVER CONTROL DRAWER
@@ -1168,10 +1169,13 @@ if (target === 'hdstudio') {
             }
         }
 
-        async function cloudPushHandle(record) {
+       async function cloudPushHandle(record) {
             if (!isCloudSyncEnabled() || !record) return;
             setCloudBadge('Syncing...', 'text-amber-300');
-            const res = await cloudPost({ action: 'upsert', handle: record });
+            const cloudPayload = { ...record };
+            delete cloudPayload.glbArrayBuffer;
+            delete cloudPayload.arrayBuffer;
+            const res = await cloudPost({ action: 'upsert', handle: cloudPayload });
             if (res && res.ok) {
                 record.cloudSynced = true;
                 saveGlbHandle(record).catch(() => {});
@@ -3280,22 +3284,325 @@ if (target === 'hdstudio') {
             root.add(holder);
             return root;
         }
+        // =========================================================================
+        // BACKGROUND IMAGE-TO-GLB CONVERTER (WATER-TIGHT 3D MESH + BAKED TEXTURE)
+        // =========================================================================
+        const gltfExporter = new GLTFExporter();
+        const glbConvertQueue = new Set();
 
-        async function getTemplateForItem(item) {
+        function buildProceduralHandleMeshForGlb(img, item) {
+            const c = document.createElement('canvas');
+            const maxDim = 512;
+            const sc = Math.min(1, maxDim / Math.max(img.naturalWidth || img.width || 1, img.naturalHeight || img.height || 1));
+            const cw = Math.max(16, Math.round((img.naturalWidth || img.width) * sc));
+            const ch = Math.max(16, Math.round((img.naturalHeight || img.height) * sc));
+            c.width = cw;
+            c.height = ch;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, cw, ch);
+            const data = ctx.getImageData(0, 0, cw, ch).data;
+
+            const isSliding = item.editedMode === 'sliding';
+            const isKnob = !isSliding && isKnobItem(item);
+            const isRound = isKnob && isRoundKnobItem(item, cw, ch);
+            const aspect = cw / Math.max(1, ch);
+
+            const baseMm = item.editedSizeMm || (isKnob ? (isRound ? 42 : 56) : (isSliding ? 200 : 234));
+            const majorM = Math.max(0.032, Math.min(0.95, baseMm / 1000));
+            const H = aspect >= 1 ? (majorM / aspect) : majorM;
+            const W = aspect >= 1 ? majorM : (majorM * aspect);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.flipY = true;
+            tex.needsUpdate = true;
+
+            const frontMat = new THREE.MeshStandardMaterial({
+                map: tex,
+                roughness: 0.28,
+                metalness: 0.35
+            });
+            const bodyCol = new THREE.Color(item.avgHex || '#2b2d33').multiplyScalar(0.75);
+            const metalMat = new THREE.MeshStandardMaterial({
+                color: bodyCol,
+                metalness: 0.84,
+                roughness: 0.26
+            });
+
+            const root = new THREE.Group();
+            root.name = (item.name || 'Handle').replace(/[^a-z0-9_-]+/gi, '_');
+
+            // Case 1: Round Knob -> Lathe/Cylinder puck + textured cap + rear stem & rosette
+            if (isRound) {
+                const legLen = 0.016;
+                const capDepth = 0.010;
+                const radius = Math.min(W, H) * 0.485;
+
+                const puck = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.90, capDepth, 32), metalMat);
+                puck.rotation.x = Math.PI / 2;
+                puck.position.set(0, 0, legLen + capDepth * 0.5);
+                root.add(puck);
+
+                const cap = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.99, 32), frontMat);
+                cap.position.set(0, 0, legLen + capDepth + 0.0004);
+                root.add(cap);
+
+                const stemR = Math.max(0.0045, radius * 0.30);
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 0.78, stemR * 1.12, legLen + 0.001, 20), metalMat);
+                stem.rotation.x = Math.PI / 2;
+                stem.position.set(0, 0, (legLen + 0.001) / 2);
+                root.add(stem);
+
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 1.5, stemR * 1.6, 0.003, 24), metalMat);
+                base.rotation.x = Math.PI / 2;
+                base.position.set(0, 0, 0.0015);
+                root.add(base);
+
+                return root;
+            }
+
+            // Case 2: Contoured Watertight 3D Lofted Mesh (Pull Arch / Straight Bar / T-Knob / Flush Sliding)
+            const rows = 44;
+            const leftU = new Float32Array(rows + 1);
+            const rightU = new Float32Array(rows + 1);
+
+            for (let r = 0; r <= rows; r++) {
+                const py = Math.min(ch - 1, Math.round((r / rows) * (ch - 1)));
+                let lx = -1, rx = -1;
+                for (let x = 0; x < cw; x++) {
+                    if (data[(py * cw + x) * 4 + 3] > 60) {
+                        if (lx === -1) lx = x;
+                        rx = x;
+                    }
+                }
+                if (lx === -1 || rx <= lx) {
+                    leftU[r] = 0.2;
+                    rightU[r] = 0.8;
+                } else {
+                    leftU[r] = lx / Math.max(1, cw - 1);
+                    rightU[r] = rx / Math.max(1, cw - 1);
+                }
+            }
+
+            // Smooth tiny jagged edge steps along the vertical silhouette
+            for (let pass = 0; pass < 2; pass++) {
+                const nL = new Float32Array(leftU);
+                const nR = new Float32Array(rightU);
+                for (let r = 1; r < rows; r++) {
+                    nL[r] = leftU[r - 1] * 0.25 + leftU[r] * 0.5 + leftU[r + 1] * 0.25;
+                    nR[r] = rightU[r - 1] * 0.25 + rightU[r] * 0.5 + rightU[r + 1] * 0.25;
+                }
+                leftU.set(nL);
+                rightU.set(nR);
+            }
+
+            const baseZ     = isSliding ? 0.0004 : (isKnob ? 0.015 : 0.014);
+            const archRise  = (isSliding || isKnob) ? 0.0 : 0.0085; // ~26.5mm total projection at arch apex
+            const thickness = isSliding ? 0.0022 : (isKnob ? 0.009 : 0.0065);
+
+            const fPos = [], fUv = [], fIdx = [];
+            const bPos = [], bIdx = [];
+
+            const rowY = (r) => (0.5 - r / rows) * H;
+            const rowZBack = (r) => baseZ + archRise * Math.sin(Math.PI * (r / rows));
+
+            // 2a. Front textured face (exact UVs mapped to the real product photo)
+            for (let r = 0; r <= rows; r++) {
+                const y = rowY(r);
+                const zF = rowZBack(r) + thickness;
+                const xL = (leftU[r] - 0.5) * W;
+                const xR = (rightU[r] - 0.5) * W;
+                const vUv = 1 - r / rows;
+                fPos.push(xL, y, zF, xR, y, zF);
+                fUv.push(leftU[r], vUv, rightU[r], vUv);
+            }
+            for (let r = 0; r < rows; r++) {
+                const tl = r * 2, tr = tl + 1, bl = tl + 2, br = tl + 3;
+                fIdx.push(tl, bl, br, tl, br, tr);
+            }
+            const frontGeo = new THREE.BufferGeometry();
+            frontGeo.setAttribute('position', new THREE.Float32BufferAttribute(fPos, 3));
+            frontGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fUv, 2));
+            frontGeo.setIndex(fIdx);
+            frontGeo.computeVertexNormals();
+            root.add(new THREE.Mesh(frontGeo, frontMat));
+
+            // 2b. Solid metallic back, side walls & end caps
+            const addQuad = (a, b, cPt, dPt) => {
+                const start = bPos.length / 3;
+                bPos.push(...a, ...b, ...cPt, ...dPt);
+                bIdx.push(start, start + 1, start + 2, start, start + 2, start + 3);
+            };
+            const pt = (r, isRight, isFront) => [
+                ((isRight ? rightU[r] : leftU[r]) - 0.5) * W,
+                rowY(r),
+                rowZBack(r) + (isFront ? thickness : 0)
+            ];
+
+            for (let r = 0; r < rows; r++) {
+                const tlB = pt(r, false, false), trB = pt(r, true, false);
+                const blB = pt(r + 1, false, false), brB = pt(r + 1, true, false);
+                const tlF = pt(r, false, true), trF = pt(r, true, true);
+                const blF = pt(r + 1, false, true), brF = pt(r + 1, true, true);
+
+                addQuad(tlB, trB, brB, blB); // Back (-Z)
+                addQuad(tlF, tlB, blB, blF); // Left wall (-X)
+                addQuad(trF, brF, brB, trB); // Right wall (+X)
+            }
+            addQuad(pt(0, false, false), pt(0, false, true), pt(0, true, true), pt(0, true, false));             // Top cap (+Y)
+            addQuad(pt(rows, false, false), pt(rows, true, false), pt(rows, true, true), pt(rows, false, true)); // Bottom cap (-Y)
+
+            const bodyGeo = new THREE.BufferGeometry();
+            bodyGeo.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+            bodyGeo.setIndex(bIdx);
+            bodyGeo.computeVertexNormals();
+            root.add(new THREE.Mesh(bodyGeo, metalMat));
+
+            // 2c. Solid mounting feet / stem connecting handle to door plane (z = 0)
+            if (!isSliding) {
+                if (isKnob) {
+                    const r = Math.max(0.0038, Math.min(0.0065, Math.min(W, H) * 0.22));
+                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r * 1.1, baseZ + 0.002, 16), metalMat);
+                    stem.rotation.x = Math.PI / 2;
+                    stem.position.set(0, 0, (baseZ + 0.002) / 2);
+                    root.add(stem);
+                } else {
+                    const topRow = Math.round(rows * 0.16);
+                    const botRow = Math.round(rows * 0.84);
+                    [topRow, botRow].forEach(rr => {
+                        const spanW = Math.max(0.004, (rightU[rr] - leftU[rr]) * W);
+                        const cx = (((leftU[rr] + rightU[rr]) * 0.5) - 0.5) * W;
+                        const cy = rowY(rr);
+                        const legH = rowZBack(rr) + 0.002;
+                        const postR = Math.max(0.0030, Math.min(0.0052, spanW * 0.34));
+                        const post = new THREE.Mesh(new THREE.CylinderGeometry(postR, postR * 1.12, legH, 14), metalMat);
+                        post.rotation.x = Math.PI / 2;
+                        post.position.set(cx, cy, legH / 2);
+                        root.add(post);
+                    });
+                }
+            }
+
+            return root;
+        }
+
+        function exportObjectToGlbBuffer(obj) {
+            return new Promise((resolve, reject) => {
+                gltfExporter.parse(
+                    obj,
+                    (result) => {
+                        if (result instanceof ArrayBuffer) resolve(result);
+                        else reject(new Error('GLTFExporter did not return binary GLB.'));
+                    },
+                    (err) => reject(err),
+                    { binary: true, onlyVisible: true, embedImages: true }
+                );
+            });
+        }
+
+        // Runs silently in the background after any handle photo upload or studio edit
+        function convertHandleToGlbInBackground(record) {
+            if (!record || !record.id || glbConvertQueue.has(record.id)) return;
+            const srcUrl = record.editedDataUrl || record.photoDataUrl || record.photoUrl;
+            if (!srcUrl) return;
+
+            glbConvertQueue.add(record.id);
+            const run = async () => {
+                try {
+                    const img = await new Promise((resolve, reject) => {
+                        const im = new Image();
+                        im.crossOrigin = 'anonymous';
+                        im.onload = () => resolve(im);
+                        im.onerror = reject;
+                        im.src = srcUrl;
+                    });
+                    const meshGroup = buildProceduralHandleMeshForGlb(img, record);
+                    const glbBuffer = await exportObjectToGlbBuffer(meshGroup);
+
+                    // Clean up temporary export geometries/textures
+                    meshGroup.traverse(ch => {
+                        if (!ch.isMesh) return;
+                        ch.geometry?.dispose();
+                        if (ch.material?.map) ch.material.map.dispose();
+                        ch.material?.dispose();
+                    });
+
+                    record.glbArrayBuffer = glbBuffer;
+                    record.hasAutoGlb = true;
+                    await saveGlbHandle(record);
+                    loadedGlbCache.delete(record.id);
+
+                    // Seamlessly upgrade the live 3D wardrobe if this handle is currently mounted
+                    if (zoneState.door.item?.id === record.id) await rebuildZoneHandles('door');
+                    if (zoneState.drawer.item?.id === record.id) await rebuildZoneHandles('drawer');
+                    if (document.getElementById('catalog-modal') && !document.getElementById('catalog-modal').classList.contains('hidden')) {
+                        window.renderCatalogGrid(catalogQuery);
+                    }
+                    showBanner(`3D .GLB ready for "${record.name}"!`);
+                } catch (err) {
+                    console.warn('Background GLB conversion skipped:', err);
+                } finally {
+                    glbConvertQueue.delete(record.id);
+                }
+            };
+
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(() => run(), { timeout: 1200 });
+            else setTimeout(run, 80);
+        }
+
+        window.downloadHandleGlb = async function(item) {
+            if (!item) return;
+            try {
+                let buf = item.glbArrayBuffer || item.arrayBuffer;
+                if (!buf && (item.editedDataUrl || item.photoDataUrl || item.photoUrl)) {
+                    showBanner(`Building 3D .GLB for "${item.name}"...`);
+                    const img = await new Promise((res, rej) => {
+                        const im = new Image();
+                        im.crossOrigin = 'anonymous';
+                        im.onload = () => res(im);
+                        im.onerror = rej;
+                        im.src = item.editedDataUrl || item.photoDataUrl || item.photoUrl;
+                    });
+                    const meshGroup = buildProceduralHandleMeshForGlb(img, item);
+                    buf = await exportObjectToGlbBuffer(meshGroup);
+                    item.glbArrayBuffer = buf;
+                    item.hasAutoGlb = true;
+                    await saveGlbHandle(item).catch(() => {});
+                }
+                if (!buf) { alert('No 3D .GLB data available for this handle.'); return; }
+                const blob = new Blob([buf], { type: 'model/gltf-binary' });
+                const base = (item.name || 'handle').replace(/[^a-z0-9_-]+/gi, '_');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `${base}.glb`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                showBanner(`Downloaded ${base}.glb!`);
+            } catch (err) {
+                console.error('GLB download failed:', err);
+                alert('Could not export .GLB file: ' + (err?.message || err));
+            }
+        };
+       async function getTemplateForItem(item) {
             if (item.type === 'builtin') return createBuiltInHandle(item.style, item.finish);
             if (loadedGlbCache.has(item.id)) return loadedGlbCache.get(item.id);
+            const binBuf = item.glbArrayBuffer || item.arrayBuffer;
+            if (binBuf) {
+                return new Promise((resolve, reject) => {
+                    gltfLoader.parse(binBuf.slice(0), '', (gltf) => {
+                        gltf.scene.userData.skipAutoAlign = Boolean(item.hasAutoGlb);
+                        loadedGlbCache.set(item.id, gltf.scene);
+                        resolve(gltf.scene);
+                    }, reject);
+                });
+            }
             if (item.type === 'photo' || item.photoDataUrl || item.photoUrl) {
                 const grp = await createPhotoHandle3D(item);
                 loadedGlbCache.set(item.id, grp);
                 return grp;
             }
             return new Promise((resolve, reject) => {
-                if (item.arrayBuffer) {
-                    gltfLoader.parse(item.arrayBuffer.slice(0), '', (gltf) => {
-                        loadedGlbCache.set(item.id, gltf.scene);
-                        resolve(gltf.scene);
-                    }, reject);
-                } else if (item.url) {
+                if (item.url) {
                     gltfLoader.load(item.url, (gltf) => {
                         loadedGlbCache.set(item.id, gltf.scene);
                         resolve(gltf.scene);
@@ -3305,7 +3612,6 @@ if (target === 'hdstudio') {
                 }
             });
         }
-
        async function rebuildZoneHandles(zone) {
             const st = zoneState[zone];
             syncControlHighlights(zone);
@@ -3438,27 +3744,43 @@ if (target === 'hdstudio') {
         window.modalZone = 'door';
         let catalogQuery = '';
 
-       window.renderCatalogGrid = function(query = '') {
+    window.renderCatalogGrid = function(query = '') {
             catalogQuery = (query || '').toLowerCase().trim();
             const grid = document.getElementById('catalog-grid');
             grid.innerHTML = '';
 
-            // Show ALL handles from Handle Studio (edited, uploaded, and hosted photos/ — old built-in handles stay removed)
-            const studioHandles = getAllPhotoHandles();
+            // Show ALL active cabinet handles (Handle Studio photos + imported/hosted .GLB models)
+            const deletedSet = getDeletedStudioIds();
+            const studioHandles = [...getAllPhotoHandles()];
+            const seenCatalogKeys = new Set(
+                studioHandles.map(it => normalizeHandleKey(it.fileName || it.name || it.id)).filter(Boolean)
+            );
+            const pushGlb = (it) => {
+                if (!it || !isCabinetHandle(it) || (!it.arrayBuffer && !it.url)) return;
+                const id = String(it.id || '');
+                const key = normalizeHandleKey(it.fileName || (it.url ? it.url.split('/').pop() : '') || it.name || it.id);
+                if ((id && deletedSet.has(id)) || (key && deletedSet.has('key:' + key))) return;
+                if (key && seenCatalogKeys.has(key)) return;
+                if (key) seenCatalogKeys.add(key);
+                studioHandles.push(it);
+            };
+            customGlbHandles.filter(h => h && (h.type === 'custom' || h.arrayBuffer)).forEach(pushGlb);
+            HOSTED_GLB_HANDLES.filter(h => h && h.url && !h.photoUrl).forEach(pushGlb);
+
             const filtered = catalogQuery
-                ? studioHandles.filter(it => it.name.toLowerCase().includes(catalogQuery))
+                ? studioHandles.filter(it => (it.name || '').toLowerCase().includes(catalogQuery))
                 : studioHandles;
 
             document.getElementById('catalog-count').innerText =
                 studioHandles.length === 0
-                    ? 'No handles in Handle Studio yet — upload one to get started'
-                    : `Showing ${filtered.length} of ${studioHandles.length} Handle Studio handle(s)`;
+                    ? 'No handles in 3D Catalog yet — upload a photo or .GLB to get started'
+                    : `Showing ${filtered.length} of ${studioHandles.length} catalog handle(s)`;
 
             if (!filtered.length) {
                 grid.innerHTML = `
                     <div class="col-span-full flex flex-col items-center justify-center py-10 px-4 text-center">
                         <p class="text-sm font-bold text-white mb-1">${studioHandles.length ? 'No matching handles found' : 'No handles uploaded yet'}</p>
-                        <p class="text-xs text-slate-400 max-w-sm mb-4">Add or edit handle photos in Handle Studio — they appear here automatically.</p>
+                        <p class="text-xs text-slate-400 max-w-sm mb-4">Add or edit handle photos in Handle Studio — or import .GLB models — and they appear here automatically.</p>
                         <button onclick="closeCatalog(); openHdStudio();" class="px-4 py-2 rounded-xl bg-gradient-to-b from-[#e7c55a] to-[#c69d24] text-[#071120] font-extrabold text-xs shadow-lg">
                             Open Handle Studio
                         </button>
@@ -3468,13 +3790,16 @@ if (target === 'hdstudio') {
             }
 
             filtered.forEach(item => {
+                const itemIsGlb = Boolean(item.type === 'custom' || item.arrayBuffer || (item.url && !item.photoUrl));
+                const itemIsKnob = !itemIsGlb && isKnobItem(item);
+
                 const card = document.createElement('div');
                 card.className = 'btn-card rounded-lg p-2.5 flex flex-col items-center justify-between h-[132px] cursor-pointer relative group';
                 card.onclick = async () => {
                     // Auto-strip white background if tapping an unedited hosted photo from photos/
-                    if (!item.editedDataUrl && !item.photoDataUrl && item.photoUrl) {
+                    if (!itemIsGlb && !item.editedDataUrl && !item.photoDataUrl && item.photoUrl) {
                         try {
-                            const processed = await processHandlePhoto(item.photoUrl);
+                            const processed = await processHandlePhoto(item.photoUrl, item.name);
                             Object.assign(item, processed);
                         } catch {}
                     }
@@ -3493,73 +3818,75 @@ if (target === 'hdstudio') {
                         showBanner(`"${item.name}" fitted flush on 3D sliding doors!`);
                         return;
                     }
-                   const clickedZone = window.modalZone;
-                 const itemIsKnob = isKnobItem(item);
-                 const targetZone = (itemIsKnob && clickedZone === 'door') ? 'drawer' : clickedZone;
-                 zoneState[targetZone].item = item;
-                 zoneState[targetZone].rot = { x: 0, y: 0, z: 0 };
-                 zoneState[targetZone].finish = 'original';
-                 zoneState[targetZone].sheen = 'auto';
-                 await rebuildZoneHandles(targetZone);
-                 window.closeCatalog();
-                 if (itemIsKnob && clickedZone === 'door') {
-                     showBanner(`"${item.name}" is a knob — installed on drawers only.`);
-                 }
+
+                    const clickedZone = window.modalZone;
+                    const targetZone = (itemIsKnob && clickedZone === 'door') ? 'drawer' : clickedZone;
+                    zoneState[targetZone].item = item;
+                    zoneState[targetZone].rot = { x: 0, y: 0, z: 0 };
+                    zoneState[targetZone].finish = 'original';
+                    zoneState[targetZone].sheen = 'auto';
+                    await rebuildZoneHandles(targetZone);
+                    window.closeCatalog();
+                    if (itemIsKnob && clickedZone === 'door') {
+                        showBanner(`"${item.name}" is a knob — installed on drawers only.`);
+                    }
                 };
 
-                const thumbSrc = item.editedThumb || item.thumb || item.editedDataUrl || item.photoDataUrl || item.photoUrl;
+                const thumbSrc = item.editedThumb || item.thumb || item.editedDataUrl || item.photoDataUrl || item.photoUrl || '';
                 const thumbSlot = document.createElement('div');
                 thumbSlot.className = 'w-14 h-14 flex items-center justify-center';
-                thumbSlot.innerHTML = `<img src="${thumbSrc}" loading="lazy" class="w-14 h-14 object-contain rounded bg-white p-1 shadow-inner">`;
+                thumbSlot.innerHTML = thumbSrc
+                    ? `<img src="${thumbSrc}" loading="lazy" class="w-14 h-14 object-contain rounded bg-white p-1 shadow-inner">`
+                    : `<div class="w-14 h-14 rounded bg-slate-800 border border-amber-400/40 flex items-center justify-center text-[10px] font-extrabold text-amber-300">3D GLB</div>`;
                 card.appendChild(thumbSlot);
 
                 const titleEl = document.createElement('div');
                 titleEl.className = 'text-[10px] sm:text-[11px] font-semibold text-gray-200 text-center leading-tight line-clamp-2 mt-1';
-                titleEl.textContent = item.name;
+                titleEl.textContent = item.name || '';
                 card.appendChild(titleEl);
 
                 const badge = document.createElement('span');
-                const itemIsKnob = isKnobItem(item);
-             if (item.studioEdited || itemIsKnob) {
-                 if (item.editedMode === 'sliding') {
-                     badge.textContent = 'SLIDING';
-                     badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-sky-400/90 text-[#071120] font-extrabold text-[8px] leading-none';
-                 } else if (itemIsKnob) {
-                     badge.textContent = isRoundKnobItem(item) ? 'ROUND KNOB' : 'KNOB';
-                     badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-purple-400/90 text-[#071120] font-extrabold text-[8px] leading-none';
-                 } else {
-                     badge.textContent = 'HINGED';
-                     badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-hatimi-gold/90 text-[#071120] font-extrabold text-[8px] leading-none';
-                 }
-             } else {
-                 badge.textContent = 'STUDIO';
-                 badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-600/90 text-white font-bold text-[8px] leading-none';
-             }
+                if (itemIsGlb) {
+                    badge.textContent = '3D GLB';
+                    badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-emerald-400/90 text-[#071120] font-extrabold text-[8px] leading-none';
+                } else if (item.studioEdited || itemIsKnob) {
+                    if (item.editedMode === 'sliding') {
+                        badge.textContent = 'SLIDING';
+                        badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-sky-400/90 text-[#071120] font-extrabold text-[8px] leading-none';
+                    } else if (itemIsKnob) {
+                        badge.textContent = isRoundKnobItem(item) ? 'ROUND KNOB' : 'KNOB';
+                        badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-purple-400/90 text-[#071120] font-extrabold text-[8px] leading-none';
+                    } else {
+                        badge.textContent = 'HINGED';
+                        badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-hatimi-gold/90 text-[#071120] font-extrabold text-[8px] leading-none';
+                    }
+                } else {
+                    badge.textContent = 'STUDIO';
+                    badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-600/90 text-white font-bold text-[8px] leading-none';
+                }
                 card.appendChild(badge);
 
-                const isLocalSaved = customGlbHandles.some(h => h.id === item.id);
-                if (isLocalSaved) {
-                    const del = document.createElement('button');
-                    del.innerHTML = '&times;';
-                    del.title = 'Remove from 3D Catalog';
-                    del.className = 'absolute top-1.5 right-1.5 w-5 h-5 rounded bg-red-600/85 hover:bg-red-500 text-white text-xs flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition';
-                    del.onclick = async (e) => {
-                        e.stopPropagation();
-                        if (!confirm(`Remove "${item.name}" from 3D Catalog?`)) return;
-                        await deleteGlbHandle(item.id);
-                        cloudDeleteHandle(item.id);
-                        loadedGlbCache.delete(item.id);
-                        customGlbHandles = customGlbHandles.filter(h => h.id !== item.id);
-                        window.renderCatalogGrid(catalogQuery);
-                        renderHdPhotoGrid();
-                    };
-                    card.appendChild(del);
-                }
-
+                const del = document.createElement('button');
+                del.title = `Remove ${item.name || 'handle'}`;
+                del.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/></svg>`;
+                del.className = 'absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#071120]/85 hover:bg-rose-600 text-slate-300 hover:text-white border border-white/15 hover:border-rose-400 flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition';
+                del.onclick = (e) => {
+                    e.stopPropagation();
+                    window.deleteStudioHandle(item);
+                };
+                card.appendChild(del);
+                const dlBtn = document.createElement('button');
+                dlBtn.title = `Download ${item.name || 'handle'}.glb`;
+                dlBtn.textContent = 'GLB ↓';
+                dlBtn.className = 'absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#071120]/90 hover:bg-hatimi-gold text-hatimi-gold hover:text-[#071120] border border-hatimi-gold/50 text-[8px] font-extrabold leading-none opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition';
+                dlBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    window.downloadHandleGlb(item);
+                };
+                card.appendChild(dlBtn);
                 grid.appendChild(card);
             });
         };
-
 window.openCatalog = function(zone) {
             window.modalZone = zone;
             const searchBox = document.getElementById('catalog-search');
@@ -3579,116 +3906,160 @@ window.openCatalog = function(zone) {
             if (!fromPopstate) popOverlayHistory('catalog');
         };
 
-        window.handleGlbUpload = async function(event, targetZone = window.modalZone) {
-            const isGlbFile = (f) => /\.(glb|gltf)$/i.test(f.name);
-            const isImgFile = (f) => /\.(png|jpe?g|webp)$/i.test(f.name) || (f.type && f.type.startsWith('image/'));
-            const rawFiles = Array.from(event.target.files || []).filter(f => isGlbFile(f) || isImgFile(f));
-            if (!rawFiles.length) { event.target.value = ''; return; }
+       window.handleGlbUpload = async function(event, targetZone = window.modalZone) {
+         const isGlbFile = (f) => /\.(glb|gltf)$/i.test(f.name);
+         const isImgFile = (f) => /\.(png|jpe?g|webp)$/i.test(f.name) || (f.type && f.type.startsWith('image/'));
+         const rawFiles = Array.from(event.target.files || []).filter(f => isGlbFile(f) || isImgFile(f));
+         if (!rawFiles.length) { event.target.value = ''; return; }
 
-            const existingKeys = new Set();
-            customGlbHandles.forEach(h => {
-                const k = normalizeHandleKey(h.fileName || h.name);
-                if (k) existingKeys.add(k);
-            });
-            HOSTED_GLB_HANDLES.forEach(h => {
-                const k = normalizeHandleKey(h.fileName || (h.url ? h.url.split('/').pop() : '') || h.name);
-                if (k) existingKeys.add(k);
-            });
+         // Check duplicates ONLY against active, visible cabinet handles (ignore deleted tombstones & Door/Kitchen handles)
+         const deletedSet = getDeletedStudioIds();
+         const isActiveCatalogItem = (h) => {
+             if (!h || !isCabinetHandle(h)) return false;
+             const hid = String(h.id || '');
+             const hk = normalizeHandleKey(h.fileName || (h.url ? h.url.split('/').pop() : '') || h.name || h.id);
+             if ((hid && deletedSet.has(hid)) || (hk && deletedSet.has('key:' + hk))) return false;
+             return Boolean(h.photoDataUrl || h.editedDataUrl || h.photoUrl || h.arrayBuffer || h.url);
+         };
 
-            const newFiles = [];
-            let skippedCount = 0;
-            for (const file of rawFiles) {
-                const key = normalizeHandleKey(file.name);
-                if (key && existingKeys.has(key)) {
-                    skippedCount++;
-                    continue;
-                }
-                if (key) existingKeys.add(key);
-                newFiles.push(file);
-            }
+         const activePool = [...customGlbHandles, ...HOSTED_GLB_HANDLES].filter(isActiveCatalogItem);
+         const existingKeys = new Set();
+         activePool.forEach(h => {
+             const k = normalizeHandleKey(h.fileName || (h.url ? h.url.split('/').pop() : '') || h.name);
+             if (k) existingKeys.add(k);
+         });
 
-            if (!newFiles.length) {
-                event.target.value = '';
-                if (rawFiles.length === 1) {
-                    const key = normalizeHandleKey(rawFiles[0].name);
-                    const existing = [...customGlbHandles, ...HOSTED_GLB_HANDLES].find(
-                        h => normalizeHandleKey(h.fileName || (h.url ? h.url.split('/').pop() : '') || h.name) === key
-                    );
-                    if (existing) {
-                        zoneState[targetZone].item = existing;
-                        zoneState[targetZone].rot = { x: 0, y: 0, z: 0 };
-                        zoneState[targetZone].finish = existing.finish || 'original';
-                        zoneState[targetZone].sheen = 'auto';
-                        await rebuildZoneHandles(targetZone);
-                    }
-                }
-                window.closeCatalog();
-                showBanner(`Skipped ${skippedCount} already-uploaded handle(s) — no duplicates added.`);
-                return;
-            }
+         const newFiles = [];
+         let skippedCount = 0;
+         for (const file of rawFiles) {
+             const key = normalizeHandleKey(file.name);
+             if (key && existingKeys.has(key)) {
+                 skippedCount++;
+                 continue;
+             }
+             if (key) existingKeys.add(key);
+             newFiles.push(file);
+         }
 
-            let singleName = null;
-            if (newFiles.length === 1 && rawFiles.length === 1) {
-                const defaultName = newFiles[0].name.replace(/\.(glb|gltf|png|jpe?g|webp)$/i, '');
-                singleName = prompt('Name this handle:', defaultName);
-                if (!singleName) { event.target.value = ''; return; }
-            }
+         if (!newFiles.length) {
+             event.target.value = '';
+             if (rawFiles.length === 1) {
+                 const key = normalizeHandleKey(rawFiles[0].name);
+                 const existing = activePool.find(
+                     h => normalizeHandleKey(h.fileName || (h.url ? h.url.split('/').pop() : '') || h.name) === key
+                 );
+                 if (existing) {
+                     const effectiveZone = (existing.type === 'photo' && isKnobItem(existing) && targetZone === 'door') ? 'drawer' : targetZone;
+                     zoneState[effectiveZone].item = existing;
+                     zoneState[effectiveZone].rot = { x: 0, y: 0, z: 0 };
+                     zoneState[effectiveZone].finish = existing.finish || 'original';
+                     zoneState[effectiveZone].sheen = 'auto';
+                     await rebuildZoneHandles(effectiveZone);
+                 }
+             }
+             window.closeCatalog();
+             showBanner(`Already in 3D Catalog — mounted existing handle (${skippedCount} duplicate skipped).`);
+             return;
+         }
 
-            try {
-                let lastRecord = null;
-                for (let i = 0; i < newFiles.length; i++) {
-                    const file = newFiles[i];
-                    const name = singleName
-                        ? singleName.trim()
-                        : file.name.replace(/\.(glb|gltf|png|jpe?g|webp)$/i, '').replace(/[-_]+/g, ' ').trim();
+         let singleName = null;
+         if (newFiles.length === 1 && rawFiles.length === 1) {
+             const defaultName = newFiles[0].name.replace(/\.(glb|gltf|png|jpe?g|webp)$/i, '');
+             singleName = prompt('Name this handle:', defaultName);
+             if (!singleName) { event.target.value = ''; return; }
+         }
 
-                    let record;
-                    if (isGlbFile(file)) {
-                        const arrayBuffer = await file.arrayBuffer();
-                        record = {
-                            id: 'custom-' + Date.now() + '-' + i,
-                            name,
-                            fileName: file.name,
-                            type: 'custom',
-                            finish: 'original',
-                            arrayBuffer
-                        };
-                        const tpl = await getTemplateForItem(record);
-                        record.thumb = renderModelThumbnail(tpl);
-                    } else {
-                        const processed = await processHandlePhoto(file, name);
-                        record = {
-                            id: 'photo-' + Date.now() + '-' + i,
-                            name,
-                            fileName: file.name,
-                            type: 'photo',
-                            finish: 'original',
-                            ...processed
-                        };
-                        await getTemplateForItem(record);
-                    }
+         try {
+             let lastRecord = null;
+             for (let i = 0; i < newFiles.length; i++) {
+                 const file = newFiles[i];
+                 const name = singleName
+                     ? singleName.trim()
+                     : file.name.replace(/\.(glb|gltf|png|jpe?g|webp)$/i, '').replace(/[-_]+/g, ' ').trim();
 
-                    await saveGlbHandle(record);
-                    customGlbHandles.unshift(record);
-                    lastRecord = record;
-                }
+                 let record;
+                 if (isGlbFile(file)) {
+                     const arrayBuffer = await file.arrayBuffer();
+                     record = {
+                         id: 'custom-' + Date.now() + '-' + i,
+                         name,
+                         fileName: file.name,
+                         type: 'custom',
+                         category: 'cabinet',
+                         finish: 'original',
+                         editedAt: Date.now(),
+                         arrayBuffer
+                     };
+                     const tpl = await getTemplateForItem(record);
+                     record.thumb = renderModelThumbnail(tpl);
+                 } else {
+                     const processed = await processHandlePhoto(file, name);
+                     const isKnob = Boolean(processed.isKnob);
+                     const isRound = Boolean(isKnob && processed.isRoundKnob);
+                     record = {
+                         id: 'photo-' + Date.now() + '-' + i,
+                         name,
+                         fileName: file.name,
+                         type: 'photo',
+                         category: 'cabinet',
+                         studioEdited: true,
+                         editedDataUrl: processed.photoDataUrl,
+                         editedThumb: processed.thumb,
+                         editedAspect: processed.aspect,
+                         editedMode: isKnob ? 'drawer' : 'hinged',
+                         editedSizeMm: isKnob ? (isRound ? 42 : 56) : 224,
+                         editedSizeText: isKnob ? (isRound ? 'Round Knob (42mm)' : 'Knob (56mm)') : '8" (224mm)',
+                         editedAt: Date.now(),
+                         finish: 'original',
+                         ...processed
+                     };
+                     await getTemplateForItem(record);
+                 }
 
-                if (lastRecord) {
-                    zoneState[targetZone].item = lastRecord;
-                    zoneState[targetZone].rot = { x: 0, y: 0, z: 0 };
-                    zoneState[targetZone].finish = 'original';
-                    zoneState[targetZone].sheen = 'auto';
-                    await rebuildZoneHandles(targetZone);
-                    window.closeCatalog();
-                    const skipMsg = skippedCount > 0 ? ` (skipped ${skippedCount} already uploaded)` : '';
-                    showBanner(`Added ${newFiles.length} handle(s)${skipMsg}!`);
-                }
-            } catch (err) {
-    console.error('Handle upload failed:', err);
-    alert('Could not load one or more handle files: ' + (err?.message || err));
-}
-            event.target.value = '';
-        };
+                 // Clear any old deleted tombstone or hidden stale copy with the same filename/name
+                 unmarkDeletedStudioHandle(record);
+                 const recKey = normalizeHandleKey(record.fileName || record.name || record.id);
+                 const staleCopies = customGlbHandles.filter(
+                     h => isCabinetHandle(h) && (h.id === record.id || (recKey && normalizeHandleKey(h.fileName || h.name || h.id) === recKey))
+                 );
+                 for (const oldRec of staleCopies) {
+                     await deleteGlbHandle(oldRec.id).catch(() => {});
+                     loadedGlbCache.delete(oldRec.id);
+                 }
+                 customGlbHandles = customGlbHandles.filter(
+                     h => !isCabinetHandle(h) || (h.id !== record.id && (!recKey || normalizeHandleKey(h.fileName || h.name || h.id) !== recKey))
+                 );
+
+                 await saveGlbHandle(record);
+                 customGlbHandles.unshift(record);
+                 if (record.type === 'photo') {
+                     cloudPushHandle(record);
+                     convertHandleToGlbInBackground(record);
+                 }
+                 lastRecord = record;
+             }
+
+             if (lastRecord) {
+                 const effectiveZone = (lastRecord.type === 'photo' && isKnobItem(lastRecord) && targetZone === 'door') ? 'drawer' : targetZone;
+                 zoneState[effectiveZone].item = lastRecord;
+                 zoneState[effectiveZone].rot = { x: 0, y: 0, z: 0 };
+                 zoneState[effectiveZone].finish = 'original';
+                 zoneState[effectiveZone].sheen = 'auto';
+                 await rebuildZoneHandles(effectiveZone);
+                 renderHdPhotoGrid();
+                 if (document.getElementById('catalog-modal') && !document.getElementById('catalog-modal').classList.contains('hidden')) {
+                     window.renderCatalogGrid(catalogQuery);
+                 }
+                 window.closeCatalog();
+                 const skipMsg = skippedCount > 0 ? ` (skipped ${skippedCount} already in catalog)` : '';
+                 showBanner(`Added ${newFiles.length} handle(s) to 3D Catalog${skipMsg}!`);
+             }
+         } catch (err) {
+             console.error('Handle upload failed:', err);
+             alert('Could not load one or more handle files: ' + (err?.message || err));
+         }
+         event.target.value = '';
+     };
 
         window.syncDoorToDrawer = async function() {
             zoneState.drawer.item = zoneState.door.item;
@@ -4351,15 +4722,18 @@ function getHdImage(item) {
         }
 
         function unmarkDeletedStudioHandle(item) {
-            if (!item) return;
-            const delSet = getDeletedStudioIds();
-            const id = String(item.id || '');
-            const key = normalizeHandleKey(item.fileName || item.name || item.id);
-            let changed = false;
-            if (id && delSet.delete(id)) changed = true;
-            if (key && delSet.delete('key:' + key)) changed = true;
-            if (changed) localStorage.setItem(DELETED_STUDIO_KEY, JSON.stringify([...delSet]));
-        }
+         if (!item) return;
+         const delSet = getDeletedStudioIds();
+         const id = String(item.id || '');
+         const kFile = normalizeHandleKey(item.fileName || '');
+         const kName = normalizeHandleKey(item.name || '');
+         const kId   = normalizeHandleKey(item.id || '');
+         let changed = false;
+         [id, kFile ? 'key:' + kFile : '', kName ? 'key:' + kName : '', kId ? 'key:' + kId : ''].forEach(entry => {
+             if (entry && delSet.delete(entry)) changed = true;
+         });
+         if (changed) localStorage.setItem(DELETED_STUDIO_KEY, JSON.stringify([...delSet]));
+     }
 
         window.deleteStudioHandle = (item) => {
             if (!item) return;
@@ -5758,7 +6132,7 @@ window.uploadHdHandlePhotos = async function(event) {
                     delete record[k];
                 }
             }
-
+            delete record.glbArrayBuffer;
             await saveGlbHandle(record);
             loadedGlbCache.delete(record.id);
             customGlbHandles.unshift(record);
@@ -5771,6 +6145,7 @@ window.uploadHdHandlePhotos = async function(event) {
             }
             renderHdPhotoGrid();
             cloudPushHandle(record);
+            convertHandleToGlbInBackground(record);
             return record;
         }
 
